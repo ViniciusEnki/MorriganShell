@@ -6,11 +6,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Common
-import qs.Common.settings
 import qs.Services
 import "GSettings.js" as GSettings
 import "settings/SettingsSpec.js" as Spec
 import "settings/SettingsStore.js" as Store
+import "settings/Processes.js" as Processes
 
 Singleton {
     id: root
@@ -950,24 +950,24 @@ Singleton {
 
     property bool enableFprint: false
     property int maxFprintTries: 15
-    readonly property bool fprintdAvailable: Processes.fprintdAvailable
-    readonly property bool lockFingerprintCanEnable: Processes.lockFingerprintCanEnable
-    readonly property bool lockFingerprintReady: Processes.lockFingerprintReady
-    readonly property string lockFingerprintReason: Processes.lockFingerprintReason
-    readonly property bool greeterFingerprintCanEnable: Processes.greeterFingerprintCanEnable
-    readonly property bool greeterFingerprintReady: Processes.greeterFingerprintReady
-    readonly property string greeterFingerprintReason: Processes.greeterFingerprintReason
-    readonly property string greeterFingerprintSource: Processes.greeterFingerprintSource
+    readonly property bool fprintdAvailable: Processes.fprintdAvailable()
+    readonly property bool lockFingerprintCanEnable: Processes.lockFingerprintCanEnable()
+    readonly property bool lockFingerprintReady: Processes.lockFingerprintReady()
+    readonly property string lockFingerprintReason: Processes.lockFingerprintReason()()
+    readonly property bool greeterFingerprintCanEnable: Processes.greeterFingerprintCanEnable()()
+    readonly property bool greeterFingerprintReady: Processes.greeterFingerprintReady()()
+    readonly property string greeterFingerprintReason: Processes.greeterFingerprintReason()
+    readonly property string greeterFingerprintSource: Processes.greeterFingerprintSource()()
     property bool enableU2f: false
     property string u2fMode: "or"
-    readonly property bool u2fAvailable: Processes.u2fAvailable
-    readonly property bool lockU2fCanEnable: Processes.lockU2fCanEnable
-    readonly property bool lockU2fReady: Processes.lockU2fReady
-    readonly property string lockU2fReason: Processes.lockU2fReason
-    readonly property bool greeterU2fCanEnable: Processes.greeterU2fCanEnable
-    readonly property bool greeterU2fReady: Processes.greeterU2fReady
-    readonly property string greeterU2fReason: Processes.greeterU2fReason
-    readonly property string greeterU2fSource: Processes.greeterU2fSource
+    readonly property bool u2fAvailable: Processes.u2fAvailable()
+    readonly property bool lockU2fCanEnable: Processes.lockU2fCanEnable()
+    readonly property bool lockU2fReady: Processes.lockU2fReady()
+    readonly property string lockU2fReason: Processes.lockU2fReason()
+    readonly property bool greeterU2fCanEnable: Processes.greeterU2fCanEnable()
+    readonly property bool greeterU2fReady: Processes.greeterU2fReady()
+    readonly property string greeterU2fReason: Processes.greeterU2fReason()
+    readonly property string greeterU2fSource: Processes.greeterU2fSource()
     property string lockPamPath: ""
     property bool lockPamInlineFprint: false
     property bool lockPamInlineU2f: false
@@ -1504,7 +1504,7 @@ Singleton {
     Component.onCompleted: {
         if (isGreeterMode)
             return;
-        Processes.settingsRoot = root;
+        Processes.setSettingsRoot(root);
         loadSettings();
         initializeListModels();
         refreshAuthAvailability();
@@ -1719,7 +1719,7 @@ Singleton {
         if (isGreeterMode)
             return;
         Qt.callLater(() => {
-            Processes.settingsRoot = root;
+            Processes.setSettingsRoot(root);
             Processes.scheduleAuthApply();
         });
     }
@@ -1728,7 +1728,7 @@ Singleton {
         if (isGreeterMode)
             return;
         Qt.callLater(() => {
-            Processes.settingsRoot = root;
+            Processes.setSettingsRoot(root);
             Processes.scheduleGreeterAutoLoginSync();
         });
     }
