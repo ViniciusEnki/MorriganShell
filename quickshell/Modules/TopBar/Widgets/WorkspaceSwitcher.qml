@@ -98,6 +98,11 @@ Item {
                 root.reconcileHyprlandSlots();
             }
         }
+        function onWorkspacesChanged() {
+            if (CompositorService.isHyprland) {
+                root.reconcileHyprlandSlots();
+            }
+        }
     }
 
     Connections {
@@ -184,15 +189,9 @@ Item {
         }
     }
 
-    property var workspaceList: {
-        if (CompositorService.isHyprland) {
-            return _hyprlandReconciledList;
-        }
-        if (SettingsData.showWorkspacePadding) {
-            return _reconciledPlaceholderList;
-        }
-        return getBaseWorkspaceList();
-    }
+    readonly property var workspaceList: CompositorService.isHyprland
+        ? _hyprlandReconciledList
+        : (SettingsData.showWorkspacePadding ? _reconciledPlaceholderList : getBaseWorkspaceList())
 
     function getSwayWorkspaces() {
         const workspaces = I3.workspaces?.values || [];
@@ -1070,7 +1069,7 @@ Item {
 
     readonly property bool hasNativeWorkspaceSupport: useAqueous || CompositorService.isNiri || CompositorService.isHyprland || root.isMango || CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle
     readonly property bool hasWorkspaces: getRealWorkspaces().length > 0
-    readonly property bool shouldShow: hasNativeWorkspaceSupport || (useExtWorkspace && hasWorkspaces)
+    readonly property bool shouldShow: (hasNativeWorkspaceSupport || (useExtWorkspace && hasWorkspaces)) && SettingsData.showWorkspaceSwitcher
 
     width: shouldShow ? (isVertical ? barThickness : visualWidth) : 0
     height: shouldShow ? (isVertical ? visualHeight : barThickness) : 0
@@ -2388,12 +2387,32 @@ Item {
         }
     }
 
+    Timer {
+        id: retryTimer100
+        interval: 100
+        running: false
+        repeat: false
+        onTriggered: reconcileHyprlandSlots()
+    }
+
+    Timer {
+        id: retryTimer500
+        interval: 500
+        running: false
+        repeat: false
+        onTriggered: reconcileHyprlandSlots()
+    }
+
     Component.onCompleted: {
         _updateBlurRegistration();
-        if (CompositorService.isHyprland)
+        if (CompositorService.isHyprland) {
             reconcileHyprlandSlots();
-        else
+            // Hyprland workspaces may not be ready immediately; retry after a short delay
+            retryTimer100.running = true;
+            retryTimer500.running = true;
+        } else {
             _reconciledPlaceholderList = reconcilePlaceholderPool(getBaseWorkspaceList());
+        }
     }
 
     property bool _blurRegistered: false

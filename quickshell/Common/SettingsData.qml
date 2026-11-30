@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Common
+import qs.Common.settings
 import qs.Services
 import "GSettings.js" as GSettings
 import "settings/SettingsSpec.js" as Spec
@@ -953,11 +954,11 @@ Singleton {
     readonly property bool fprintdAvailable: Processes.fprintdAvailable()
     readonly property bool lockFingerprintCanEnable: Processes.lockFingerprintCanEnable()
     readonly property bool lockFingerprintReady: Processes.lockFingerprintReady()
-    readonly property string lockFingerprintReason: Processes.lockFingerprintReason()()
-    readonly property bool greeterFingerprintCanEnable: Processes.greeterFingerprintCanEnable()()
-    readonly property bool greeterFingerprintReady: Processes.greeterFingerprintReady()()
+    readonly property string lockFingerprintReason: Processes.lockFingerprintReason()
+    readonly property bool greeterFingerprintCanEnable: Processes.greeterFingerprintCanEnable()
+    readonly property bool greeterFingerprintReady: Processes.greeterFingerprintReady()
     readonly property string greeterFingerprintReason: Processes.greeterFingerprintReason()
-    readonly property string greeterFingerprintSource: Processes.greeterFingerprintSource()()
+    readonly property string greeterFingerprintSource: Processes.greeterFingerprintSource()
     property bool enableU2f: false
     property string u2fMode: "or"
     readonly property bool u2fAvailable: Processes.u2fAvailable()
@@ -1504,6 +1505,8 @@ Singleton {
     Component.onCompleted: {
         if (isGreeterMode)
             return;
+        Processes.init(undefined, Quickshell);
+        Processes.setProcRunner(Proc.runCommand);
         Processes.setSettingsRoot(root);
         loadSettings();
         initializeListModels();
