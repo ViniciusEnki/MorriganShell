@@ -1512,25 +1512,90 @@ Singleton {
         initializeListModels();
         refreshAuthAvailability();
         Processes.checkPluginSettings();
+        // Migrate plugin settings to PluginStateService (A5)
+        if (typeof PluginStateService !== "undefined") {
+            PluginStateService.migrateFromSettingsData(pluginSettings, builtInPluginSettings);
+        }
     }
 
     function applyStoredTheme() {
         if (typeof Theme !== "undefined") {
             Theme.currentThemeCategory = currentThemeCategory;
             Theme.switchTheme(currentThemeName, false, false);
+            pushThemeConfig();
         } else {
             Qt.callLater(function () {
                 if (typeof Theme !== "undefined") {
                     Theme.currentThemeCategory = currentThemeCategory;
                     Theme.switchTheme(currentThemeName, false, false);
+                    pushThemeConfig();
                 }
             });
         }
     }
 
+    // Push theme-relevant settings to Theme module (A4 decoupling)
+    function pushThemeConfig() {
+        if (typeof Theme === "undefined") return;
+        Theme.setThemeConfig({
+            currentThemeName: currentThemeName,
+            currentThemeCategory: currentThemeCategory,
+            customThemeFile: customThemeFile,
+            registryThemeVariants: registryThemeVariants,
+            matugenScheme: matugenScheme,
+            matugenSmartMode: matugenSmartMode,
+            matugenSourceMode: matugenSourceMode,
+            matugenContrast: matugenContrast,
+            runUserMatugenTemplates: runUserMatugenTemplates,
+            matugenTargetMonitor: matugenTargetMonitor,
+            syncModeWithPortal: syncModeWithPortal,
+            terminalsAlwaysDark: terminalsAlwaysDark,
+            popupTransparency: popupTransparency,
+            dockTransparency: dockTransparency,
+            floatingWindowSyncGlobal: floatingWindowSyncGlobal,
+            floatingWindowTransparency: floatingWindowTransparency,
+            floatingWindowForegroundLayers: floatingWindowForegroundLayers,
+            floatingWindowForegroundTransparency: floatingWindowForegroundTransparency,
+            dmsWindowsFloating: dmsWindowsFloating,
+            widgetBackgroundColor: widgetBackgroundColor,
+            widgetBackgroundCustomColor: widgetBackgroundCustomColor,
+            widgetBackgroundCustomStrength: widgetBackgroundCustomStrength,
+            widgetColorMode: widgetColorMode,
+            controlCenterTileColorMode: controlCenterTileColorMode,
+            buttonColorMode: buttonColorMode,
+            cornerRadius: cornerRadius,
+            blurEnabled: blurEnabled,
+            blurForegroundLayers: blurForegroundLayers,
+            foregroundLayerTransparency: foregroundLayerTransparency,
+            blurLayerOutlineOpacity: blurLayerOutlineOpacity,
+            blurBorderEnabled: blurBorderEnabled,
+            blurBorderColor: blurBorderColor,
+            blurBorderCustomColor: blurBorderCustomColor,
+            blurBorderOpacity: blurBorderOpacity,
+            wallpaperFillMode: wallpaperFillMode,
+            blurredWallpaperLayer: blurredWallpaperLayer,
+            blurWallpaperOnOverview: blurWallpaperOnOverview,
+            wallpaperBackgroundColorMode: wallpaperBackgroundColorMode,
+            wallpaperBackgroundCustomColor: wallpaperBackgroundCustomColor,
+            notepadTransparencyOverride: notepadTransparencyOverride,
+            notificationForegroundLayers: notificationForegroundLayers,
+            notificationAnimationSpeed: notificationAnimationSpeed,
+            notificationCustomAnimationDuration: notificationCustomAnimationDuration,
+            fontFamily: fontFamily,
+            monoFontFamily: monoFontFamily,
+            fontWeight: fontWeight,
+            fontScale: fontScale,
+            textRenderType: textRenderType,
+            textRenderQuality: textRenderQuality,
+            syncModeWithPortal: syncModeWithPortal,
+            terminalsAlwaysDark: terminalsAlwaysDark,
+        });
+    }
+
     function regenSystemThemes() {
         if (typeof Theme !== "undefined") {
             Theme.generateSystemThemesFromCurrentTheme();
+            pushThemeConfig();
         }
     }
 
