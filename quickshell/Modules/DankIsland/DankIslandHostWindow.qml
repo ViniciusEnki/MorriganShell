@@ -289,7 +289,7 @@ PanelWindow {
         effectiveScreen: root.screen
         hostOriginX: root.hostOriginX
         hostOriginY: root.hostOriginY
-        reducedMotion: root.setting("islandReducedMotion") || SettingsData.reduceMotion || SettingsData.animationSpeed === SettingsData.AnimationSpeed.None
+        reducedMotion: root.setting("islandReducedMotion") || SettingsData.reduceMotion || SettingsData.animationSpeed === AnimationSettings.AnimationSpeed.None
         springStiffness: Math.max(100, Math.min(1200, root.setting("islandSpringStiffness")))
         springDamping: Math.max(10, Math.min(100, root.setting("islandSpringDamping")))
         springMass: Math.max(0.25, Math.min(3, root.setting("islandSpringMass")))

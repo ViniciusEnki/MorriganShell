@@ -5,7 +5,6 @@ import QtCore
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.Common
 import qs.Services
 import "settings/SessionSpec.js" as Spec
 import "settings/SessionStore.js" as Store
@@ -309,6 +308,13 @@ Singleton {
                 Theme.generateSystemThemesFromCurrentTheme();
 
             loaded();
+
+            // Migrate plugin state to PluginStateService
+            Qt.callLater(() => {
+                if (typeof PluginStateService !== "undefined") {
+                    PluginStateService.migrateFromSessionData(builtInPluginState);
+                }
+            });
 
             _checkSessionWritable();
         } catch (e) {

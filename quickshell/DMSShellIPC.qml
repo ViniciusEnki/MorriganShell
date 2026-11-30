@@ -277,7 +277,7 @@ Item {
     }
 
     IpcHandler {
-        function _resolveTabId(tab) {
+        function _resolveTabId(tab: string): string {
             switch ((tab || "").toLowerCase()) {
             case "media":
                 return "media";
@@ -290,7 +290,7 @@ Item {
             }
         }
 
-        function _resolvePosition(position) {
+        function _resolvePosition(position: string): string {
             switch ((position || "").toLowerCase()) {
             case "left":
                 return "left";
@@ -303,13 +303,13 @@ Item {
             }
         }
 
-        function _dashBar(position) {
+        function _dashBar(position: string): string {
             if (position)
                 return root.getPreferredBar();
             return root.getPreferredBar("clockButtonRef") || root.getPreferredBar();
         }
 
-        function _openDash(tab, position) {
+        function _openDash(tab: string, position: string): bool {
             const tabId = _resolveTabId(tab);
             if (!position) {
                 if (tabId === "overview" && PopoutService.routeToIsland("home", null, false))
@@ -339,7 +339,7 @@ Item {
             return bar.triggerDashTab(tabId, position);
         }
 
-        function _toggleDash(tab, position) {
+        function _toggleDash(tab: string, position: string): bool {
             if (root.dankDashPopoutLoader.item?.dashVisible) {
                 root.dankDashPopoutLoader.item.dashVisible = false;
                 return true;

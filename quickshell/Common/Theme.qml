@@ -5,12 +5,12 @@ import QtCore
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.Common
 import qs.DankCommon.Common as DankCommon
 import qs.Services
 import qs.Modules.Greetd
 import "StockThemes.js" as StockThemes
 import "GSettings.js" as GSettings
+
 
 Singleton {
     id: root
@@ -21,10 +21,12 @@ Singleton {
     readonly property string defaultFontFamily: "Inter Variable"
     readonly property string defaultMonoFontFamily: "Fira Code"
 
+    // Theme configuration - populated by SettingsData via setThemeConfig()
+    property var themeConfig: getDefaultsThemeConfig()
+
+    // Computed popup distance from themeConfig
     readonly property real popupDistance: {
-        if (typeof SettingsData === "undefined")
-            return 4;
-        const defaultBar = SettingsData.getPrimaryBarConfig();
+        const defaultBar = BarSettings.getPrimaryBarConfig?.();
         if (!defaultBar)
             return 4;
         const useAuto = defaultBar.popupGapsAuto ?? true;
@@ -67,7 +69,7 @@ Singleton {
         if (SessionData.perMonitorWallpaper) {
             var screens = Quickshell.screens;
             if (screens.length > 0) {
-                var targetMonitor = (typeof SettingsData !== "undefined" && SettingsData.matugenTargetMonitor && SettingsData.matugenTargetMonitor !== "") ? SettingsData.matugenTargetMonitor : screens[0].name;
+                var targetMonitor = (themeConfig.matugenTargetMonitor && themeConfig.matugenTargetMonitor !== "") ? themeConfig.matugenTargetMonitor : screens[0].name;
 
                 var targetMonitorExists = false;
                 for (var i = 0; i < screens.length; i++) {
@@ -113,6 +115,120 @@ Singleton {
     signal screenTransitionNeeded
     signal themeGenerationStarting
 
+    // Public API for SettingsData to update theme configuration
+    function setThemeConfig(config) {
+        if (!config || equalsThemeConfig(config, themeConfig)) {
+            return;
+        }
+        themeConfig = config;
+        // Regenerate theme if matugen-related settings changed
+        if (matugenAvailable && !colorsFileLoadFailed) {
+            generateSystemThemesFromCurrentTheme();
+        }
+    }
+
+    function getDefaultsThemeConfig() {
+        return {
+            currentThemeName: "purple",
+            currentThemeCategory: "generic",
+            customThemeFile: "",
+            registryThemeVariants: {},
+            matugenScheme: "scheme-tonal-spot",
+            matugenSmartMode: false,
+            matugenSourceMode: "dominant",
+            matugenContrast: 0,
+            runUserMatugenTemplates: true,
+            matugenTargetMonitor: "",
+            syncModeWithPortal: true,
+            terminalsAlwaysDark: false,
+            popupTransparency: 1.0,
+            dockTransparency: 1.0,
+            floatingWindowSyncGlobal: true,
+            floatingWindowTransparency: 1.0,
+            floatingWindowForegroundLayers: true,
+            floatingWindowForegroundTransparency: 1.0,
+            dmsWindowsFloating: true,
+            widgetBackgroundColor: "sch",
+            widgetBackgroundCustomColor: "#6750A4",
+            widgetBackgroundCustomStrength: 0.5,
+            widgetColorMode: "default",
+            controlCenterTileColorMode: "primary",
+            buttonColorMode: "primary",
+            cornerRadius: 12,
+            animationSpeed: 1,
+            customAnimationDuration: 500,
+            syncComponentAnimationSpeeds: true,
+            popoutAnimationSpeed: 1,
+            popoutCustomAnimationDuration: 150,
+            modalAnimationSpeed: 1,
+            modalCustomAnimationDuration: 150,
+            reduceMotion: false,
+            springBounce: 1,
+            enableRippleEffects: true,
+            animationVariant: 0,
+            motionEffect: 0,
+            m3ElevationEnabled: true,
+            m3ElevationIntensity: 12,
+            m3ElevationOpacity: 30,
+            m3ElevationColorMode: "default",
+            m3ElevationLightDirection: "top",
+            m3ElevationCustomColor: "#000000",
+            modalElevationEnabled: true,
+            popoutElevationEnabled: true,
+            barElevationEnabled: true,
+            blurEnabled: true,
+            blurForegroundLayers: true,
+            foregroundLayerTransparency: 1.0,
+            blurLayerOutlineOpacity: 0.12,
+            blurBorderEnabled: true,
+            blurBorderColor: "outline",
+            blurBorderCustomColor: "#ffffff",
+            blurBorderOpacity: 0.35,
+            wallpaperFillMode: "Fill",
+            blurredWallpaperLayer: false,
+            blurWallpaperOnOverview: false,
+            wallpaperBackgroundColorMode: "black",
+            wallpaperBackgroundCustomColor: "#000000",
+            frameEnabled: false,
+            frameMode: "connected",
+            frameRounding: 23,
+            frameColor: "",
+            frameOpacity: 1.0,
+            frameBlurEnabled: true,
+            frameCloseGaps: true,
+            frameLauncherEmergeSide: "bottom",
+            frameLauncherArcExtender: false,
+            frameLauncherEdgeHover: false,
+            frameThickness: 16,
+            frameBarSize: 40,
+            frameShowOnOverview: false,
+            barInsetPaddingShared: -1,
+            barInsetPaddingSyncAll: false,
+            frameBarInsetPadding: -1,
+            connectedFrameBarStyleBackups: {},
+            notepadTransparencyOverride: -1,
+            notepadLastCustomTransparency: 0.7,
+            notificationAnimationSpeed: 1,
+            notificationCustomAnimationDuration: 400,
+            notificationForegroundLayers: true,
+            fontFamily: "Inter Variable",
+            monoFontFamily: "Fira Code",
+            fontWeight: 400,
+            fontScale: 1.0,
+            topBarFontScale: 1.0,
+            textRenderType: 0,
+            textRenderQuality: 0,
+            isConnectedEffect: false,
+            qtengineActive: false,
+            iconTheme: "System Default",
+        };
+    }
+
+    function equalsThemeConfig(config1, config2) {
+        if (!config1 || !config2) return false;
+        return JSON.stringify(config1) === JSON.stringify(config2);
+    }
+
     readonly property var dank16: {
         const raw = matugenColors?.dank16;
         if (!raw)
@@ -156,8 +272,8 @@ Singleton {
             if (colorsFileLoadFailed && currentTheme === dynamic && rawWallpaperPath) {
                 log.info("Matugen now available, regenerating colors for dynamic theme");
                 const isLight = (typeof SessionData !== "undefined" && SessionData.isLightMode);
-                const iconTheme = (typeof SettingsData !== "undefined" && SettingsData.iconTheme) ? SettingsData.iconTheme : "System Default";
-                const selectedMatugenType = (typeof SettingsData !== "undefined" && SettingsData.matugenScheme) ? SettingsData.matugenScheme : "scheme-tonal-spot";
+                const iconTheme = themeConfig.iconTheme || "System Default";
+                const selectedMatugenType = themeConfig.matugenScheme || "scheme-tonal-spot";
                 if (rawWallpaperPath.startsWith("#")) {
                     setDesiredTheme("hex", rawWallpaperPath, isLight, iconTheme, selectedMatugenType);
                 } else {
@@ -167,11 +283,11 @@ Singleton {
             }
 
             const isLight = (typeof SessionData !== "undefined" && SessionData.isLightMode);
-            const iconTheme = (typeof SettingsData !== "undefined" && SettingsData.iconTheme) ? SettingsData.iconTheme : "System Default";
+            const iconTheme = themeConfig.iconTheme || "System Default";
 
             if (currentTheme === dynamic) {
                 if (rawWallpaperPath) {
-                    const selectedMatugenType = (typeof SettingsData !== "undefined" && SettingsData.matugenScheme) ? SettingsData.matugenScheme : "scheme-tonal-spot";
+                    const selectedMatugenType = themeConfig.matugenScheme || "scheme-tonal-spot";
                     if (rawWallpaperPath.startsWith("#")) {
                         setDesiredTheme("hex", rawWallpaperPath, isLight, iconTheme, selectedMatugenType);
                     } else {
@@ -191,12 +307,7 @@ Singleton {
         if (typeof SessionData !== "undefined") {
             SessionData.isLightModeChanged.connect(root.onLightModeChanged);
         }
-
-        if (typeof SettingsData !== "undefined" && SettingsData.currentThemeName) {
-            switchTheme(SettingsData.currentThemeName, false, false);
-            const currentIsLight = (typeof SessionData !== "undefined") ? SessionData.isLightMode : false;
-            SettingsData.updateCosmicThemeMode(currentIsLight);
-        }
+        // Initial theme config will be pushed by SettingsData after it loads via applyStoredTheme()
     }
 
     function getMatugenColor(path, fallback) {
@@ -450,27 +561,19 @@ Singleton {
     property color surfaceLight: withAlpha(surfaceVariant, transparentBlurLayers ? 0.3 : 0.1)
     property color surfaceVariantAlpha: withAlpha(surfaceVariant, 0.2)
 
-    readonly property bool foregroundLayers: typeof SettingsData === "undefined" || (SettingsData.blurForegroundLayers ?? true)
+    readonly property bool foregroundLayers: themeConfig.blurForegroundLayers
     readonly property bool blurForegroundLayers: blurLayersActive && foregroundLayers
     readonly property bool transparentBlurLayers: blurLayersActive && !foregroundLayers
-    readonly property real foregroundLayerTransparency: typeof SettingsData === "undefined" ? 1.0 : (SettingsData.foregroundLayerTransparency ?? 1.0)
-    readonly property bool notificationForegroundLayers: typeof SettingsData === "undefined" || (SettingsData.notificationForegroundLayers ?? true)
+    readonly property real foregroundLayerTransparency: themeConfig.foregroundLayerTransparency
+    readonly property bool notificationForegroundLayers: themeConfig.notificationForegroundLayers
     readonly property color readableSurface: withAlpha(surfaceContainer, popupTransparency)
     readonly property color readableSurfaceHigh: withAlpha(surfaceContainerHigh, popupTransparency)
     readonly property color floatingSurface: foregroundLayers ? readableSurface : withAlpha(readableSurface, 0)
     readonly property color floatingSurfaceHigh: foregroundLayers ? withAlpha(surfaceContainerHigh, foregroundLayerTransparency) : withAlpha(surfaceContainerHigh, 0)
-    readonly property bool floatingWindowSynced: typeof SettingsData === "undefined" || (SettingsData.floatingWindowSyncGlobal ?? true)
-    readonly property real floatingWindowTransparency: {
-        if (typeof SettingsData === "undefined" || floatingWindowSynced)
-            return popupTransparency;
-        return SettingsData.floatingWindowTransparency ?? 1.0;
-    }
-    readonly property bool floatingWindowForegroundLayers: floatingWindowSynced ? foregroundLayers : (SettingsData.floatingWindowForegroundLayers ?? true)
-    readonly property real floatingWindowForegroundTransparency: {
-        if (typeof SettingsData === "undefined" || floatingWindowSynced)
-            return foregroundLayerTransparency;
-        return SettingsData.floatingWindowForegroundTransparency ?? 1.0;
-    }
+    readonly property bool floatingWindowSynced: themeConfig.floatingWindowSyncGlobal
+    readonly property real floatingWindowTransparency: floatingWindowSynced ? popupTransparency : themeConfig.floatingWindowTransparency
+    readonly property bool floatingWindowForegroundLayers: floatingWindowSynced ? foregroundLayers : themeConfig.floatingWindowForegroundLayers
+    readonly property real floatingWindowForegroundTransparency: floatingWindowSynced ? foregroundLayerTransparency : themeConfig.floatingWindowForegroundTransparency
     readonly property color floatingWindowSurface: withAlpha(surfaceContainer, floatingWindowTransparency)
     readonly property color floatingWindowSurfaceHigh: floatingWindowForegroundLayers ? withAlpha(surfaceContainerHigh, floatingWindowForegroundTransparency) : withAlpha(surfaceContainerHigh, 0)
     readonly property color floatingWindowNestedSurface: floatingWindowSurfaceHigh
@@ -479,7 +582,7 @@ Singleton {
     readonly property color notificationFloatingSurface: notificationForegroundLayers ? readableSurface : withAlpha(readableSurface, 0)
     readonly property color notificationFloatingSurfaceHigh: notificationForegroundLayers ? readableSurfaceHigh : withAlpha(readableSurfaceHigh, 0)
     readonly property color notificationNestedSurface: notificationFloatingSurfaceHigh
-    readonly property real blurLayerOutlineOpacity: Math.max(0, Math.min(1, typeof SettingsData === "undefined" ? 0.12 : (SettingsData.blurLayerOutlineOpacity ?? 0.12)))
+    readonly property real blurLayerOutlineOpacity: Math.max(0, Math.min(1, themeConfig.blurLayerOutlineOpacity))
     readonly property real layerOutlineOpacity: blurLayerOutlineOpacity
     readonly property int layerOutlineWidth: layerOutlineOpacity > 0 ? 1 : 0
     readonly property real floatingWindowFieldAlpha: floatingWindowTransparency
@@ -557,7 +660,7 @@ Singleton {
     property color warningHover: withAlpha(warning, 0.12)
 
     readonly property color ccTileActiveBg: {
-        switch (SettingsData.controlCenterTileColorMode) {
+        switch (themeConfig.controlCenterTileColorMode) {
         case "primaryContainer":
             return primaryContainer;
         case "secondary":
@@ -576,7 +679,7 @@ Singleton {
     readonly property real ccSliderTrackOpacity: transparentBlurLayers ? 0.18 : popupTransparency
 
     readonly property color ccTileActiveText: {
-        switch (SettingsData.controlCenterTileColorMode) {
+        switch (themeConfig.controlCenterTileColorMode) {
         case "primaryContainer":
             return primary;
         case "secondary":
@@ -589,7 +692,7 @@ Singleton {
     }
 
     readonly property color ccTileInactiveIcon: {
-        switch (SettingsData.controlCenterTileColorMode) {
+        switch (themeConfig.controlCenterTileColorMode) {
         case "primaryContainer":
             return primary;
         case "secondary":
@@ -602,7 +705,7 @@ Singleton {
     }
 
     readonly property color ccTileRing: {
-        switch (SettingsData.controlCenterTileColorMode) {
+        switch (themeConfig.controlCenterTileColorMode) {
         case "primaryContainer":
             return withAlpha(primary, 0.22);
         case "secondary":
@@ -615,7 +718,7 @@ Singleton {
     }
 
     readonly property color buttonBg: {
-        switch (SettingsData.buttonColorMode) {
+        switch (themeConfig.buttonColorMode) {
         case "primaryContainer":
             return primaryContainer;
         case "secondary":
@@ -628,7 +731,7 @@ Singleton {
     }
 
     readonly property color buttonText: {
-        switch (SettingsData.buttonColorMode) {
+        switch (themeConfig.buttonColorMode) {
         case "primaryContainer":
             return primary;
         case "secondary":
@@ -641,7 +744,7 @@ Singleton {
     }
 
     readonly property color buttonHover: {
-        switch (SettingsData.buttonColorMode) {
+        switch (themeConfig.buttonColorMode) {
         case "primaryContainer":
             return withAlpha(primary, 0.12);
         case "secondary":
@@ -654,7 +757,7 @@ Singleton {
     }
 
     readonly property color buttonPressed: {
-        switch (SettingsData.buttonColorMode) {
+        switch (themeConfig.buttonColorMode) {
         case "primaryContainer":
             return withAlpha(primary, 0.16);
         case "secondary":
@@ -669,11 +772,11 @@ Singleton {
     property color shadowMedium: Qt.rgba(0, 0, 0, 0.08)
     property color shadowStrong: Qt.rgba(0, 0, 0, 0.3)
 
-    readonly property bool elevationEnabled: typeof SettingsData !== "undefined" && (SettingsData.m3ElevationEnabled ?? true)
-    readonly property real elevationBlurMax: typeof SettingsData !== "undefined" && SettingsData.m3ElevationIntensity !== undefined ? Math.min(128, Math.max(32, SettingsData.m3ElevationIntensity * 2)) : 64
+    readonly property bool elevationEnabled: themeConfig.m3ElevationEnabled
+    readonly property real elevationBlurMax: themeConfig.m3ElevationIntensity !== undefined ? Math.min(128, Math.max(32, themeConfig.m3ElevationIntensity * 2)) : 64
 
-    readonly property real _elevMult: typeof SettingsData !== "undefined" && SettingsData.m3ElevationIntensity !== undefined ? SettingsData.m3ElevationIntensity / 12 : 1
-    readonly property real _opMult: typeof SettingsData !== "undefined" && SettingsData.m3ElevationOpacity !== undefined ? SettingsData.m3ElevationOpacity / 60 : 1
+    readonly property real _elevMult: themeConfig.m3ElevationIntensity !== undefined ? themeConfig.m3ElevationIntensity / 12 : 1
+    readonly property real _opMult: themeConfig.m3ElevationOpacity !== undefined ? themeConfig.m3ElevationOpacity / 60 : 1
     function normalizeElevationDirection(direction) {
         switch (direction) {
         case "top":
@@ -692,15 +795,15 @@ Singleton {
     }
 
     readonly property string elevationLightDirection: {
-        if (typeof SettingsData === "undefined" || !SettingsData.m3ElevationLightDirection)
+        if (!themeConfig.m3ElevationLightDirection)
             return "top";
-        switch (SettingsData.m3ElevationLightDirection) {
+        switch (themeConfig.m3ElevationLightDirection) {
         case "autoBar":
         case "top":
         case "topLeft":
         case "topRight":
         case "bottom":
-            return SettingsData.m3ElevationLightDirection;
+            return themeConfig.m3ElevationLightDirection;
         default:
             return "top";
         }
@@ -852,30 +955,28 @@ Singleton {
         let g = 0;
         let b = 0;
 
-        if (typeof SettingsData !== "undefined") {
-            const mode = SettingsData.m3ElevationColorMode || "default";
-            if (mode === "default") {
-                r = 0;
-                g = 0;
-                b = 0;
-            } else if (mode === "text") {
-                r = surfaceText.r;
-                g = surfaceText.g;
-                b = surfaceText.b;
-            } else if (mode === "primary") {
-                r = primary.r;
-                g = primary.g;
-                b = primary.b;
-            } else if (mode === "surfaceVariant") {
-                r = surfaceVariant.r;
-                g = surfaceVariant.g;
-                b = surfaceVariant.b;
-            } else if (mode === "custom" && SettingsData.m3ElevationCustomColor) {
-                const c = Qt.color(SettingsData.m3ElevationCustomColor);
-                r = c.r;
-                g = c.g;
-                b = c.b;
-            }
+        const mode = themeConfig.m3ElevationColorMode || "default";
+        if (mode === "default") {
+            r = 0;
+            g = 0;
+            b = 0;
+        } else if (mode === "text") {
+            r = surfaceText.r;
+            g = surfaceText.g;
+            b = surfaceText.b;
+        } else if (mode === "primary") {
+            r = primary.r;
+            g = primary.g;
+            b = primary.b;
+        } else if (mode === "surfaceVariant") {
+            r = surfaceVariant.r;
+            g = surfaceVariant.g;
+            b = surfaceVariant.b;
+        } else if (mode === "custom" && themeConfig.m3ElevationCustomColor) {
+            const c = Qt.color(themeConfig.m3ElevationCustomColor);
+            r = c.r;
+            g = c.g;
+            b = c.b;
         }
         return Qt.rgba(r, g, b, alpha);
     }
@@ -927,15 +1028,15 @@ Singleton {
         }
     ]
 
-    readonly property int currentAnimationSpeed: typeof SettingsData !== "undefined" ? SettingsData.animationSpeed : SettingsData.AnimationSpeed.Short
-    readonly property var currentDurations: animationDurations[currentAnimationSpeed] || animationDurations[SettingsData.AnimationSpeed.Short]
+    readonly property int currentAnimationSpeed: themeConfig.animationSpeed
+    readonly property var currentDurations: animationDurations[currentAnimationSpeed] || animationDurations[1]
 
-    readonly property int shorterDuration: (typeof SettingsData !== "undefined" && SettingsData.animationSpeed === SettingsData.AnimationSpeed.Custom) ? SettingsData.customAnimationDuration : currentDurations.shorter
-    readonly property int shortDuration: (typeof SettingsData !== "undefined" && SettingsData.animationSpeed === SettingsData.AnimationSpeed.Custom) ? SettingsData.customAnimationDuration : currentDurations.short
+    readonly property int shorterDuration: (themeConfig.animationSpeed === 4) ? themeConfig.customAnimationDuration : currentDurations.shorter
+    readonly property int shortDuration: (themeConfig.animationSpeed === 4) ? themeConfig.customAnimationDuration : currentDurations.short
     readonly property bool snapListModelChanges: shortDuration <= 0
-    readonly property int mediumDuration: (typeof SettingsData !== "undefined" && SettingsData.animationSpeed === SettingsData.AnimationSpeed.Custom) ? SettingsData.customAnimationDuration : currentDurations.medium
-    readonly property int longDuration: (typeof SettingsData !== "undefined" && SettingsData.animationSpeed === SettingsData.AnimationSpeed.Custom) ? SettingsData.customAnimationDuration : currentDurations.long
-    readonly property int extraLongDuration: (typeof SettingsData !== "undefined" && SettingsData.animationSpeed === SettingsData.AnimationSpeed.Custom) ? SettingsData.customAnimationDuration : currentDurations.extraLong
+    readonly property int mediumDuration: (themeConfig.animationSpeed === 4) ? themeConfig.customAnimationDuration : currentDurations.medium
+    readonly property int longDuration: (themeConfig.animationSpeed === 4) ? themeConfig.customAnimationDuration : currentDurations.long
+    readonly property int extraLongDuration: (themeConfig.animationSpeed === 4) ? themeConfig.customAnimationDuration : currentDurations.extraLong
     readonly property int standardEasing: Easing.OutCubic
     readonly property int emphasizedEasing: Easing.OutQuart
 
@@ -968,17 +1069,27 @@ Singleton {
     readonly property bool isDepthEffect: AnimVariants.isDepthEffect
     readonly property bool isConnectedEffect: AnimVariants.isConnectedEffect
     readonly property real connectedCornerRadius: {
-        if (typeof SettingsData === "undefined")
-            return 12;
-        return FrameTransitionState.effectiveConnectedFrameModeActive ? SettingsData.frameRounding : cornerRadius;
+        return themeConfig.isConnectedEffect ? themeConfig.frameRounding : cornerRadius;
     }
     readonly property color connectedSurfaceColor: {
-        if (typeof SettingsData === "undefined")
+        if (!themeConfig.isConnectedEffect) {
             return withAlpha(surfaceContainer, popupTransparency);
-        return isConnectedEffect ? withAlpha(SettingsData.effectiveFrameColor, SettingsData.frameOpacity) : withAlpha(surfaceContainer, popupTransparency);
+        }
+        const fc = themeConfig.frameColor;
+        let color;
+        if (!fc || fc === "default") {
+            color = surfaceContainer;
+        } else if (fc === "primary") {
+            color = primary;
+        } else if (fc === "surface") {
+            color = surface;
+        } else {
+            color = Qt.color(fc);
+        }
+        return withAlpha(color, themeConfig.frameOpacity);
     }
-    readonly property real connectedSurfaceRadius: isConnectedEffect ? connectedCornerRadius : cornerRadius
-    readonly property bool connectedSurfaceBlurEnabled: (typeof SettingsData === "undefined") ? true : (!isConnectedEffect || SettingsData.frameBlurEnabled)
+    readonly property real connectedSurfaceRadius: themeConfig.isConnectedEffect ? connectedCornerRadius : cornerRadius
+    readonly property bool connectedSurfaceBlurEnabled: !themeConfig.isConnectedEffect || themeConfig.frameBlurEnabled
     readonly property real effectScaleCollapsed: AnimVariants.effectScaleCollapsed
     readonly property real effectAnimOffset: AnimVariants.effectAnimOffset
     function variantDuration(baseDuration, entering) {
@@ -999,30 +1110,15 @@ Singleton {
     }
 
     readonly property int currentAnimationBaseDuration: {
-        if (typeof SettingsData === "undefined")
-            return 500;
-
-        if (SettingsData.animationSpeed === SettingsData.AnimationSpeed.Custom) {
-            return SettingsData.customAnimationDuration;
+        if (themeConfig.animationSpeed === 4) {
+            return themeConfig.customAnimationDuration;
         }
 
         const presetMap = [0, 250, 500, 750];
-        return presetMap[SettingsData.animationSpeed] !== undefined ? presetMap[SettingsData.animationSpeed] : 500;
+        return presetMap[themeConfig.animationSpeed] !== undefined ? presetMap[themeConfig.animationSpeed] : 500;
     }
 
     readonly property var expressiveDurations: {
-        if (typeof SettingsData === "undefined") {
-            return {
-                "fast": 200,
-                "normal": 400,
-                "large": 600,
-                "extraLarge": 1000,
-                "expressiveFastSpatial": 350,
-                "expressiveDefaultSpatial": 500,
-                "expressiveEffects": 200
-            };
-        }
-
         const baseDuration = currentAnimationBaseDuration;
         return {
             "fast": baseDuration * 0.4,
@@ -1049,7 +1145,7 @@ Singleton {
 
     function tunedSpring(spec, baseDuration) {
         const f = Math.max(0.05, baseDuration / 500);
-        const bounce = typeof SettingsData !== "undefined" && SettingsData.springBounce >= 0 && SettingsData.springBounce < springDampingScales.length ? springDampingScales[Math.round(SettingsData.springBounce)] : 1;
+        const bounce = themeConfig.springBounce >= 0 && themeConfig.springBounce < springDampingScales.length ? springDampingScales[Math.round(themeConfig.springBounce)] : 1;
         return {
             "stiffness": spec[0] / (f * f),
             "damping": spec[1] / f * bounce,
@@ -1064,14 +1160,12 @@ Singleton {
     readonly property bool springMotionDisabled: currentAnimationBaseDuration <= 0
 
     readonly property int notificationAnimationBaseDuration: {
-        if (typeof SettingsData === "undefined")
-            return 200;
-        if (SettingsData.notificationAnimationSpeed === SettingsData.AnimationSpeed.None)
+        if (themeConfig.notificationAnimationSpeed === 0)
             return 0;
-        if (SettingsData.notificationAnimationSpeed === SettingsData.AnimationSpeed.Custom)
-            return SettingsData.notificationCustomAnimationDuration;
+        if (themeConfig.notificationAnimationSpeed === 4)
+            return themeConfig.notificationCustomAnimationDuration;
         const presetMap = [0, 200, 400, 600];
-        return presetMap[SettingsData.notificationAnimationSpeed] ?? 200;
+        return presetMap[themeConfig.notificationAnimationSpeed] ?? 200;
     }
 
     readonly property int notificationEnterDuration: {
@@ -1114,48 +1208,44 @@ Singleton {
     readonly property real stateLayerDrag: 0.16
 
     readonly property int popoutAnimationDuration: {
-        if (typeof SettingsData === "undefined")
-            return 150;
-        if (SettingsData.syncComponentAnimationSpeeds) {
+        if (themeConfig.syncComponentAnimationSpeeds) {
             return Math.min(currentAnimationBaseDuration, 1000);
         }
         const presetMap = [0, 150, 300, 500];
-        if (SettingsData.popoutAnimationSpeed === SettingsData.AnimationSpeed.Custom)
-            return SettingsData.popoutCustomAnimationDuration;
-        return presetMap[SettingsData.popoutAnimationSpeed] ?? 150;
+        if (themeConfig.popoutAnimationSpeed === 4)
+            return themeConfig.popoutCustomAnimationDuration;
+        return presetMap[themeConfig.popoutAnimationSpeed] ?? 150;
     }
 
     readonly property int modalAnimationDuration: {
-        if (typeof SettingsData === "undefined")
-            return 150;
-        if (SettingsData.syncComponentAnimationSpeeds) {
+        if (themeConfig.syncComponentAnimationSpeeds) {
             return Math.min(currentAnimationBaseDuration, 1000);
         }
         const presetMap = [0, 150, 300, 500];
-        if (SettingsData.modalAnimationSpeed === SettingsData.AnimationSpeed.Custom)
-            return SettingsData.modalCustomAnimationDuration;
-        return presetMap[SettingsData.modalAnimationSpeed] ?? 150;
+        if (themeConfig.modalAnimationSpeed === 4)
+            return themeConfig.modalCustomAnimationDuration;
+        return presetMap[themeConfig.modalAnimationSpeed] ?? 150;
     }
 
     property real cornerRadius: {
         if (typeof SessionData !== "undefined" && SessionData.isGreeterMode && typeof GreetdSettings !== "undefined") {
             return GreetdSettings.cornerRadius;
         }
-        return typeof SettingsData !== "undefined" ? SettingsData.cornerRadius : 12;
+        return themeConfig.cornerRadius;
     }
 
     property string fontFamily: {
         if (typeof SessionData !== "undefined" && SessionData.isGreeterMode && typeof GreetdSettings !== "undefined") {
             return resolvedFontFamily(GreetdSettings.getEffectiveFontFamily());
         }
-        return typeof SettingsData !== "undefined" ? resolvedFontFamily(SettingsData.fontFamily) : DankCommon.Fonts.sans;
+        return resolvedFontFamily(themeConfig.fontFamily);
     }
 
     property string monoFontFamily: {
         if (typeof SessionData !== "undefined" && SessionData.isGreeterMode && typeof GreetdSettings !== "undefined") {
             return resolvedMonoFontFamily(GreetdSettings.monoFontFamily);
         }
-        return typeof SettingsData !== "undefined" ? resolvedMonoFontFamily(SettingsData.monoFontFamily) : DankCommon.Fonts.mono;
+        return resolvedMonoFontFamily(themeConfig.monoFontFamily);
     }
 
     function resolvedFontFamily(family) {
@@ -1174,14 +1264,14 @@ Singleton {
         if (typeof SessionData !== "undefined" && SessionData.isGreeterMode && typeof GreetdSettings !== "undefined") {
             return GreetdSettings.fontWeight;
         }
-        return typeof SettingsData !== "undefined" ? SettingsData.fontWeight : Font.Normal;
+        return themeConfig.fontWeight;
     }
 
     property real fontScale: {
         if (typeof SessionData !== "undefined" && SessionData.isGreeterMode && typeof GreetdSettings !== "undefined") {
             return GreetdSettings.fontScale;
         }
-        return typeof SettingsData !== "undefined" ? SettingsData.fontScale : 1.0;
+        return themeConfig.fontScale;
     }
 
     property real spacingXXS: 2
@@ -1201,11 +1291,9 @@ Singleton {
 
     property real panelTransparency: 0.85
     property real popupTransparency: {
-        if (typeof SettingsData === "undefined")
-            return 1.0;
-        if (isConnectedEffect)
-            return SettingsData.frameOpacity !== undefined ? SettingsData.frameOpacity : 1.0;
-        return SettingsData.popupTransparency !== undefined ? SettingsData.popupTransparency : 1.0;
+        if (themeConfig.isConnectedEffect)
+            return themeConfig.frameOpacity;
+        return themeConfig.popupTransparency;
     }
 
     function screenTransition() {
@@ -1229,8 +1317,8 @@ Singleton {
             currentTheme = custom;
             if (currentThemeCategory !== "registry")
                 currentThemeCategory = custom;
-            if (typeof SettingsData !== "undefined" && SettingsData.customThemeFile) {
-                loadCustomThemeFromFile(SettingsData.customThemeFile);
+            if (themeConfig.customThemeFile) {
+                loadCustomThemeFromFile(themeConfig.customThemeFile);
             }
         } else if (themeName === "" && currentThemeCategory === "registry") {
             // Registry category selected but no theme chosen yet
@@ -1259,9 +1347,11 @@ Singleton {
     }
 
     function setLightMode(light, savePrefs = true, enableTransition = false) {
-        if (typeof SettingsData !== "undefined" && SettingsData.matugenSmartMode) {
-            SettingsData.matugenSmartMode = false;
-            SettingsData.saveSettings();
+        if (themeConfig.matugenSmartMode) {
+            // Need to tell SettingsData to disable matugenSmartMode
+            if (typeof SettingsData !== "undefined") {
+                SettingsData.set("matugenSmartMode", false);
+            }
         }
 
         if (enableTransition) {
@@ -1322,6 +1412,8 @@ Singleton {
                 const modeDefaults = defaults[colorMode] || defaults.dark || {};
                 const isGreeterMode = typeof SessionData !== "undefined" && SessionData.isGreeterMode;
                 const stored = isGreeterMode ? (GreetdSettings.registryThemeVariants[themeId]?.[colorMode] || modeDefaults) : (typeof SettingsData !== "undefined" ? SettingsData.getRegistryThemeMultiVariant(themeId, modeDefaults, colorMode) : modeDefaults);
+// Note: getRegistryThemeMultiVariant is a SettingsData method that reads from SettingsData.registryThemeVariants
+// We keep this call as it's a read-only access to settings
                 var flavorId = stored.flavor || modeDefaults.flavor || "";
                 const accentId = stored.accent || modeDefaults.accent || "";
                 var flavor = findVariant(themeData.variants.flavors, flavorId);
@@ -1349,6 +1441,8 @@ Singleton {
             if (themeData.variants.options && themeData.variants.options.length > 0) {
                 const isGreeterMode = typeof SessionData !== "undefined" && SessionData.isGreeterMode;
                 const selectedVariantId = isGreeterMode ? (typeof GreetdSettings.registryThemeVariants[themeId] === "string" ? GreetdSettings.registryThemeVariants[themeId] : themeData.variants.default) : (typeof SettingsData !== "undefined" ? SettingsData.getRegistryThemeVariant(themeId, themeData.variants.default) : themeData.variants.default);
+// Note: getRegistryThemeVariant is a SettingsData method that reads from SettingsData.registryThemeVariants
+// We keep this call as it's a read-only access to settings
                 const variant = findVariant(themeData.variants.options, selectedVariantId);
                 if (variant) {
                     const variantColors = variant[colorMode] || variant.dark || variant.light || {};
@@ -1406,10 +1500,10 @@ Singleton {
     readonly property var _availableThemeNames: StockThemes.getAllThemeNames()
     property string currentThemeName: currentTheme
 
-    property real notepadTransparency: SettingsData.notepadTransparencyOverride >= 0 ? SettingsData.notepadTransparencyOverride : floatingWindowTransparency
+    property real notepadTransparency: themeConfig.notepadTransparencyOverride >= 0 ? themeConfig.notepadTransparencyOverride : floatingWindowTransparency
 
     property bool widgetBackgroundHasAlpha: {
-        const colorMode = typeof SettingsData !== "undefined" ? SettingsData.widgetBackgroundColor : "sch";
+        const colorMode = themeConfig.widgetBackgroundColor;
         return colorMode === "sth" || colorMode === "custom";
     }
 
@@ -1423,11 +1517,11 @@ Singleton {
         }
     }
 
-    readonly property color widgetBackgroundCustomBaseColor: safeColor(typeof SettingsData !== "undefined" ? SettingsData.widgetBackgroundCustomColor : "#6750A4", primaryContainer)
-    readonly property real widgetBackgroundCustomStrength: Math.max(0, Math.min(1, typeof SettingsData !== "undefined" ? (SettingsData.widgetBackgroundCustomStrength ?? 0.4) : 0.4))
+    readonly property color widgetBackgroundCustomBaseColor: safeColor(themeConfig.widgetBackgroundCustomColor, primaryContainer)
+    readonly property real widgetBackgroundCustomStrength: Math.max(0, Math.min(1, themeConfig.widgetBackgroundCustomStrength))
 
     property var widgetBaseBackgroundColor: {
-        const colorMode = typeof SettingsData !== "undefined" ? SettingsData.widgetBackgroundColor : "sch";
+        const colorMode = themeConfig.widgetBackgroundColor;
         switch (colorMode) {
         case "s":
             return surface;
@@ -1455,11 +1549,7 @@ Singleton {
     }
 
     property color widgetIconColor: {
-        if (typeof SettingsData === "undefined") {
-            return surfaceText;
-        }
-
-        switch (SettingsData.widgetColorMode) {
+        switch (themeConfig.widgetColorMode) {
         case "colorful":
             return surfaceText;
         case "default":
@@ -1471,11 +1561,7 @@ Singleton {
     property color widgetInactiveIconColor: withAlpha(widgetIconColor, 0.6)
 
     property color widgetTextColor: {
-        if (typeof SettingsData === "undefined") {
-            return surfaceText;
-        }
-
-        switch (SettingsData.widgetColorMode) {
+        switch (themeConfig.widgetColorMode) {
         case "colorful":
             return primary;
         case "default":
@@ -1597,10 +1683,10 @@ Singleton {
         const desired = {
             "kind": kind,
             "value": value,
-            "mode": (typeof SettingsData !== "undefined" && SettingsData.matugenSmartMode && kind === "image" && !stockColors) ? "smart" : (isLight ? "light" : "dark"),
+            "mode": (themeConfig.matugenSmartMode && kind === "image" && !stockColors) ? "smart" : (isLight ? "light" : "dark"),
             "iconTheme": iconTheme || "System Default",
             "matugenType": matugenType || "scheme-tonal-spot",
-            "runUserTemplates": (typeof SettingsData !== "undefined") ? SettingsData.runUserMatugenTemplates : true
+            "runUserTemplates": themeConfig.runUserMatugenTemplates
         };
 
         log.debug("Starting matugen worker");
@@ -1614,83 +1700,81 @@ Singleton {
         if (stockColors) {
             args.push("--stock-colors", JSON.stringify(stockColors));
         }
-        if (typeof SettingsData !== "undefined" && SettingsData.syncModeWithPortal) {
+        if (themeConfig.syncModeWithPortal) {
             args.push("--sync-mode-with-portal");
         }
-        if (typeof SettingsData !== "undefined" && SettingsData.terminalsAlwaysDark) {
+        if (themeConfig.terminalsAlwaysDark) {
             args.push("--terminals-always-dark");
         }
-        if (typeof SettingsData !== "undefined" && SettingsData.matugenContrast !== 0) {
-            args.push("--contrast", SettingsData.matugenContrast.toString());
+        if (themeConfig.matugenContrast !== 0) {
+            args.push("--contrast", themeConfig.matugenContrast.toString());
         }
         // Only sent when it would change something. A shell newer than the dms
         // binary is a supported setup (DMS_SHELL_DIR / -c), and an older binary
         // exits with "unknown flag: --source-mode" rather than ignoring it, so
         // the default must not put the flag on the command line at all.
-        if (typeof SettingsData !== "undefined" && SettingsData.matugenSourceMode && SettingsData.matugenSourceMode !== "dominant") {
-            args.push("--source-mode", SettingsData.matugenSourceMode);
+        if (themeConfig.matugenSourceMode && themeConfig.matugenSourceMode !== "dominant") {
+            args.push("--source-mode", themeConfig.matugenSourceMode);
         }
 
-        if (typeof SettingsData !== "undefined") {
             const skipTemplates = [];
-            if (!SettingsData.runDmsMatugenTemplates) {
+            if (!themeConfig.runDmsMatugenTemplates) {
                 skipTemplates.push("gtk", "nvim", "niri", "qt5ct", "qt6ct", "qtengine", "fcitx5", "firefox", "pywalfox", "zenbrowser", "vesktop", "vencord", "equibop", "ghostty", "kitty", "foot", "alacritty", "wezterm", "dgop", "kcolorscheme", "vscode", "emacs", "zed");
             } else {
-                if (!SettingsData.matugenTemplateGtk)
+                if (!themeConfig.matugenTemplateGtk)
                     skipTemplates.push("gtk");
-                if (!SettingsData.matugenTemplateNiri)
+                if (!themeConfig.matugenTemplateNiri)
                     skipTemplates.push("niri");
-                if (!SettingsData.matugenTemplateHyprland)
+                if (!themeConfig.matugenTemplateHyprland)
                     skipTemplates.push("hyprland");
-                if (!SettingsData.matugenTemplateMangowc)
+                if (!themeConfig.matugenTemplateMangowc)
                     skipTemplates.push("mangowc");
-                if (!SettingsData.matugenTemplateQt5ct)
+                if (!themeConfig.matugenTemplateQt5ct)
                     skipTemplates.push("qt5ct");
-                if (!SettingsData.matugenTemplateQt6ct)
+                if (!themeConfig.matugenTemplateQt6ct)
                     skipTemplates.push("qt6ct");
-                if (!SettingsData.matugenTemplateQtengine)
+                if (!themeConfig.matugenTemplateQtengine)
                     skipTemplates.push("qtengine");
-                if (!SettingsData.matugenTemplateFcitx5)
+                if (!themeConfig.matugenTemplateFcitx5)
                     skipTemplates.push("fcitx5");
-                if (!SettingsData.matugenTemplateFirefox)
+                if (!themeConfig.matugenTemplateFirefox)
                     skipTemplates.push("firefox");
-                if (!SettingsData.matugenTemplatePywalfox)
+                if (!themeConfig.matugenTemplatePywalfox)
                     skipTemplates.push("pywalfox");
-                if (!SettingsData.matugenTemplateZenBrowser)
+                if (!themeConfig.matugenTemplateZenBrowser)
                     skipTemplates.push("zenbrowser");
-                if (!SettingsData.matugenTemplateVesktop)
+                if (!themeConfig.matugenTemplateVesktop)
                     skipTemplates.push("vesktop");
-                if (!SettingsData.matugenTemplateVencord)
+                if (!themeConfig.matugenTemplateVencord)
                     skipTemplates.push("vencord");
-                if (!SettingsData.matugenTemplateEquibop)
+                if (!themeConfig.matugenTemplateEquibop)
                     skipTemplates.push("equibop");
-                if (!SettingsData.matugenTemplateGhostty)
+                if (!themeConfig.matugenTemplateGhostty)
                     skipTemplates.push("ghostty");
-                if (!SettingsData.matugenTemplateKitty)
+                if (!themeConfig.matugenTemplateKitty)
                     skipTemplates.push("kitty");
-                if (!SettingsData.matugenTemplateFoot)
+                if (!themeConfig.matugenTemplateFoot)
                     skipTemplates.push("foot");
-                if (!SettingsData.matugenTemplateNeovim)
+                if (!themeConfig.matugenTemplateNeovim)
                     skipTemplates.push("nvim");
-                if (!SettingsData.matugenTemplateAlacritty)
+                if (!themeConfig.matugenTemplateAlacritty)
                     skipTemplates.push("alacritty");
-                if (!SettingsData.matugenTemplateWezterm)
+                if (!themeConfig.matugenTemplateWezterm)
                     skipTemplates.push("wezterm");
-                if (!SettingsData.matugenTemplateDgop)
+                if (!themeConfig.matugenTemplateDgop)
                     skipTemplates.push("dgop");
-                if (!SettingsData.matugenTemplateKcolorscheme)
+                if (!themeConfig.matugenTemplateKcolorscheme)
                     skipTemplates.push("kcolorscheme");
-                if (!SettingsData.matugenTemplateVscode)
+                if (!themeConfig.matugenTemplateVscode)
                     skipTemplates.push("vscode");
-                if (!SettingsData.matugenTemplateEmacs)
+                if (!themeConfig.matugenTemplateEmacs)
                     skipTemplates.push("emacs");
-                if (!SettingsData.matugenTemplateZed)
+                if (!themeConfig.matugenTemplateZed)
                     skipTemplates.push("zed");
             }
             if (skipTemplates.length > 0) {
                 args.push("--skip-templates", skipTemplates.join(","));
             }
-        }
 
         systemThemeGenerator.command = args;
         systemThemeGenerator.running = true;
@@ -1712,14 +1796,14 @@ Singleton {
         _pendingGenerateParams = null;
 
         const isLight = (typeof SessionData !== "undefined" && SessionData.isLightMode);
-        const iconTheme = (typeof SettingsData !== "undefined" && SettingsData.iconTheme) ? SettingsData.iconTheme : "System Default";
+        const iconTheme = themeConfig.iconTheme || "System Default";
 
         if (currentTheme === dynamic) {
             if (!rawWallpaperPath) {
                 log.warn("Auto theme has no wallpaper - skipping matugen");
                 return;
             }
-            const selectedMatugenType = (typeof SettingsData !== "undefined" && SettingsData.matugenScheme) ? SettingsData.matugenScheme : "scheme-tonal-spot";
+            const selectedMatugenType = themeConfig.matugenScheme || "scheme-tonal-spot";
             const kind = rawWallpaperPath.startsWith("#") ? "hex" : "image";
             setDesiredTheme(kind, rawWallpaperPath, isLight, iconTheme, selectedMatugenType, null);
             return;
@@ -1924,7 +2008,7 @@ Singleton {
             return;
         }
 
-        const isQtengineActive = SettingsData.qtengineActive;
+        const isQtengineActive = themeConfig.qtengineActive;
         let pendingAppliers = isQtengineActive ? 2 : 1;
         let anyApplierSucceeded = false;
         let qtengineFailed = false;
@@ -2082,9 +2166,7 @@ Singleton {
     }
 
     property var baseLogoColor: {
-        if (typeof SettingsData === "undefined")
-            return "";
-        const colorOverride = SettingsData.launcherLogoColorOverride;
+        const colorOverride = themeConfig.launcherLogoColorOverride;
         if (!colorOverride || colorOverride === "")
             return "";
         if (colorOverride === "primary")
@@ -2095,10 +2177,7 @@ Singleton {
     }
 
     property var effectiveLogoColor: {
-        if (typeof SettingsData === "undefined")
-            return "";
-
-        const colorOverride = SettingsData.launcherLogoColorOverride;
+        const colorOverride = themeConfig.launcherLogoColorOverride;
         if (!colorOverride || colorOverride === "")
             return "";
 
@@ -2107,7 +2186,7 @@ Singleton {
         if (colorOverride === "surface")
             return surfaceText;
 
-        if (!SettingsData.launcherLogoColorInvertOnMode) {
+        if (!themeConfig.launcherLogoColorInvertOnMode) {
             return colorOverride;
         }
 
@@ -2150,7 +2229,7 @@ Singleton {
             }
 
             if (!pendingThemeRequest) {
-                if (SettingsData.matugenTemplateGtk)
+                if (themeConfig.matugenTemplateGtk)
                     patchGtk3colors();
                 return;
             }
@@ -2222,11 +2301,13 @@ Singleton {
                 const colorsText = dynamicColorsFileView.text();
                 if (colorsText) {
                     root.matugenColors = JSON.parse(colorsText);
-                    if (typeof SettingsData !== "undefined" && SettingsData.matugenSmartMode && currentTheme === dynamic && root.matugenColors && root.matugenColors.mode && typeof SessionData !== "undefined" && !SessionData.isSwitchingMode) {
+                    if (themeConfig.matugenSmartMode && currentTheme === dynamic && root.matugenColors && root.matugenColors.mode && typeof SessionData !== "undefined" && !SessionData.isSwitchingMode) {
                         const resolvedLight = root.matugenColors.mode === "light";
                         if (SessionData.isLightMode !== resolvedLight) {
                             SessionData.setLightMode(resolvedLight, true);
-                            SettingsData.updateCosmicThemeMode(resolvedLight);
+                            if (typeof SettingsData !== "undefined") {
+                                SettingsData.updateCosmicThemeMode(resolvedLight);
+                            }
                         }
                     }
                     if (typeof ToastService !== "undefined") {

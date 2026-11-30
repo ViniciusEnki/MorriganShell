@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import qs.Common
 
 // AnimVariants — central tuning for animation variants (Material/Fluent/Dynamic)
 // and motion effects (Standard/Directional/Depth). Lookups are indexed by enum

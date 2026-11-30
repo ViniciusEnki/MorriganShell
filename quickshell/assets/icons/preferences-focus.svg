@@ -6,7 +6,7 @@
       <stop offset="1" stop-color="#f170ff"/>
     </linearGradient>
   </defs>
-  <title>preferences-workspaces.svg</title>
+  <title>preferences-focus.svg</title>
   <g id="Layer_1" data-name="Layer 1">
     <image width="31" height="31" transform="matrix(1 0 0 1 0.5 1)" preserveAspectRatio="none" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAfCAYAAAAfrhY5AAAACXBIWXMAAA7DAAAOwwHHb6hkAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAPdJREFUSMftl7GuwjAMRY9NXlk68P9fycBCaWsGbJTmwQIkMORKVqWo6rm+zWCLmVFKRATI61VZlD0ASXkmIjsgAXtgAHZvwBdgAs7AbGbLQ7h3m4DR6++DnV+Ak9ccKaTsxQQcHJzehJaKNBNwdDNoFnXZ8Scl/t0RGJ13g2dxJ+pqw1ERUb9cNTp+lsBeRFT9YGgAzg0MgARcG8M14DQE5wbuF+4r6vAO7/AO7/CqcGvMtYAbsDY0cOcFfGoMnwBTM1t9rr40MBBj9NnM1vjnc8zUleEbjnLbZZZsqK+RwGZxiM0lFa6O/qy6sfzWrlZzS/VL/U9XYfxzIl867ocAAAAASUVORK5CYII="/>
     <path d="M9 2 L23 2 C26.866 2 30 5.134 30 9 L30 23 C30 26.866 26.866 30 23 30 L9 30 C5.134 30 2 26.866 2 23 L2 9 C2 5.134 5.134 2 9 2 Z" fill="url(#linear-gradient-1)"/>
@@ -16,6 +16,10 @@
       <path d="M6.735 2 L26.421 2 L26.421 8 L6.735 8 Z" fill="#ffffff"/>
       <path d="M24 2 L30 2 L30 30 L24 30 Z" fill="#ffffff"/>
       <path d="M2 2.888 L8 2.888 L8 30 L2 30 Z" fill="#ffffff"/>
+    </g>
+    <g>
+      <path d="M8 16 C8 13.432 9.21 11.146 11.092 9.682 C11.619 9.272 12.387 9.757 12.387 10.5 L12.387 10.5 C12.387 14.918 15.968 18.5 20.387 18.5 C20.998 18.5 21.594 18.431 22.166 18.301 C22.891 18.137 23.535 18.777 23.253 19.381 C21.979 22.109 19.21 24 16 24 C11.582 24 8 20.418 8 16 Z" fill="#ffffff"/>
+      <path d="M20.387 2.5 C24.805 2.5 28.387 6.082 28.387 10.5 C28.387 14.918 24.805 18.5 20.387 18.5 C15.968 18.5 12.387 14.918 12.387 10.5 C12.387 6.082 15.968 2.5 20.387 2.5 Z" fill="#ffffff" display="none"/>
     </g>
   </g>
 </svg>

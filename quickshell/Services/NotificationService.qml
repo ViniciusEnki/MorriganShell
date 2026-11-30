@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.Common
 import qs.Services
+import qs.Modules.Notifications.Popup
 import "../Common/markdown2html.js" as Markdown2Html
 
 Singleton {
@@ -573,7 +574,7 @@ Singleton {
                 w.popup = false;
             }
         }
-        visibleNotifications = [];
+        visibleNotifications.length = 0;
         _recomputeGroupsLater();
         pruneHistory();
     }
@@ -852,7 +853,7 @@ Singleton {
                 if (!wrapper.notification)
                     return 5000;
                 // expireTimeout is in milliseconds; -1 defers to our settings.
-                const appTimeout = wrapper.notification.expireTimeout;
+                const appTimeout = wrapper.notification.expireTimeout ?? -1;
                 if (appTimeout >= 0 && !SettingsData.notificationIgnoreAppTimeout)
                     return Math.round(appTimeout);
                 switch (wrapper.urgency) {
@@ -927,10 +928,10 @@ Singleton {
         }
 
         required property Notification notification
-        readonly property string summary: (notification?.summary ?? "").replace(/<img\b[^>]*>/gi, "")
-        readonly property string body: (notification?.body ?? "").replace(/<img\b[^>]*>/gi, "")
+        readonly property string summary: (notification && notification.summary !== undefined ? notification.summary : "").replace(/<img\b[^>]*>/gi, "")
+        readonly property string body: (notification && notification.body !== undefined ? notification.body : "").replace(/<img\b[^>]*>/gi, "")
         readonly property string htmlBody: root._resolveHtmlBody(body)
-        readonly property string appIcon: notification?.appIcon ?? ""
+        readonly property string appIcon: notification && notification.appIcon !== undefined ? notification.appIcon : ""
         readonly property string appName: {
             if (!notification)
                 return "app";
@@ -939,17 +940,17 @@ Singleton {
                 if (entry && entry.name)
                     return entry.name.toLowerCase();
             }
-            return notification.appName || "app";
+            return (notification && notification.appName !== undefined ? notification.appName : "app") || "app";
         }
-        readonly property string desktopEntry: notification?.desktopEntry ?? ""
-        readonly property string image: notification?.image ?? ""
+        readonly property string desktopEntry: notification && notification.desktopEntry !== undefined ? notification.desktopEntry : ""
+        readonly property string image: notification && notification.image !== undefined ? notification.image : ""
         readonly property string cleanImage: root.notificationCleanImage(image)
         readonly property bool hasDisplayImage: root.notificationHasImage(image)
         readonly property string displayImage: root.notificationImageSource(image, appIcon)
         readonly property string fallbackIconName: root.notificationFallbackIcon(image, appIcon)
-        property int urgencyOverride: notification?.urgency ?? NotificationUrgency.Normal
+        property int urgencyOverride: notification && notification.urgency !== undefined ? notification.urgency : NotificationUrgency.Normal
         readonly property int urgency: urgencyOverride
-        readonly property list<NotificationAction> actions: notification?.actions ?? []
+        readonly property list<NotificationAction> actions: notification && notification.actions !== undefined ? notification.actions : []
 
         readonly property Connections conn: Connections {
             target: wrapper.notification?.Retainable ?? null
@@ -1001,8 +1002,8 @@ Singleton {
                 w.popup = false;
             }
         }
-        visibleNotifications = [];
-        notificationQueue = [];
+        visibleNotifications.length = 0;
+        notificationQueue.length = 0;
     }
 
     Connections {
@@ -1097,11 +1098,11 @@ Singleton {
     function disablePopups(disable) {
         popupsDisabled = disable;
         if (disable) {
-            notificationQueue = [];
-            for (const notif of visibleNotifications) {
-                notif.popup = false;
+            notificationQueue.length = 0;
+            for (const w of visibleNotifications) {
+                w.popup = false;
             }
-            visibleNotifications = [];
+            visibleNotifications.length = 0;
         }
     }
 
@@ -1132,9 +1133,13 @@ Singleton {
         }
 
         if (evicted) {
-            visibleNotifications = [...visibleNotifications.filter(n => n !== evicted), next];
+            const idx = visibleNotifications.findIndex(n => n === evicted);
+            if (idx !== -1) visibleNotifications.splice(idx, 1);
+            visibleNotifications.push(next);
+            NotificationPopupManager._syncIfNeeded();
         } else {
-            visibleNotifications = [...visibleNotifications, next];
+            visibleNotifications.push(next);
+            NotificationPopupManager._syncIfNeeded();
         }
 
         if (evicted)
@@ -1150,13 +1155,16 @@ Singleton {
     }
 
     function removeFromVisibleNotifications(wrapper) {
-        visibleNotifications = visibleNotifications.filter(n => n !== wrapper);
+        const idx = visibleNotifications.indexOf(wrapper);
+        if (idx !== -1) visibleNotifications.splice(idx, 1);
         processQueue();
     }
 
     function releaseWrapper(w) {
-        visibleNotifications = visibleNotifications.filter(n => n !== w);
-        notificationQueue = notificationQueue.filter(n => n !== w);
+        const visIdx = visibleNotifications.indexOf(w);
+        if (visIdx !== -1) visibleNotifications.splice(visIdx, 1);
+        const queueIdx = notificationQueue.indexOf(w);
+        if (queueIdx !== -1) notificationQueue.splice(queueIdx, 1);
 
         if (w && w.destroy && !w.isPersistent && notifications.indexOf(w) === -1) {
             Qt.callLater(() => {

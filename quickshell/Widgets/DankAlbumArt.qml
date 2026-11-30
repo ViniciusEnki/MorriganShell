@@ -101,12 +101,27 @@ Item {
         border.color: root.accentColor
         border.width: 2
 
-        onImageStatusChanged: {
-            if (imageStatus === Image.Ready && imageSource !== "")
-                root.lastValidArtUrl = imageSource;
-            else if (imageStatus === Image.Error && root._srcOverride === "" && root.rawArtUrl !== "" && root.rawArtUrl !== imageSource)
-                root._srcOverride = root.rawArtUrl; // resolved url dead → use live mpris url
-            root._maybeStartFade();
+        Connections {
+            target: mainArt.probe
+            function onStatusChanged() {
+                if (mainArt.probe.status === Image.Ready && mainArt.imageSource !== "") {
+                    root.lastValidArtUrl = mainArt.imageSource;
+                } else if (mainArt.probe.status === Image.Error && root._srcOverride === "" && root.rawArtUrl !== "" && root.rawArtUrl !== mainArt.imageSource) {
+                    root._srcOverride = root.rawArtUrl; // resolved url dead → use live mpris url
+                }
+                root._maybeStartFade();
+            }
+        }
+        Connections {
+            target: mainArt.staticImage
+            function onStatusChanged() {
+                if (mainArt.staticImage.status === Image.Ready && mainArt.imageSource !== "") {
+                    root.lastValidArtUrl = mainArt.imageSource;
+                } else if (mainArt.staticImage.status === Image.Error && root._srcOverride === "" && root.rawArtUrl !== "" && root.rawArtUrl !== mainArt.imageSource) {
+                    root._srcOverride = root.rawArtUrl; // resolved url dead → use live mpris url
+                }
+                root._maybeStartFade();
+            }
         }
     }
 

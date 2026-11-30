@@ -880,10 +880,22 @@ PanelWindow {
                         return appName.charAt(0).toUpperCase();
                     }
 
-                    onImageStatusChanged: {
-                        if (imageStatus === Image.Ready && needsImagePersist) {
-                            const cachePath = NotificationService.getImageCachePath(notificationData);
-                            saveImageToFile(cachePath);
+                    Connections {
+                        target: iconContainer.probe
+                        function onStatusChanged() {
+                            if (iconContainer.probe.status === Image.Ready && needsImagePersist) {
+                                const cachePath = NotificationService.getImageCachePath(notificationData);
+                                saveImageToFile(cachePath);
+                            }
+                        }
+                    }
+                    Connections {
+                        target: iconContainer.staticImage
+                        function onStatusChanged() {
+                            if (iconContainer.staticImage.status === Image.Ready && needsImagePersist) {
+                                const cachePath = NotificationService.getImageCachePath(notificationData);
+                                saveImageToFile(cachePath);
+                            }
                         }
                     }
 

@@ -542,7 +542,7 @@ FocusScope {
                         showClearButton: true
 
                         Behavior on height {
-                            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+                            enabled: Theme.currentAnimationSpeed !== AnimationSettings.AnimationSpeed.None
                             NumberAnimation {
                                 duration: Theme.shortDuration
                                 easing.type: Theme.standardEasing
@@ -550,7 +550,7 @@ FocusScope {
                         }
 
                         Behavior on opacity {
-                            enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+                            enabled: Theme.currentAnimationSpeed !== AnimationSettings.AnimationSpeed.None
                             NumberAnimation {
                                 duration: Theme.shortDuration
                             }

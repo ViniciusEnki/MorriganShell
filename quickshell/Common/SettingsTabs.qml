@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import qs.Common
 import qs.Services
 
 Singleton {
@@ -283,7 +282,7 @@ Singleton {
             "id": "media_player",
             "text": I18n.tr("Media Player"),
             "icon": "music_note",
-            "svgIcon": "preferences-media-player.svg",
+            "svgIcon": "preferences-mediaplayer.svg",
             "tabIndex": 16
         },
         {

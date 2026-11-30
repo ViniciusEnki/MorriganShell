@@ -1,3 +1,4 @@
+pragma Singleton
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -60,12 +61,9 @@ QtObject {
 
     property Connections notificationConnections
 
-    notificationConnections: Connections {
-        function onVisibleNotificationsChanged() {
-            manager._sync(NotificationService.visibleNotifications);
-        }
-
-        target: NotificationService
+    Component.onCompleted: {
+        // Sync initially in case there are already visible notifications
+        manager._sync(NotificationService.visibleNotifications);
     }
 
     property Timer sweeper
@@ -159,6 +157,10 @@ QtObject {
             }
             return true;
         });
+    }
+
+    function _syncIfNeeded() {
+        manager._sync(NotificationService.visibleNotifications);
     }
 
     function _sync(newWrappers) {

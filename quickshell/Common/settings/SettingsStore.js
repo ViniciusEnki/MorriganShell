@@ -146,7 +146,7 @@ function parse(root, jsonObj) {
         // Runtime-only keys are never in the JSON; resetting them here
         // would wipe values set by detection processes on every reload.
         if (SPEC[k].persist === false) continue;
-        if (!(k in jsonObj)) {
+        if (!(k in jsonObj) && (k in root)) {
             root[k] = Util.cloneDef(SPEC[k].def);
         }
     }
@@ -167,6 +167,7 @@ function toJson(root) {
     for (var k in SPEC) {
         if (SPEC[k].persist === false) continue;
         if (k === "pluginSettings") continue;
+        if (!(k in root)) continue;
         var value = root[k];
         if (k === "desktopWidgetInstances") value = withoutInstancePositions(value);
         if (k === "builtInPluginSettings") value = withoutSessionBackedPluginState(value);

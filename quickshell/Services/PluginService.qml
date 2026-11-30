@@ -35,12 +35,6 @@ Singleton {
 
     property var _translationLoaders: ({})
 
-    property var _stateCache: ({})
-    property var _stateLoaded: ({})
-    property var _stateWriters: ({})
-    property var _stateDirtyPlugins: ({})
-    property bool _stateDirCreated: false
-
     signal pluginLoaded(string pluginId)
     signal pluginUnloaded(string pluginId)
     signal pluginLoadFailed(string pluginId, string error)
@@ -55,13 +49,6 @@ Singleton {
         interval: 120
         repeat: false
         onTriggered: resyncAll()
-    }
-
-    Timer {
-        id: _stateWriteTimer
-        interval: 150
-        repeat: false
-        onTriggered: root._flushDirtyStates()
     }
 
     // Zero-interval so daemons spawn on the next event-loop tick, after any
@@ -91,6 +78,10 @@ Singleton {
         systemWatcher.folder = Paths.toFileUrl(root.systemPluginDirectory);
         Qt.callLater(resyncAll);
         Qt.callLater(checkPluginDirectoryExists);
+
+        // Plugin state migration is handled by SettingsData and SessionData
+        // via PluginStateService.migrateFromSettingsData and migrateFromSessionData
+        // No operational state to migrate from the old PluginService
     }
 
     FolderListModel {
@@ -919,13 +910,13 @@ Singleton {
     }
 
     function savePluginData(pluginId, key, value) {
-        SettingsData.setPluginSetting(pluginId, key, value);
+        PluginStateService.setPluginState(pluginId, key, value);
         pluginDataChanged(pluginId);
         return true;
     }
 
     function loadPluginData(pluginId, key, defaultValue) {
-        return SettingsData.getPluginSetting(pluginId, key, defaultValue);
+        return PluginStateService.getPluginState(pluginId, key, defaultValue);
     }
 
     function getPluginPath(pluginId) {
@@ -935,126 +926,21 @@ Singleton {
         return plugin.pluginDirectory || "";
     }
 
-    function getPluginStatePath(pluginId) {
-        return Paths.strip(Paths.state) + "/plugins/" + pluginId + "_state.json";
-    }
-
+    // Plugin state now managed by PluginStateService
     function loadPluginState(pluginId, key, defaultValue) {
-        if (!_stateLoaded[pluginId])
-            _loadStateFromDisk(pluginId);
-        const state = _stateCache[pluginId];
-        if (!state)
-            return defaultValue;
-        return state[key] !== undefined ? state[key] : defaultValue;
+        return PluginStateService.loadPluginState(pluginId, key, defaultValue);
     }
 
     function savePluginState(pluginId, key, value) {
-        if (!_stateLoaded[pluginId])
-            _loadStateFromDisk(pluginId);
-        if (!_stateCache[pluginId])
-            _stateCache[pluginId] = {};
-        _stateCache[pluginId][key] = value;
-        _stateDirtyPlugins[pluginId] = true;
-        _stateWriteTimer.restart();
-        pluginStateChanged(pluginId);
+        PluginStateService.savePluginState(pluginId, key, value);
     }
 
     function clearPluginState(pluginId) {
-        _stateCache[pluginId] = {};
-        _stateLoaded[pluginId] = true;
-        _flushStateToDisk(pluginId);
-        pluginStateChanged(pluginId);
+        PluginStateService.clearPluginStateCompat(pluginId);
     }
 
     function removePluginStateKey(pluginId, key) {
-        if (!_stateCache[pluginId])
-            return;
-        delete _stateCache[pluginId][key];
-        _stateDirtyPlugins[pluginId] = true;
-        _stateWriteTimer.restart();
-        pluginStateChanged(pluginId);
-    }
-
-    function _ensureStateDir() {
-        if (_stateDirCreated)
-            return;
-        _stateDirCreated = true;
-        Paths.mkdir(Paths.state + "/plugins");
-    }
-
-    function _loadStateFromDisk(pluginId) {
-        _stateLoaded[pluginId] = true;
-        _ensureStateDir();
-        const path = getPluginStatePath(pluginId);
-        try {
-            const fv = stateLoadFvComp.createObject(root, {
-                path: path
-            });
-            const raw = fv.text();
-            if (raw && raw.trim()) {
-                _stateCache[pluginId] = JSON.parse(raw);
-            } else {
-                _stateCache[pluginId] = {};
-            }
-            _stateWriters[pluginId] = fv;
-        } catch (e) {
-            _stateCache[pluginId] = {};
-        }
-    }
-
-    function _flushStateToDisk(pluginId) {
-        _ensureStateDir();
-        const content = JSON.stringify(_stateCache[pluginId] || {}, null, 2);
-        if (_stateWriters[pluginId]) {
-            _stateWriters[pluginId].setText(content);
-            return;
-        }
-        const path = getPluginStatePath(pluginId);
-        try {
-            const fv = stateSaveFvComp.createObject(root, {
-                path: path
-            });
-            _stateWriters[pluginId] = fv;
-            fv.loaded.connect(function () {
-                fv.setText(content);
-            });
-            fv.loadFailed.connect(function () {
-                fv.setText(content);
-            });
-        } catch (e) {
-            log.warn("Failed to write state for", pluginId, e.message);
-        }
-    }
-
-    Component {
-        id: stateLoadFvComp
-        FileView {
-            blockLoading: true
-            blockWrites: true
-            atomicWrites: true
-        }
-    }
-
-    Component {
-        id: stateSaveFvComp
-        FileView {
-            blockWrites: true
-            atomicWrites: true
-        }
-    }
-
-    function _flushDirtyStates() {
-        const dirty = _stateDirtyPlugins;
-        _stateDirtyPlugins = {};
-        for (const pluginId in dirty)
-            _flushStateToDisk(pluginId);
-    }
-
-    function _cleanupPluginStateWriter(pluginId) {
-        if (!_stateWriters[pluginId])
-            return;
-        _stateWriters[pluginId].destroy();
-        delete _stateWriters[pluginId];
+        PluginStateService.removePluginStateKeyCompat(pluginId, key);
     }
 
     function scanPlugins() {

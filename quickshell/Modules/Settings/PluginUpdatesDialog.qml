@@ -21,7 +21,7 @@ StyledRect {
     visible: false
 
     Behavior on height {
-        enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+        enabled: Theme.currentAnimationSpeed !== AnimationSettings.AnimationSpeed.None
         NumberAnimation {
             duration: Theme.mediumDuration
             easing.type: Theme.standardEasing

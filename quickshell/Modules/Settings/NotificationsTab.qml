@@ -397,8 +397,8 @@ Item {
                             unit: "ms"
                             defaultValue: 400
                             onSliderValueChanged: newValue => {
-                                if (SettingsData.notificationAnimationSpeed !== SettingsData.AnimationSpeed.Custom) {
-                                    SettingsData.set("notificationAnimationSpeed", SettingsData.AnimationSpeed.Custom);
+                                if (SettingsData.notificationAnimationSpeed !== AnimationSettings.AnimationSpeed.Custom) {
+                                    SettingsData.set("notificationAnimationSpeed", AnimationSettings.AnimationSpeed.Custom);
                                 }
                                 SettingsData.set("notificationCustomAnimationDuration", newValue);
                             }

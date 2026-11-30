@@ -400,14 +400,14 @@ Item {
                     unit: "ms"
                     defaultValue: 200
                     onSliderValueChanged: newValue => {
-                        SettingsData.set("animationSpeed", SettingsData.AnimationSpeed.Custom);
+                        SettingsData.set("animationSpeed", AnimationSettings.AnimationSpeed.Custom);
                         SettingsData.set("customAnimationDuration", newValue);
                     }
 
                     Connections {
                         target: SettingsData
                         function onAnimationSpeedChanged() {
-                            if (SettingsData.animationSpeed === SettingsData.AnimationSpeed.Custom)
+                            if (SettingsData.animationSpeed === AnimationSettings.AnimationSpeed.Custom)
                                 return;
                             durationSlider.value = Theme.currentAnimationBaseDuration;
                         }
@@ -416,7 +416,7 @@ Item {
                     Connections {
                         target: Theme
                         function onCurrentAnimationBaseDurationChanged() {
-                            if (SettingsData.animationSpeed === SettingsData.AnimationSpeed.Custom)
+                            if (SettingsData.animationSpeed === AnimationSettings.AnimationSpeed.Custom)
                                 return;
                             durationSlider.value = Theme.currentAnimationBaseDuration;
                         }
@@ -486,14 +486,14 @@ Item {
                     onSliderValueChanged: newValue => {
                         if (SettingsData.syncComponentAnimationSpeeds)
                             SettingsData.set("syncComponentAnimationSpeeds", false);
-                        SettingsData.set("popoutAnimationSpeed", SettingsData.AnimationSpeed.Custom);
+                        SettingsData.set("popoutAnimationSpeed", AnimationSettings.AnimationSpeed.Custom);
                         SettingsData.set("popoutCustomAnimationDuration", newValue);
                     }
 
                     Connections {
                         target: SettingsData
                         function onPopoutAnimationSpeedChanged() {
-                            if (SettingsData.popoutAnimationSpeed === SettingsData.AnimationSpeed.Custom)
+                            if (SettingsData.popoutAnimationSpeed === AnimationSettings.AnimationSpeed.Custom)
                                 return;
                             popoutDurationSlider.value = Theme.popoutAnimationDuration;
                         }
@@ -502,7 +502,7 @@ Item {
                     Connections {
                         target: Theme
                         function onPopoutAnimationDurationChanged() {
-                            if (!SettingsData.syncComponentAnimationSpeeds && SettingsData.popoutAnimationSpeed === SettingsData.AnimationSpeed.Custom)
+                            if (!SettingsData.syncComponentAnimationSpeeds && SettingsData.popoutAnimationSpeed === AnimationSettings.AnimationSpeed.Custom)
                                 return;
                             popoutDurationSlider.value = Theme.popoutAnimationDuration;
                         }
@@ -555,14 +555,14 @@ Item {
                     onSliderValueChanged: newValue => {
                         if (SettingsData.syncComponentAnimationSpeeds)
                             SettingsData.set("syncComponentAnimationSpeeds", false);
-                        SettingsData.set("modalAnimationSpeed", SettingsData.AnimationSpeed.Custom);
+                        SettingsData.set("modalAnimationSpeed", AnimationSettings.AnimationSpeed.Custom);
                         SettingsData.set("modalCustomAnimationDuration", newValue);
                     }
 
                     Connections {
                         target: SettingsData
                         function onModalAnimationSpeedChanged() {
-                            if (SettingsData.modalAnimationSpeed === SettingsData.AnimationSpeed.Custom)
+                            if (SettingsData.modalAnimationSpeed === AnimationSettings.AnimationSpeed.Custom)
                                 return;
                             modalDurationSlider.value = Theme.modalAnimationDuration;
                         }
@@ -571,7 +571,7 @@ Item {
                     Connections {
                         target: Theme
                         function onModalAnimationDurationChanged() {
-                            if (!SettingsData.syncComponentAnimationSpeeds && SettingsData.modalAnimationSpeed === SettingsData.AnimationSpeed.Custom)
+                            if (!SettingsData.syncComponentAnimationSpeeds && SettingsData.modalAnimationSpeed === AnimationSettings.AnimationSpeed.Custom)
                                 return;
                             modalDurationSlider.value = Theme.modalAnimationDuration;
                         }

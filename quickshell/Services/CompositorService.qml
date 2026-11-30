@@ -83,6 +83,7 @@ Singleton {
     property bool _sortScheduled: false
 
     signal toplevelsChanged
+    signal workspacesChanged
 
     readonly property bool supportsMinimize: isAqueous && AqueousService.available ? AqueousService.capabilities.commands && !AqueousService.locked : DankCommon.Compositor.supportsMinimize
 
@@ -287,6 +288,8 @@ Singleton {
                 } catch (e) {}
                 if (event.name === "activespecial")
                     root.updateHyprlandVisibleSpecialWorkspaces(event);
+                if (event.name === "workspace" || event.name === "workspacev2")
+                    root.workspacesChanged();
                 root.scheduleSort();
             }
         }

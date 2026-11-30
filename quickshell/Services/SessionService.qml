@@ -490,9 +490,9 @@ Singleton {
     }
 
     function suspendWithBehavior(behavior) {
-        if (behavior === SettingsData.SuspendBehavior.Hibernate) {
+        if (behavior === PowerSettings.SuspendBehavior.Hibernate) {
             hibernate();
-        } else if (behavior === SettingsData.SuspendBehavior.SuspendThenHibernate) {
+        } else if (behavior === PowerSettings.SuspendBehavior.SuspendThenHibernate) {
             suspendThenHibernate();
         } else {
             suspend();

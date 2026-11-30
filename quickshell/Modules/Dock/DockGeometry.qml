@@ -4,8 +4,9 @@ import QtQuick
 import qs.Common
 import qs.Services
 
-QtObject {
+Item {
     id: root
+    visible: false
 
     property var screen: null
     property string edge: "bottom"

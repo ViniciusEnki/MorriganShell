@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import qs.Common
 import qs.Services
+import "../Common/GSettings.js" as GSettings
 
 Singleton {
     id: root

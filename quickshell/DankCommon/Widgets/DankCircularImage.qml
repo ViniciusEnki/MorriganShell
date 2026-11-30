@@ -13,18 +13,13 @@ Rectangle {
     property bool cacheImages: true
     property bool hasImage: imageSource !== ""
     readonly property bool shouldProbe: imageSource !== "" && !imageSource.startsWith("image://")
-    readonly property bool isAnimated: shouldProbe && probe.status === Image.Ready && probe.frameCount > 1
-    readonly property bool probeSettled: probe.status === Image.Ready || probe.status === Image.Error
-    readonly property var activeImage: {
-        if (isAnimated)
-            return probe;
-        if (staticImage.status === Image.Ready)
-            return staticImage;
-        if (probe.status === Image.Ready && probe.source !== "")
-            return probe;
-        return staticImage;
-    }
-    property int imageStatus: activeImage.status
+
+    // State machine to avoid binding loops
+    enum ImageState { Probing, StaticReady, Animated }
+    property int _imageState: root.shouldProbe ? ImageState.Probing : ImageState.StaticReady
+
+    // Probe starts loading immediately if shouldProbe
+    readonly property bool _probeActive: root.shouldProbe
 
     signal imageSaved(string filePath)
 
@@ -43,21 +38,50 @@ Rectangle {
         }
     }
 
+    function _getActiveImage() {
+        if (_imageState === ImageState.Animated)
+            return probe;
+        if (staticImage.status === Image.Ready)
+            return staticImage;
+        if (probe.status === Image.Ready && probe.source !== "")
+            return probe;
+        return staticImage;
+    }
+
     function saveImageToFile(filePath) {
-        if (activeImage.status !== Image.Ready)
+        var active = _getActiveImage();
+        if (active.status !== Image.Ready)
             return false;
 
-        if (!activeImage.Window.window) {
+        if (!active.Window.window) {
             _pendingSavePath = filePath;
             return true;
         }
 
-        activeImage.grabToImage(function (result) {
+        active.grabToImage(function (result) {
             if (result && result.saveToFile(filePath)) {
                 root.imageSaved(filePath);
             }
         });
         return true;
+    }
+
+    // State transitions for probe
+    function _updateImageState() {
+        if (!_shouldProbe)
+            return;
+
+        if (_imageState === ImageState.Probing) {
+            if (probe.status === Image.Ready) {
+                if (probe.frameCount > 1) {
+                    _imageState = ImageState.Animated;
+                } else {
+                    _imageState = ImageState.StaticReady;
+                }
+            } else if (probe.status === Image.Error) {
+                _imageState = ImageState.StaticReady;
+            }
+        }
     }
 
     radius: width / 2
@@ -80,8 +104,10 @@ Rectangle {
             smooth: true
             mipmap: true
             cache: root.cacheImages
-            visible: root.activeImage === probe && probe.status === Image.Ready && root.imageSource !== ""
-            source: root.shouldProbe && (root.isAnimated || staticImage.status !== Image.Ready) ? root.imageSource : ""
+            visible: _imageState === ImageState.Animated && probe.status === Image.Ready && root.imageSource !== ""
+            source: _probeActive ? root.imageSource : ""
+            onStatusChanged: _updateImageState()
+            onFrameCountChanged: _updateImageState()
         }
 
         // Takes over once the probe settles on a non-animated image, then latches.
@@ -93,13 +119,15 @@ Rectangle {
             smooth: true
             mipmap: true
             cache: root.cacheImages
-            visible: root.activeImage === staticImage && staticImage.status === Image.Ready && root.imageSource !== ""
+            visible: _imageState === ImageState.StaticReady && staticImage.status === Image.Ready && root.imageSource !== ""
             sourceSize.width: Math.max(width * 2, 128)
             sourceSize.height: Math.max(height * 2, 128)
             source: {
                 if (!root.shouldProbe)
                     return root.imageSource;
-                if ((root.probeSettled && !root.isAnimated) || staticImage.status !== Image.Null)
+                if ((probe.status === Image.Ready || probe.status === Image.Error) && probe.frameCount <= 1)
+                    return root.imageSource;
+                if (staticImage.status !== Image.Null)
                     return root.imageSource;
                 return "";
             }
