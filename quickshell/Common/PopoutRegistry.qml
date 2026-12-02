@@ -176,6 +176,7 @@ Singleton {
             }
             Component.onCompleted: {
                 PopoutService.settingsModal = settingsModal;
+                PopoutService._onSettingsModalLoaded();
                 root.settingsModal = settingsModal;
             }
         }
@@ -186,6 +187,11 @@ Singleton {
         active: false
         component: NotepadPopoutWindow {
             id: notepadPopout
+            Component.onCompleted: {
+                PopoutService.notepadPopout = notepadPopout;
+                PopoutService._onNotepadPopoutLoaded();
+                root.notepadPopout = notepadPopout;
+            }
         }
     }
 
