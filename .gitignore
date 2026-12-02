@@ -133,10 +133,6 @@ core/dms
 
 core/internal/shellembed/dist
 
-<<<<<<< Updated upstream
-=======
-
->>>>>>> Stashed changes
 # Excluded from version control
 /.agents/
 /docs/
