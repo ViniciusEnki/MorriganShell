@@ -237,7 +237,7 @@ Item {
     HyprlandFocusGrab {
         id: focusGrab
         windows: [launcherWindow].concat(transientSurfaces.focusWindows)
-        active: root.useHyprlandFocusGrab && root.keyboardActive
+        active: false // root.useHyprlandFocusGrab && root.keyboardActive
         onCleared: {
             if (spotlightOpen)
                 hide();
@@ -247,7 +247,11 @@ Item {
     Connections {
         target: ModalManager
         function onCloseAllModalsExcept(excludedModal) {
-            if (excludedModal !== modalHandle && spotlightOpen)
+            // Compare by a unique ID property to avoid QML wrapper issues
+            const excludedId = excludedModal ? excludedModal._modalId : null;
+            const handleId = modalHandle ? modalHandle._modalId : null;
+            const isExcluded = (excludedId !== null) && (excludedId === handleId);
+            if (!isExcluded && spotlightOpen)
                 hide();
         }
     }

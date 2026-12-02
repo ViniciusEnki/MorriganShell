@@ -25,6 +25,7 @@ Item {
     readonly property bool launcherArcExtenderActive: impl.item ? (impl.item.launcherArcExtenderActive ?? false) : false
     property bool triggerUsesOverlayLayer: false
     property bool edgeHoverManaged: false
+    property string _modalId: ""
 
     signal dialogClosed
 
@@ -49,8 +50,12 @@ Item {
     }
 
     function toggle() {
-        if (impl.item)
+        if (impl.item && impl.status === Loader.Ready) {
             impl.item.toggle();
+        } else if (impl.item) {
+            // Backend not ready yet, queue the toggle
+            impl.item._pendingToggle = true;
+        }
     }
 
     function toggleWithQuery(query) {
@@ -93,6 +98,7 @@ Item {
     Loader {
         id: impl
         sourceComponent: root._resolvedBackend
+        asynchronous: false
         onItemChanged: if (item)
             root._wireBackend(item)
     }
@@ -122,6 +128,11 @@ Item {
             return;
         it.modalHandle = root;
         it.triggerUsesOverlayLayer = Qt.binding(() => root.triggerUsesOverlayLayer);
+        // Execute any pending toggle
+        if (it._pendingToggle) {
+            it._pendingToggle = false;
+            it.toggle();
+        }
     }
 
     Connections {

@@ -28,10 +28,14 @@ Singleton {
         component: DankLauncherV2Modal {
             id: dankLauncherV2Modal
             Component.onCompleted: {
+                dankLauncherV2Modal._modalId = Math.random().toString(36).substring(2, 15);
                 PopoutService.dankLauncherV2Modal = dankLauncherV2Modal;
                 PopoutService._onDankLauncherV2ModalLoaded();
                 root.dankLauncherV2Modal = dankLauncherV2Modal;
             }
+        }
+        Component.onCompleted: {
+            PopoutService.dankLauncherV2ModalLoader = dankLauncherV2ModalLoader;
         }
     }
 
