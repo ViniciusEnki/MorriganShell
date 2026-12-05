@@ -2,41 +2,55 @@ import QtQuick
 import Quickshell
 import qs.Common
 import qs.Services
+import qs.Modals.Common
 import qs.Widgets
 
-DankFloatingWindow {
+DankModal {
     id: root
+    readonly property var log: Log.scoped("PolkitAuthModal")
+
+    layerNamespace: "dms:polkit-auth"
+    keepPopoutsOpen: true
+    useOverlayLayer: true
+
+    modalWidth: 460
+    modalHeight: 220
+    enableShadow: true
+    positioning: "center"
 
     function show() {
-        if (contentLoader.item)
+        log.info("show() called, shouldBeVisible=" + shouldBeVisible + ", agent.active=" + (PolkitService.agent?.isActive ?? false));
+        if (contentLoader && contentLoader.item)
             contentLoader.item.reset();
-        visible = true;
+        shouldBeVisible = true;
         Qt.callLater(focusContent);
     }
 
     function hide() {
-        visible = false;
+        log.info("hide() called");
+        shouldBeVisible = false;
     }
 
     function focusContent() {
-        if (contentLoader.item)
+        if (contentLoader && contentLoader.item)
             contentLoader.item.focusPasswordField();
     }
 
-    objectName: "polkitAuthModal"
-    title: I18n.tr("Authentication")
-    minimumSize: Qt.size(460, 220)
-    maximumSize: Qt.size(460, 220)
-    visible: false
-
-    onClosed: hide()
-
-    onVisibleChanged: {
-        if (visible) {
-            Qt.callLater(focusContent);
-            return;
+    onShouldBeVisibleChanged: {
+        log.info("onShouldBeVisibleChanged: " + shouldBeVisible);
+        if (shouldBeVisible && contentLoader && contentLoader.item) {
+            contentLoader.item.reset();
         }
-        if (contentLoader.item)
+    }
+
+    onShouldHaveFocusChanged: {
+        if (shouldHaveFocus) {
+            Qt.callLater(() => contentLoader.item?.forceActiveFocus());
+        }
+    }
+
+    onDialogClosed: () => {
+        if (contentLoader && contentLoader.item)
             contentLoader.item.reset();
     }
 
@@ -50,18 +64,11 @@ DankFloatingWindow {
         }
     }
 
-    Loader {
-        id: contentLoader
-        anchors.fill: parent
-        active: root.visible
-        sourceComponent: PolkitAuthContent {
-            windowControls: windowControls
+    content: Component {
+        PolkitAuthContent {
+            anchors.fill: parent
+            focus: true
             onCloseRequested: root.hide()
         }
-    }
-
-    FloatingWindowControls {
-        id: windowControls
-        targetWindow: root
     }
 }

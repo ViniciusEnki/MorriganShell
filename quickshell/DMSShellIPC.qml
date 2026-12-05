@@ -142,32 +142,19 @@ Item {
     }
 
     IpcHandler {
-        function open() {
-            root.powerMenuModalLoader.active = true;
-            if (root.powerMenuModalLoader.item)
-                root.powerMenuModalLoader.item.openCentered();
-
-            return "POWERMENU_OPEN_SUCCESS";
+        function open(): string {
+            Log.scoped("DMSShellIPC").info("powermenu open called via requestLoaderOperation");
+            return PopoutService.requestLoaderOperation("powerMenu", "open", {});
         }
 
-        function close() {
-            if (root.powerMenuModalLoader.item)
-                root.powerMenuModalLoader.item.close();
-
-            return "POWERMENU_CLOSE_SUCCESS";
+        function close(): string {
+            Log.scoped("DMSShellIPC").info("powermenu close called via requestLoaderOperation");
+            return PopoutService.requestLoaderOperation("powerMenu", "close", {});
         }
 
-        function toggle() {
-            root.powerMenuModalLoader.active = true;
-            if (root.powerMenuModalLoader.item) {
-                if (root.powerMenuModalLoader.item.shouldBeVisible) {
-                    root.powerMenuModalLoader.item.close();
-                } else {
-                    root.powerMenuModalLoader.item.openCentered();
-                }
-            }
-
-            return "POWERMENU_TOGGLE_SUCCESS";
+        function toggle(): string {
+            Log.scoped("DMSShellIPC").info("powermenu toggle called via requestLoaderOperation");
+            return PopoutService.requestLoaderOperation("powerMenu", "toggle", {});
         }
 
         target: "powermenu"
@@ -175,40 +162,19 @@ Item {
 
     IpcHandler {
         function open(): string {
-            root.processListModalLoader.active = true;
-            Qt.callLater(() => {
-                if (root.processListModalLoader.item)
-                    root.processListModalLoader.item.show();
-            });
-
-            return "PROCESSLIST_OPEN_SUCCESS";
+            return PopoutService.requestLoaderOperation("processList", "open", {});
         }
 
         function close(): string {
-            if (root.processListModalLoader.item)
-                root.processListModalLoader.item.hide();
-
-            return "PROCESSLIST_CLOSE_SUCCESS";
+            return PopoutService.requestLoaderOperation("processList", "close", {});
         }
 
         function toggle(): string {
-            root.processListModalLoader.active = true;
-            Qt.callLater(() => {
-                if (root.processListModalLoader.item)
-                    root.processListModalLoader.item.toggle();
-            });
-
-            return "PROCESSLIST_TOGGLE_SUCCESS";
+            return PopoutService.requestLoaderOperation("processList", "toggle", {});
         }
 
         function focusOrToggle(): string {
-            root.processListModalLoader.active = true;
-            Qt.callLater(() => {
-                if (root.processListModalLoader.item)
-                    root.processListModalLoader.item.focusOrToggle();
-            });
-
-            return "PROCESSLIST_FOCUS_OR_TOGGLE_SUCCESS";
+            return PopoutService.requestLoaderOperation("processList", "focusOrToggle", {});
         }
 
         target: "processlist"
@@ -216,11 +182,37 @@ Item {
 
     IpcHandler {
         function open(): string {
+            Log.scoped("DMSShellIPC").info("control-center open called");
             if (PopoutService.routeToIsland("controlcenter", null, false, ""))
                 return "CONTROL_CENTER_OPEN_SUCCESS";
             const bar = root.getPreferredBar("controlCenterButtonRef");
+            Log.scoped("DMSShellIPC").info("control-center open: bar=" + (bar ? "found" : "null") + " bar.screen=" + (bar && bar.screen ? "exists" : "null"));
             if (bar) {
-                bar.triggerControlCenter();
+                const controlCenterButtonRef = bar.controlCenterButtonRef;
+                const barConfig = bar.barConfig;
+                const axis = bar.axis;
+                Log.scoped("DMSShellIPC").info("control-center open: buttonRef=" + (controlCenterButtonRef ? "found" : "null"));
+                if (controlCenterButtonRef) {
+                    const screenPos = controlCenterButtonRef.mapToItem(null, 0, 0);
+                    const barPosition = axis?.edge === "left" ? 2 : (axis?.edge === "right" ? 3 : (axis?.edge === "top" ? 0 : 1));
+                    const pos = SettingsData.getPopupTriggerPosition(screenPos, bar.screen, bar.effectiveBarThickness, controlCenterButtonRef.width, barConfig?.spacing ?? 4, barPosition, barConfig);
+                    const section = controlCenterButtonRef.section || "right";
+                    PopoutService.requestLoaderOperation("controlCenter", "open", {
+                        x: pos.x,
+                        y: pos.y,
+                        width: pos.width,
+                        section: section,
+                        screen: bar.screen,
+                        barPosition: barPosition,
+                        barThickness: bar.effectiveBarThickness,
+                        barSpacing: barConfig?.spacing ?? 4,
+                        barConfig: barConfig
+                    });
+                } else {
+                    PopoutService.requestLoaderOperation("controlCenter", "open", {
+                        screen: bar.screen
+                    });
+                }
                 return "CONTROL_CENTER_OPEN_SUCCESS";
             }
             return "CONTROL_CENTER_OPEN_FAILED";
@@ -229,33 +221,23 @@ Item {
         function hide(): string {
             if (PopoutService.closeIslandActivity("controlcenter"))
                 return "CONTROL_CENTER_HIDE_SUCCESS";
-            if (root.controlCenterLoader.item && root.controlCenterLoader.item.shouldBeVisible) {
-                root.controlCenterLoader.item.close();
-                return "CONTROL_CENTER_HIDE_SUCCESS";
-            }
-            return "CONTROL_CENTER_HIDE_FAILED";
+            return PopoutService.requestLoaderOperation("controlCenter", "hide", {});
         }
 
         function toggle(): string {
-            if (root.controlCenterLoader.item?.shouldBeVisible) {
-                root.controlCenterLoader.item.close();
-                return "CONTROL_CENTER_TOGGLE_SUCCESS";
-            }
             if (PopoutService.routeToIsland("controlcenter", null, true, ""))
                 return "CONTROL_CENTER_TOGGLE_SUCCESS";
-
-            const bar = root.getPreferredBar("controlCenterButtonRef");
-            if (bar) {
-                bar.triggerControlCenter();
-                return "CONTROL_CENTER_TOGGLE_SUCCESS";
-            }
-            return "CONTROL_CENTER_TOGGLE_FAILED";
+            return PopoutService.requestLoaderOperation("controlCenter", "toggle", {});
         }
 
         function status(): string {
             if (PopoutService.islandControlCenterOpen)
                 return "visible";
-            return (root.controlCenterLoader.item && root.controlCenterLoader.item.shouldBeVisible) ? "visible" : "hidden";
+            const loader = root.controlCenterLoader;
+            const item = loader && loader.item;
+            const shouldBeVisible = item && item.shouldBeVisible;
+            console.log("control-center status: loader=" + (loader ? "exists" : "null") + " item=" + (item ? "exists" : "null") + " shouldBeVisible=" + shouldBeVisible);
+            return (item && shouldBeVisible) ? "visible" : "hidden";
         }
 
         target: "control-center"
@@ -368,29 +350,29 @@ Item {
         }
 
         function open(tab: string): string {
-            return _openDash(tab, "") ? "DASH_OPEN_SUCCESS" : "DASH_OPEN_FAILED";
+            if (PopoutService.routeToIsland("home", null, false) || PopoutService.routeToIsland("media", null, false) || PopoutService.routeToIsland("wallpaper", null, false) || PopoutService.routeToIsland("weather", null, false))
+                return "DASH_OPEN_SUCCESS";
+            return PopoutService.requestLoaderOperation("dankDash", "open", { tab: tab });
         }
 
         function openAt(tab: string, position: string): string {
-            return _openDash(tab, _resolvePosition(position)) ? "DASH_OPEN_SUCCESS" : "DASH_OPEN_FAILED";
+            if (PopoutService.routeToIsland("home", null, false) || PopoutService.routeToIsland("media", null, false) || PopoutService.routeToIsland("wallpaper", null, false) || PopoutService.routeToIsland("weather", null, false))
+                return "DASH_OPEN_SUCCESS";
+            return PopoutService.requestLoaderOperation("dankDash", "open", { tab: tab, position: position });
         }
 
         function close(): string {
             if (PopoutService.closeIslandActivity("home") || PopoutService.closeIslandActivity("media") || PopoutService.closeIslandActivity("wallpaper") || PopoutService.closeIslandActivity("weather"))
                 return "DASH_CLOSE_SUCCESS";
-            if (root.dankDashPopoutLoader.item) {
-                root.dankDashPopoutLoader.item.dashVisible = false;
-                return "DASH_CLOSE_SUCCESS";
-            }
-            return "DASH_CLOSE_FAILED";
+            return PopoutService.requestLoaderOperation("dankDash", "close", {});
         }
 
         function toggle(tab: string): string {
-            return _toggleDash(tab, "") ? "DASH_TOGGLE_SUCCESS" : "DASH_TOGGLE_FAILED";
+            return PopoutService.requestLoaderOperation("dankDash", "toggle", { tab: tab });
         }
 
         function toggleAt(tab: string, position: string): string {
-            return _toggleDash(tab, _resolvePosition(position)) ? "DASH_TOGGLE_SUCCESS" : "DASH_TOGGLE_FAILED";
+            return PopoutService.requestLoaderOperation("dankDash", "toggle", { tab: tab, position: position });
         }
 
         target: "dash"
@@ -640,16 +622,7 @@ Item {
                 return "ERROR: No provider specified";
 
             KeybindsService.loadCheatsheet(provider);
-            root.hyprKeybindsModalLoader.active = true;
-
-            if (!root.hyprKeybindsModalLoader.item)
-                return `KEYBINDS_TOGGLE_FAILED: ${provider}`;
-
-            if (root.hyprKeybindsModalLoader.item.shouldBeVisible)
-                root.hyprKeybindsModalLoader.item.close();
-            else
-                root.hyprKeybindsModalLoader.item.open();
-            return `KEYBINDS_TOGGLE_SUCCESS: ${provider}`;
+            return PopoutService.requestLoaderOperation("hyprKeybinds", "toggle", { provider: provider });
         }
 
         function toggleWithPath(provider: string, path: string): string {
@@ -657,16 +630,7 @@ Item {
                 return "ERROR: No provider specified";
 
             KeybindsService.loadCheatsheet(provider);
-            root.hyprKeybindsModalLoader.active = true;
-
-            if (!root.hyprKeybindsModalLoader.item)
-                return `KEYBINDS_TOGGLE_FAILED: ${provider}`;
-
-            if (root.hyprKeybindsModalLoader.item.shouldBeVisible)
-                root.hyprKeybindsModalLoader.item.close();
-            else
-                root.hyprKeybindsModalLoader.item.open();
-            return `KEYBINDS_TOGGLE_SUCCESS: ${provider} (${path})`;
+            return PopoutService.requestLoaderOperation("hyprKeybinds", "toggle", { provider: provider, path: path });
         }
 
         function open(provider: string): string {
@@ -674,13 +638,7 @@ Item {
                 return "ERROR: No provider specified";
 
             KeybindsService.loadCheatsheet(provider);
-            root.hyprKeybindsModalLoader.active = true;
-
-            if (!root.hyprKeybindsModalLoader.item)
-                return `KEYBINDS_OPEN_FAILED: ${provider}`;
-
-            root.hyprKeybindsModalLoader.item.open();
-            return `KEYBINDS_OPEN_SUCCESS: ${provider}`;
+            return PopoutService.requestLoaderOperation("hyprKeybinds", "open", { provider: provider });
         }
 
         function openWithPath(provider: string, path: string): string {
@@ -688,21 +646,11 @@ Item {
                 return "ERROR: No provider specified";
 
             KeybindsService.loadCheatsheet(provider);
-            root.hyprKeybindsModalLoader.active = true;
-
-            if (!root.hyprKeybindsModalLoader.item)
-                return `KEYBINDS_OPEN_FAILED: ${provider}`;
-
-            root.hyprKeybindsModalLoader.item.open();
-            return `KEYBINDS_OPEN_SUCCESS: ${provider} (${path})`;
+            return PopoutService.requestLoaderOperation("hyprKeybinds", "open", { provider: provider, path: path });
         }
 
         function close(): string {
-            if (!root.hyprKeybindsModalLoader.item)
-                return "KEYBINDS_CLOSE_FAILED";
-
-            root.hyprKeybindsModalLoader.item.close();
-            return "KEYBINDS_CLOSE_SUCCESS";
+            return PopoutService.requestLoaderOperation("hyprKeybinds", "close", {});
         }
 
         target: "keybinds"
@@ -1861,39 +1809,15 @@ Item {
 
     IpcHandler {
         function open(): string {
-            root.workspaceRenameModalLoader.active = true;
-            if (root.workspaceRenameModalLoader.item) {
-                if (CompositorService.isAqueous)
-                    return root.workspaceRenameModalLoader.item.show("") ? "WORKSPACE_RENAME_MODAL_OPENED" : "WORKSPACE_RENAME_UNAVAILABLE";
-                const ws = NiriService.workspaces[NiriService.focusedWorkspaceId];
-                root.workspaceRenameModalLoader.item.show(ws?.name || "");
-                return "WORKSPACE_RENAME_MODAL_OPENED";
-            }
-            return "WORKSPACE_RENAME_MODAL_NOT_FOUND";
+            return PopoutService.requestLoaderOperation("workspaceRename", "open", {});
         }
 
         function close(): string {
-            if (root.workspaceRenameModalLoader.item) {
-                root.workspaceRenameModalLoader.item.hide();
-                return "WORKSPACE_RENAME_MODAL_CLOSED";
-            }
-            return "WORKSPACE_RENAME_MODAL_NOT_FOUND";
+            return PopoutService.requestLoaderOperation("workspaceRename", "close", {});
         }
 
         function toggle(): string {
-            root.workspaceRenameModalLoader.active = true;
-            if (root.workspaceRenameModalLoader.item) {
-                if (root.workspaceRenameModalLoader.item.visible) {
-                    root.workspaceRenameModalLoader.item.hide();
-                    return "WORKSPACE_RENAME_MODAL_CLOSED";
-                }
-                if (CompositorService.isAqueous)
-                    return root.workspaceRenameModalLoader.item.show("") ? "WORKSPACE_RENAME_MODAL_OPENED" : "WORKSPACE_RENAME_UNAVAILABLE";
-                const ws = NiriService.workspaces[NiriService.focusedWorkspaceId];
-                root.workspaceRenameModalLoader.item.show(ws?.name || "");
-                return "WORKSPACE_RENAME_MODAL_OPENED";
-            }
-            return "WORKSPACE_RENAME_MODAL_NOT_FOUND";
+            return PopoutService.requestLoaderOperation("workspaceRename", "toggle", {});
         }
 
         target: "workspace-rename"
@@ -1913,35 +1837,17 @@ Item {
         function open(): string {
             if (!CompositorService.isNiri && !CompositorService.isHyprland && !CompositorService.isMango)
                 return "WINDOW_RULES_UNSUPPORTED_COMPOSITOR";
-            root.windowRuleModalLoader.active = true;
-            if (root.windowRuleModalLoader.item) {
-                root.windowRuleModalLoader.item.show(getFocusedWindow());
-                return "WINDOW_RULE_MODAL_OPENED";
-            }
-            return "WINDOW_RULE_MODAL_NOT_FOUND";
+            return PopoutService.requestLoaderOperation("windowRule", "open", { window: getFocusedWindow() });
         }
 
         function close(): string {
-            if (root.windowRuleModalLoader.item) {
-                root.windowRuleModalLoader.item.hide();
-                return "WINDOW_RULE_MODAL_CLOSED";
-            }
-            return "WINDOW_RULE_MODAL_NOT_FOUND";
+            return PopoutService.requestLoaderOperation("windowRule", "close", {});
         }
 
         function toggle(): string {
             if (!CompositorService.isNiri && !CompositorService.isHyprland && !CompositorService.isMango)
                 return "WINDOW_RULES_UNSUPPORTED_COMPOSITOR";
-            root.windowRuleModalLoader.active = true;
-            if (root.windowRuleModalLoader.item) {
-                if (root.windowRuleModalLoader.item.visible) {
-                    root.windowRuleModalLoader.item.hide();
-                    return "WINDOW_RULE_MODAL_CLOSED";
-                }
-                root.windowRuleModalLoader.item.show(getFocusedWindow());
-                return "WINDOW_RULE_MODAL_OPENED";
-            }
-            return "WINDOW_RULE_MODAL_NOT_FOUND";
+            return PopoutService.requestLoaderOperation("windowRule", "toggle", { window: getFocusedWindow() });
         }
 
         target: "window-rules"

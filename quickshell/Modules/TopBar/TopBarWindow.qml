@@ -23,6 +23,7 @@ PanelWindow {
     property alias controlCenterButtonRef: body.controlCenterButtonRef
     property alias clockButtonRef: body.clockButtonRef
     property alias systemUpdateButtonRef: body.systemUpdateButtonRef
+    property alias body: body
 
     function triggerSystemUpdate() {
         body.triggerSystemUpdate();

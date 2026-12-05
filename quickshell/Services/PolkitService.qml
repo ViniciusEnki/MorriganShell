@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.Services
+import qs.Common
 
 Singleton {
     id: root
@@ -19,7 +20,7 @@ Singleton {
 
     function currentUserIdentity(flow) {
         const identities = flow?.identities;
-        if (!identities || identities.length < 2)
+        if (!identities || identities.length === 0)
             return null;
         const uid = UserInfoService.uid;
         const username = Quickshell.env("USER");
@@ -37,6 +38,8 @@ Singleton {
 
     function selectCurrentUserIdentity() {
         const flow = agent?.flow;
+        if (!flow)
+            return;
         const identity = currentUserIdentity(flow);
         if (!identity || identity === flow.selectedIdentity)
             return;
@@ -48,6 +51,27 @@ Singleton {
         _switchingIdentity = false;
     }
 
+    function showAuthModal() {
+        // Don't show generic modal if SystemUpdatePopout is visible and handling auth
+        if (PopoutService.systemUpdatePopout?.shouldBeVisible)
+            return;
+        const modal = PopoutService.polkitAuthModal;
+        if (modal) {
+            log.info("Showing PolkitAuthModal for authentication request");
+            modal.show();
+        } else {
+            log.warn("PolkitAuthModal not available, activating loader");
+            if (ModalRegistry.polkitAuthModalLoader) {
+                ModalRegistry.polkitAuthModalLoader.active = true;
+                Qt.callLater(() => {
+                    const m = PopoutService.polkitAuthModal;
+                    if (m)
+                        m.show();
+                });
+            }
+        }
+    }
+
     Connections {
         target: root.agent
         enabled: root.agent !== null
@@ -55,6 +79,7 @@ Singleton {
         function onAuthenticationRequestStarted() {
             root.authFailed = false;
             root.selectCurrentUserIdentity();
+            root.showAuthModal();
         }
     }
 

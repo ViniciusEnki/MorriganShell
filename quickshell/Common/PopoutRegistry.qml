@@ -35,9 +35,12 @@ Singleton {
             colorPickerModal: colorPickerModal
             powerMenuModalLoader: ModalRegistry.powerMenuModalLoader
             onPopoutClosed: PopoutService.unloadControlCenter()
-            Component.onCompleted: {
-                PopoutService.controlCenterPopout = controlCenterPopout;
-                root.controlCenterPopout = controlCenterPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.controlCenterPopout = item;
+                root.controlCenterPopout = item;
+                PopoutService._onControlCenterLoaded();
             }
         }
     }
@@ -48,9 +51,12 @@ Singleton {
         component: NotificationCenterPopout {
             id: notificationCenterPopout
             onPopoutClosed: PopoutService.unloadNotificationCenter()
-            Component.onCompleted: {
-                PopoutService.notificationCenterPopout = notificationCenterPopout;
-                root.notificationCenterPopout = notificationCenterPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.notificationCenterPopout = item;
+                root.notificationCenterPopout = item;
+                PopoutService._onNotificationCenterLoaded();
             }
         }
     }
@@ -61,9 +67,12 @@ Singleton {
         component: AppDrawerPopout {
             id: appDrawerPopout
             onPopoutClosed: PopoutService.unloadAppDrawer()
-            Component.onCompleted: {
-                PopoutService.appDrawerPopout = appDrawerPopout;
-                root.appDrawerPopout = appDrawerPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.appDrawerPopout = item;
+                root.appDrawerPopout = item;
+                PopoutService._onAppDrawerLoaded();
             }
         }
     }
@@ -75,10 +84,12 @@ Singleton {
         sourceComponent: DankDashPopout {
             id: dankDashPopout
             onPopoutClosed: PopoutService._scheduleUnload("dankDash")
-            Component.onCompleted: {
-                PopoutService.dankDashPopout = dankDashPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.dankDashPopout = item;
                 PopoutService._onDankDashPopoutLoaded();
-                root.dankDashPopout = dankDashPopout;
+                root.dankDashPopout = item;
             }
         }
     }
@@ -89,9 +100,12 @@ Singleton {
         component: BatteryPopout {
             id: batteryPopout
             onPopoutClosed: PopoutService.unloadBattery()
-            Component.onCompleted: {
-                PopoutService.batteryPopout = batteryPopout;
-                root.batteryPopout = batteryPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.batteryPopout = item;
+                root.batteryPopout = item;
+                PopoutService._onBatteryLoaded();
             }
         }
     }
@@ -102,9 +116,12 @@ Singleton {
         component: DWLLayoutPopout {
             id: layoutPopout
             onPopoutClosed: PopoutService.unloadLayoutPopout()
-            Component.onCompleted: {
-                PopoutService.layoutPopout = layoutPopout;
-                root.layoutPopout = layoutPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.layoutPopout = item;
+                root.layoutPopout = item;
+                PopoutService._onLayoutLoaded();
             }
         }
     }
@@ -115,9 +132,12 @@ Singleton {
         component: VpnPopout {
             id: vpnPopout
             onPopoutClosed: PopoutService.unloadVpn()
-            Component.onCompleted: {
-                PopoutService.vpnPopout = vpnPopout;
-                root.vpnPopout = vpnPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.vpnPopout = item;
+                root.vpnPopout = item;
+                PopoutService._onVpnLoaded();
             }
         }
     }
@@ -128,9 +148,12 @@ Singleton {
         component: ColorPickerPopout {
             id: colorPickerPopout
             onPopoutClosed: PopoutService.unloadColorPicker()
-            Component.onCompleted: {
-                PopoutService.colorPickerPopout = colorPickerPopout;
-                root.colorPickerPopout = colorPickerPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.colorPickerPopout = item;
+                root.colorPickerPopout = item;
+                PopoutService._onColorPickerLoaded();
             }
         }
     }
@@ -141,9 +164,12 @@ Singleton {
         component: ProcessListPopout {
             id: processListPopout
             onPopoutClosed: PopoutService.unloadProcessListPopout()
-            Component.onCompleted: {
-                PopoutService.processListPopout = processListPopout;
-                root.processListPopout = processListPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.processListPopout = item;
+                root.processListPopout = item;
+                PopoutService._onProcessListPopoutLoaded();
             }
         }
     }
@@ -154,9 +180,12 @@ Singleton {
         component: ClipboardHistoryPopout {
             id: clipboardHistoryPopout
             onPopoutClosed: PopoutService.unloadClipboardHistoryPopout()
-            Component.onCompleted: {
-                PopoutService.clipboardHistoryPopout = clipboardHistoryPopout;
-                root.clipboardHistoryPopout = clipboardHistoryPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.clipboardHistoryPopout = item;
+                root.clipboardHistoryPopout = item;
+                PopoutService._onClipboardHistoryLoaded();
             }
         }
     }
@@ -180,6 +209,13 @@ Singleton {
                 root.settingsModal = settingsModal;
             }
         }
+        onItemChanged: {
+            if (item) {
+                PopoutService.settingsModal = item;
+                PopoutService._onSettingsModalLoaded();
+                root.settingsModal = item;
+            }
+        }
     }
 
     LazyLoader {
@@ -193,6 +229,13 @@ Singleton {
                 root.notepadPopout = notepadPopout;
             }
         }
+        onItemChanged: {
+            if (item) {
+                PopoutService.notepadPopout = item;
+                PopoutService._onNotepadPopoutLoaded();
+                root.notepadPopout = item;
+            }
+        }
     }
 
     LazyLoader {
@@ -204,9 +247,12 @@ Singleton {
             onLockRequested: root.lockFromPowerMenu()
             onSwitchUserRequested: root.switchUserFromPowerMenu()
             onPopoutClosed: PopoutService.unloadPowerMenuPopout()
-            Component.onCompleted: {
-                PopoutService.powerMenuPopout = powerMenuPopout;
-                root.powerMenuPopout = powerMenuPopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.powerMenuPopout = item;
+                root.powerMenuPopout = item;
+                PopoutService._onPowerMenuPopoutLoaded();
             }
         }
     }
@@ -221,10 +267,13 @@ Singleton {
                     return;
                 PopoutService.unloadSystemUpdate();
             }
-            Component.onCompleted: {
-                PopoutService.systemUpdatePopout = systemUpdatePopout;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.systemUpdatePopout = item;
                 PopoutService.systemUpdateLoader = systemUpdateLoader;
-                root.systemUpdatePopout = systemUpdatePopout;
+                root.systemUpdatePopout = item;
+                PopoutService._onSystemUpdateLoaded();
             }
         }
     }

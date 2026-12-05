@@ -159,6 +159,7 @@ Item {
     }
 
     function open() {
+        const log = Log.scoped("DankPopout");
         _maybeResolveBackend();
         if (impl.item) {
             _pendingOpen = false;
@@ -166,6 +167,7 @@ Item {
             return;
         }
         _pendingOpen = true;
+        _pendingOpenTimer.restart();
     }
 
     function close() {
@@ -223,6 +225,8 @@ Item {
     }
 
     function toggle() {
+        const log = Log.scoped("DankPopout");
+        log.info("toggle: shouldBeVisible=" + shouldBeVisible + " _pendingOpen=" + _pendingOpen);
         (shouldBeVisible || _pendingOpen) ? close() : open();
     }
 
@@ -238,11 +242,13 @@ Item {
     }
 
     function setTriggerPosition(x, y, width, section, targetScreen, barPosition, barThickness, barSpacing, barConfig) {
+        console.log("setTriggerPosition: targetScreen=" + targetScreen);
         triggerX = x;
         triggerY = y;
         triggerWidth = width;
         triggerSection = section;
         screen = targetScreen;
+        console.log("setTriggerPosition: screen set to=" + screen);
 
         storedBarThickness = barThickness !== undefined ? barThickness : (Theme.barHeight - 4);
         storedBarSpacing = barSpacing !== undefined ? barSpacing : 4;
@@ -255,6 +261,7 @@ Item {
         adjacentBarInfo = SettingsData.getAdjacentBarInfo(targetScreen, pos, barConfig);
         setBarContext(pos, bottomGap);
         _resolveBackendForScreen(targetScreen);
+        console.log("setTriggerPosition: _resolveBackendForScreen called");
     }
 
     function updateSurfacePosition() {
@@ -279,6 +286,7 @@ Item {
     Loader {
         id: impl
         active: root.screen !== null
+        asynchronous: false
         sourceComponent: root._resolvedBackend
         onItemChanged: if (item)
             root._wireBackend(item)
@@ -286,12 +294,16 @@ Item {
 
     Component {
         id: standaloneComp
-        DankPopoutStandalone {}
+        DankPopoutStandalone {
+            layerNamespace: root.layerNamespace
+        }
     }
 
     Component {
         id: connectedComp
-        DankPopoutConnected {}
+        DankPopoutConnected {
+            layerNamespace: root.layerNamespace
+        }
     }
 
     function _wireBackend(it) {

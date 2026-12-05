@@ -45,26 +45,29 @@ Item {
     }
 
     function triggerControlCenter() {
-        const loader = PopoutService.controlCenterLoader;
-        if (!loader)
-            return;
-        loader.active = true;
-        if (!loader.item) {
-            return;
-        }
-
-        if (controlCenterButtonRef && loader.item.setTriggerPosition) {
+        // Use the new async mechanism - pass positioning params to be applied when loader completes
+        if (controlCenterButtonRef) {
             const screenPos = controlCenterButtonRef.mapToItem(null, 0, 0);
             const barPosition = axis?.edge === "left" ? 2 : (axis?.edge === "right" ? 3 : (axis?.edge === "top" ? 0 : 1));
             const pos = SettingsData.getPopupTriggerPosition(screenPos, barWindow.screen, barWindow.effectiveBarThickness, controlCenterButtonRef.width, barConfig?.spacing ?? 4, barPosition, barConfig);
             const section = controlCenterButtonRef.section || "right";
-            loader.item.setTriggerPosition(pos.x, pos.y, pos.width, section, barWindow.screen, barPosition, barWindow.effectiveBarThickness, barConfig?.spacing ?? 4, barConfig);
+            PopoutService.requestLoaderOperation("controlCenter", "toggle", {
+                x: pos.x,
+                y: pos.y,
+                width: pos.width,
+                section: section,
+                screen: barWindow.screen,
+                barPosition: barPosition,
+                barThickness: barWindow.effectiveBarThickness,
+                barSpacing: barConfig?.spacing ?? 4,
+                barConfig: barConfig
+            });
         } else {
-            loader.item.triggerScreen = barWindow.screen;
+            PopoutService.requestLoaderOperation("controlCenter", "toggle", {
+                screen: barWindow.screen
+            });
         }
-
-        loader.item.toggle();
-        if (loader.item.shouldBeVisible && NetworkService.wifiEnabled) {
+        if (PopoutService.controlCenterLoader?.item?.shouldBeVisible && NetworkService.wifiEnabled) {
             NetworkService.scanWifi();
         }
     }
@@ -125,18 +128,13 @@ Item {
     }
 
     function triggerDashTab(tabId, position) {
-        const loader = PopoutService.dankDashPopoutLoader;
-        if (!loader)
-            return false;
-        loader.active = true;
-        if (!loader.item) {
-            return false;
-        }
-
-        const section = positionDash(loader.item, position);
-        if (loader.item.requestTab)
-            loader.item.requestTab(tabId);
-        PopoutManager.requestPopout(loader.item, undefined, (barConfig?.id ?? "default") + "-" + section + "-" + tabId);
+        const section = positionDash(null, position);
+        PopoutService.requestLoaderOperation("dankDash", "open", {
+            tab: tabId,
+            position: position,
+            section: section,
+            screen: barWindow.screen
+        });
         return true;
     }
 

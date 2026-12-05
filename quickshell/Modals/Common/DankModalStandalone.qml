@@ -20,9 +20,10 @@ Item {
     property real modalHeight: 300
     property var targetScreen
     readonly property var effectiveScreen: contentWindow.screen ?? targetScreen
-    readonly property real screenWidth: effectiveScreen?.width ?? 1920
-    readonly property real screenHeight: effectiveScreen?.height ?? 1080
-    readonly property real dpr: effectiveScreen ? CompositorService.getScreenScale(effectiveScreen) : 1
+    readonly property var resolvedScreen: targetScreen ?? CompositorService.getFocusedScreen()
+    readonly property real screenWidth: effectiveScreen?.width ?? resolvedScreen?.width ?? 1920
+    readonly property real screenHeight: effectiveScreen?.height ?? resolvedScreen?.height ?? 1080
+    readonly property real dpr: effectiveScreen ? CompositorService.getScreenScale(effectiveScreen) : (resolvedScreen ? CompositorService.getScreenScale(resolvedScreen) : 1)
     property bool showBackground: true
     property real backgroundOpacity: 0.5
     property string positioning: "center"
@@ -70,16 +71,14 @@ Item {
     function open() {
         closeTimer.stop();
         isClosing = false;
-        const focusedScreen = root.targetScreen ?? CompositorService.getFocusedScreen();
+        const focusedScreen = root.resolvedScreen;
         const screenChanged = focusedScreen && contentWindow.screen !== focusedScreen;
         if (focusedScreen) {
             if (screenChanged)
                 contentWindow.visible = false;
-            contentWindow.screen = focusedScreen;
             if (!useSingleWindow) {
                 if (screenChanged)
                     clickCatcher.visible = false;
-                clickCatcher.screen = focusedScreen;
             }
         }
         if (screenChanged) {
@@ -151,9 +150,7 @@ Item {
                 return;
             const newScreen = CompositorService.getFocusedScreen();
             if (newScreen) {
-                contentWindow.screen = newScreen;
-                if (!useSingleWindow)
-                    clickCatcher.screen = newScreen;
+                // Screens are now handled via bindings to root.resolvedScreen
             }
         }
     }
@@ -213,10 +210,18 @@ Item {
     onShouldBeVisibleChanged: {
         morph.retarget(shouldBeVisible ? 1 : 0);
         _kickBlurCommit();
+        if (shouldBeVisible) {
+            open();
+        } else {
+            if (!useSingleWindow)
+                clickCatcher.visible = false;
+            contentWindow.visible = false;
+        }
     }
 
     PanelWindow {
         id: clickCatcher
+        screen: root.resolvedScreen
         visible: false
         color: "transparent"
         updatesEnabled: false
@@ -252,6 +257,7 @@ Item {
 
     PanelWindow {
         id: contentWindow
+        screen: root.resolvedScreen
         visible: false
         color: "transparent"
 

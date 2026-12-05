@@ -95,7 +95,6 @@ DankPopout {
     triggerWidth: 80
     positioning: ""
     screen: triggerScreen
-    shouldBeVisible: false
 
     property bool credentialsPromptOpen: NetworkService.credentialsRequested
     property bool wifiPasswordModalOpen: PopoutService.wifiPasswordModal?.shouldBeVisible ?? false

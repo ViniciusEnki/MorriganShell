@@ -120,6 +120,7 @@ Item {
     Loader {
         id: impl
         sourceComponent: root._resolvedBackend
+        asynchronous: false
         onItemChanged: if (item)
             root._wireBackend(item)
     }

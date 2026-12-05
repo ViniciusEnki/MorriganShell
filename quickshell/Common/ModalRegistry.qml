@@ -21,7 +21,13 @@ Singleton {
     property var lockFromPowerMenu: () => {}
     property var switchUserFromPowerMenu: () => {}
 
+    // Modal references
+    property var powerMenuModal: null
+    property var polkitAuthModal: null
+
     // Modal loaders - declarative
+    property var polkitAuthModalLoader: null
+
     LazyLoader {
         id: dankLauncherV2ModalLoader
         active: false
@@ -118,10 +124,16 @@ Singleton {
             onPowerActionRequested: (action, title, message) => root.executePowerAction(action)
             onLockRequested: root.lockFromPowerMenu()
             onSwitchUserRequested: root.switchUserFromPowerMenu()
-            Component.onCompleted: {
-                PopoutService.powerMenuModal = powerMenuModal;
-                root.powerMenuModal = powerMenuModal;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.powerMenuModal = item;
+                root.powerMenuModal = item;
+                PopoutService._onPowerMenuModalLoaded();
             }
+        }
+        Component.onCompleted: {
+            PopoutService.powerMenuLoader = powerMenuModalLoader;
         }
     }
 
@@ -130,9 +142,11 @@ Singleton {
         active: false
         component: PowerProfileModal {
             id: powerProfileModal
-            Component.onCompleted: {
-                PopoutService.powerProfileModal = powerProfileModal;
-                root.powerProfileModal = powerProfileModal;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.powerProfileModal = item;
+                root.powerProfileModal = item;
             }
         }
         Component.onCompleted: {
@@ -146,16 +160,19 @@ Singleton {
         component: ProcessListModal {
             id: processListModal
             property bool wasShown: false
-            Component.onCompleted: {
-                PopoutService.processListModal = processListModal;
-                root.processListModal = processListModal;
-            }
             onVisibleChanged: {
                 if (visible) {
                     wasShown = true;
                 } else if (wasShown) {
                     PopoutService.unloadProcessListModal();
                 }
+            }
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.processListModal = item;
+                root.processListModal = item;
+                PopoutService._onProcessListModalLoaded();
             }
         }
     }
@@ -165,9 +182,12 @@ Singleton {
         active: false
         component: KeybindsModal {
             id: keybindsModal
-            Component.onCompleted: {
-                PopoutService.hyprKeybindsModal = keybindsModal;
-                root.hyprKeybindsModal = keybindsModal;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.hyprKeybindsModal = item;
+                root.hyprKeybindsModal = item;
+                PopoutService._onHyprKeybindsModalLoaded();
             }
         }
     }
@@ -178,6 +198,11 @@ Singleton {
         component: WorkspaceRenameModal {
             id: workspaceRenameModal
         }
+        onItemChanged: {
+            if (item) {
+                PopoutService._onWorkspaceRenameModalLoaded();
+            }
+        }
     }
 
     LazyLoader {
@@ -185,6 +210,11 @@ Singleton {
         active: false
         component: WindowRuleModal {
             id: windowRuleModal
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService._onWindowRuleModalLoaded();
+            }
         }
     }
 
@@ -248,6 +278,17 @@ Singleton {
                 PopoutService.polkitAuthModal = polkitAuthModal;
                 root.polkitAuthModal = polkitAuthModal;
             }
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.polkitAuthModal = item;
+                root.polkitAuthModal = item;
+                PopoutService._onPolkitAuthModalLoaded();
+            }
+        }
+        Component.onCompleted: {
+            root.polkitAuthModalLoader = polkitAuthModalLoader;
+            PopoutService.polkitAuthLoader = polkitAuthModalLoader;
         }
     }
 

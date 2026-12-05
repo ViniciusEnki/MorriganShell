@@ -195,7 +195,7 @@ Item {
 
     // DMSShell IPC interface for external communication
     DMSShellIPC {
-        powerMenuModalLoader: modalRegistry.powerProfileModalLoader
+        powerMenuModalLoader: modalRegistry.powerMenuModalLoader
         processListModalLoader: modalRegistry.processListModalLoader
         controlCenterLoader: popoutRegistry.controlCenterLoader
         dankDashPopoutLoader: popoutRegistry.dankDashPopoutLoader

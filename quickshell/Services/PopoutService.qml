@@ -8,6 +8,11 @@ import qs.Services
 
 Singleton {
     id: root
+    readonly property var log: Log.scoped("PopoutService")
+
+    Component.onCompleted: {
+        log.info("PopoutService singleton instantiated");
+    }
 
     property var controlCenterPopout: null
     property var controlCenterLoader: null
@@ -42,6 +47,7 @@ Singleton {
     property var spotlightBarModalLoader: null
     property var powerMenuModal: null
     property var powerMenuModalLoader: null
+    property var powerMenuLoader: null
     property var powerMenuPopout: null
     property var powerMenuPopoutLoader: null
     property var processListModal: null
@@ -56,6 +62,7 @@ Singleton {
     property var qrGeneratorModalLoader: null
     property var polkitAuthModal: null
     property var polkitAuthModalLoader: null
+    property var polkitAuthLoader: null
     property var bluetoothPairingModal: null
     property var bluetoothPairingModalLoader: null
     property var networkInfoModal: null
@@ -67,6 +74,9 @@ Singleton {
 
     property string pendingThemeInstall: ""
     property string pendingPluginInstall: ""
+
+    // Pending operations for async loaders
+    property var _pendingOperations: ({})
 
     // Deferred unload: keep popouts warm while the session is active and reclaim them on lock/monitors-off.
     property var _pendingUnloads: ({})
@@ -97,6 +107,104 @@ Singleton {
             const unload = _deferredUnloaders[keys[i]];
             if (unload)
                 unload();
+        }
+    }
+
+    // Shared async loader operation mechanism
+    function requestLoaderOperation(loaderName, operation, params) {
+        log.info("requestLoaderOperation called: " + loaderName + " op=" + operation);
+        const loader = root[loaderName + "Loader"];
+        if (!loader) {
+            log.info("requestLoaderOperation: loader not found: " + loaderName);
+            return "ERROR: Loader not found";
+        }
+
+        log.info("requestLoaderOperation: loader found, item=" + (loader.item ? "exists" : "null") + " active=" + loader.active);
+
+        if (loader.item) {
+            log.info("requestLoaderOperation: item exists, executing immediately");
+            return executeLoaderOperation(loader.item, operation, params);
+        }
+
+        // Queue the operation BEFORE activating the loader to avoid race conditions
+        if (!_pendingOperations[loaderName])
+            _pendingOperations[loaderName] = [];
+        _pendingOperations[loaderName].push({ operation, params });
+
+        loader.active = true;
+
+        // Debug: log loader status
+        log.info("requestLoaderOperation: " + loaderName + " active=" + loader.active + " item=" + (loader.item ? "exists" : "null") + " queued");
+
+        return "QUEUED";
+    }
+
+    function _onLoaderCompleted(loaderName) {
+        const loader = root[loaderName + "Loader"];
+        log.info("_onLoaderCompleted: " + loaderName + " loader=" + (loader ? "exists" : "null") + " item=" + (loader && loader.item ? "exists" : "null"));
+        if (!loader || !loader.item) {
+            const ops = _pendingOperations[loaderName];
+            if (ops) {
+                _pendingOperations[loaderName] = [];
+            }
+            return;
+        }
+
+        const ops = _pendingOperations[loaderName];
+        if (!ops || ops.length === 0)
+            return;
+
+        log.info("_onLoaderCompleted: processing " + ops.length + " queued operations for " + loaderName);
+        for (const op of ops) {
+            executeLoaderOperation(loader.item, op.operation, op.params);
+        }
+        _pendingOperations[loaderName] = [];
+    }
+
+    function executeLoaderOperation(item, operation, params) {
+        log.info("executeLoaderOperation: item=" + (item ? "exists" : "null") + " operation=" + operation + " shouldBeVisible=" + (item.shouldBeVisible !== undefined ? item.shouldBeVisible : "N/A") + " _pendingOpen=" + (item._pendingOpen !== undefined ? item._pendingOpen : "N/A"));
+
+        // Handle controlCenter positioning
+        if (item.setTriggerPosition && params && params.x !== undefined) {
+            item.setTriggerPosition(params.x, params.y, params.width, params.section, params.screen, params.barPosition, params.barThickness, params.barSpacing, params.barConfig);
+        } else if (params && params.screen) {
+            if (item.triggerScreen !== undefined)
+                item.triggerScreen = params.screen;
+            if (item.screen !== undefined)
+                item.screen = params.screen;
+        }
+
+        // Handle dankDash tab/position
+        if (item.requestTab && params && params.tab !== undefined) {
+            item.requestTab(params.tab);
+        }
+        if (item.updateSurfacePosition && params && params.position !== undefined) {
+            if (params.tab !== undefined) {
+                item.requestTab(params.tab);
+            }
+        }
+
+        switch (operation) {
+        case "open":
+            log.info("executeLoaderOperation: calling open");
+            return item.open?.(params) ?? (item.show?.(), "OPENED");
+        case "close":
+            log.info("executeLoaderOperation: calling close");
+            return item.close?.(params) ?? (item.hide?.(), "CLOSED");
+        case "hide":
+            log.info("executeLoaderOperation: calling hide");
+            return item.hide?.(params) ?? "HIDDEN";
+        case "show":
+            log.info("executeLoaderOperation: calling show");
+            return item.show?.(params) ?? "SHOWN";
+        case "toggle":
+            log.info("executeLoaderOperation: calling toggle, shouldBeVisible=" + item.shouldBeVisible + " _pendingOpen=" + item._pendingOpen);
+            return item.toggle?.(params) ?? "TOGGLED";
+        case "focusOrToggle":
+            log.info("executeLoaderOperation: calling focusOrToggle");
+            return item.focusOrToggle?.(params) ?? "FOCUS_OR_TOGGLED";
+        default:
+            return "ERROR: Unknown operation";
         }
     }
 
@@ -350,6 +458,9 @@ Singleton {
                 dankDashPopout.dashVisible = true;
             }
         }
+
+        // Process any queued operations from the shared mechanism
+        _onLoaderCompleted("dankDash");
     }
 
     function openBattery(x, y, width, section, screen) {
@@ -1171,4 +1282,28 @@ Singleton {
             openNotepadPopout();
         }
     }
+
+    // Callbacks for PopoutRegistry loaders
+    function _onControlCenterLoaded() {
+        log.info("_onControlCenterLoaded called");
+        _onLoaderCompleted("controlCenter");
+    }
+    function _onNotificationCenterLoaded() { _onLoaderCompleted("notificationCenter"); }
+    function _onAppDrawerLoaded() { _onLoaderCompleted("appDrawer"); }
+    function _onBatteryLoaded() { _onLoaderCompleted("battery"); }
+    function _onLayoutLoaded() { _onLoaderCompleted("layout"); }
+    function _onVpnLoaded() { _onLoaderCompleted("vpn"); }
+    function _onColorPickerLoaded() { _onLoaderCompleted("colorPicker"); }
+    function _onProcessListPopoutLoaded() { _onLoaderCompleted("processListPopout"); }
+    function _onClipboardHistoryLoaded() { _onLoaderCompleted("clipboardHistory"); }
+    function _onPowerMenuPopoutLoaded() { _onLoaderCompleted("powerMenuPopout"); }
+    function _onSystemUpdateLoaded() { _onLoaderCompleted("systemUpdate"); }
+
+    // Callbacks for ModalRegistry loaders
+    function _onPowerMenuModalLoaded() { _onLoaderCompleted("powerMenu"); }
+    function _onProcessListModalLoaded() { _onLoaderCompleted("processList"); }
+    function _onHyprKeybindsModalLoaded() { _onLoaderCompleted("hyprKeybinds"); }
+    function _onWorkspaceRenameModalLoaded() { _onLoaderCompleted("workspaceRename"); }
+    function _onWindowRuleModalLoaded() { _onLoaderCompleted("windowRule"); }
+    function _onPolkitAuthModalLoaded() { _onLoaderCompleted("polkitAuth"); }
 }
