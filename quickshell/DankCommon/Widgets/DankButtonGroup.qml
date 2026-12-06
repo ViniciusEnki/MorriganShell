@@ -256,6 +256,7 @@ Row {
                         anchors.verticalCenter: parent.verticalCenter
                         width: capAvailable < 0 ? implicitWidth : Math.min(implicitWidth, capAvailable)
                         maximumLineCount: 1
+                        elide: Text.ElideNone
                     }
                 }
             }

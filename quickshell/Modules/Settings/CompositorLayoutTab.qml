@@ -154,7 +154,7 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
             id: layoutColumn
 
             topPadding: 4
-            width: Math.min(550, parent.width - Theme.spacingL * 2)
+            width: parent.width
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingXL
 

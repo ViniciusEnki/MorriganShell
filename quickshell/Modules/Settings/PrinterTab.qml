@@ -136,7 +136,7 @@ Item {
             id: mainColumn
             topPadding: 4
 
-            width: Math.min(600, parent.width - Theme.spacingL * 2)
+            width: parent.width
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingL
 

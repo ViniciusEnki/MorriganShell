@@ -3,6 +3,7 @@ import qs.Common
 import qs.Modules.Settings
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 FocusScope {
     id: root
@@ -49,10 +50,12 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: Component {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: Component {
                 WallpaperTab {
                     parentModal: root.parentModal
                 }
+            }
             }
 
             onActiveChanged: {
@@ -68,7 +71,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: TimeWeatherTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: TimeWeatherTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -83,9 +88,11 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: KeybindsTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: KeybindsTab {
                 parentModal: root.parentModal
                 requestedSearchQuery: root.parentModal?.keybindSearchQuery ?? ""
+            }
             }
 
             onActiveChanged: {
@@ -101,8 +108,10 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: TopBarTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: TopBarTab {
                 parentModal: root.parentModal
+            }
             }
 
             onActiveChanged: {
@@ -118,7 +127,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: WorkspacesTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: WorkspacesTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -133,7 +144,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: CompositorLayoutTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: CompositorLayoutTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -152,8 +165,10 @@ FocusScope {
             focus: visible
             asynchronous: true
 
-            sourceComponent: WindowRulesTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: WindowRulesTab {
                 pageActive: root.currentIndex === 38
+            }
             }
 
             onLoaded: loadedOnce = true
@@ -171,8 +186,10 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: TopBarAppearanceTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: TopBarAppearanceTab {
                 parentModal: root.parentModal
+            }
             }
 
             onActiveChanged: {
@@ -188,10 +205,12 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: Component {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: Component {
                 DockTab {
                     parentModal: root.parentModal
                 }
+            }
             }
 
             onActiveChanged: {
@@ -207,7 +226,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: DisplayConfigTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: DisplayConfigTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -222,7 +243,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: GammaControlTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: GammaControlTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -237,7 +260,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: DisplayWidgetsTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: DisplayWidgetsTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -252,7 +277,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: NetworkTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: NetworkTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -267,7 +294,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: NetworkWifiTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: NetworkWifiTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -282,7 +311,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: PrinterTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: PrinterTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -297,7 +328,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: BluetoothTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: BluetoothTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -312,8 +345,10 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: LauncherTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: LauncherTab {
                 parentModal: root.parentModal
+            }
             }
 
             onActiveChanged: {
@@ -329,8 +364,10 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: ThemeColorsTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: ThemeColorsTab {
                 parentModal: root.parentModal
+            }
             }
 
             onActiveChanged: {
@@ -346,7 +383,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: LockScreenTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: LockScreenTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -361,7 +400,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: GreeterTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: GreeterTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -376,8 +417,10 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: PluginsTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: PluginsTab {
                 parentModal: root.parentModal
+            }
             }
 
             onActiveChanged: {
@@ -400,7 +443,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: AboutTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: AboutTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -415,7 +460,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: TypographyMotionTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: TypographyMotionTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -430,7 +477,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: SoundsTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: SoundsTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -445,8 +494,10 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: MediaPlayerTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: MediaPlayerTab {
                 parentModal: root.parentModal
+            }
             }
 
             onActiveChanged: {
@@ -462,7 +513,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: NotificationsTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: NotificationsTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -477,7 +530,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: OSDTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: OSDTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -492,7 +547,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: DefaultAppsTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: DefaultAppsTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -507,7 +564,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: RunningAppsTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: RunningAppsTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -522,7 +581,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: SystemUpdaterTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: SystemUpdaterTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -537,7 +598,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: PowerSleepTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: PowerSleepTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -556,8 +619,10 @@ FocusScope {
             focus: visible
             asynchronous: true
 
-            sourceComponent: WidgetsTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: WidgetsTab {
                 parentModal: root.parentModal
+            }
             }
 
             onLoaded: {
@@ -583,7 +648,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: ClipboardTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: ClipboardTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -598,8 +665,10 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: DesktopWidgetsTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: DesktopWidgetsTab {
                 parentModal: root.parentModal
+            }
             }
 
             onActiveChanged: {
@@ -615,7 +684,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: AudioTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: AudioTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -630,7 +701,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: LocaleTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: LocaleTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -645,7 +718,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: MuxTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: MuxTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -660,7 +735,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: FrameTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: FrameTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -674,8 +751,10 @@ FocusScope {
             active: root.currentIndex === 46
             visible: active
             focus: active
-            sourceComponent: DankIslandTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: DankIslandTab {
                 parentModal: root.parentModal
+            }
             }
 
             onActiveChanged: {
@@ -691,7 +770,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: UsersTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: UsersTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -706,8 +787,10 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: AutoStartTab {
+            sourceComponent: SettingsPageContainer {
+                pageComponent: AutoStartTab {
                 parentModal: root.parentModal
+            }
             }
 
             onActiveChanged: {
@@ -723,7 +806,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: BatteryTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: BatteryTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -738,7 +823,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: DankDashTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: DankDashTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -753,7 +840,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: MouseTouchpadTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: MouseTouchpadTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -768,7 +857,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: KeyboardTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: KeyboardTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -783,7 +874,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: GeneralTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: GeneralTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -798,7 +891,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: AccessibilityTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: AccessibilityTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -813,7 +908,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: FocusTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: FocusTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)
@@ -828,7 +925,9 @@ FocusScope {
             visible: active
             focus: active
 
-            sourceComponent: PrivacySecurityTab {}
+            sourceComponent: SettingsPageContainer {
+                pageComponent: PrivacySecurityTab {}
+            }
 
             onActiveChanged: {
                 if (active && item)

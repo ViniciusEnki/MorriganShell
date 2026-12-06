@@ -28,18 +28,77 @@ Item {
     property string matugenPreviewImage: ""
     property real matugenPreviewContrast: 0
     property string matugenPreviewRequestKey: ""
+    // Property to track if matugen previews are currently loading
+    property bool matugenPreviewsLoading: false
     property var installedRegistryThemes: []
     property var templateDetection: []
     readonly property var neovimDarkBaseThemes: ["aquarium", "ashes", "aylin", "ayu_dark", "bearded-arc", "carbonfox", "catppuccin", "chadracula", "chadracula-evondev", "chadtain", "chocolate", "darcula-dark", "dark_horizon", "decay", "default-dark", "doomchad", "eldritch", "embark", "everblush", "everforest", "falcon", "flexoki", "flouromachine", "gatekeeper", "github_dark", "gruvbox", "gruvchad", "hiberbee", "horizon", "jabuti", "jellybeans", "kanagawa", "kanagawa-dragon", "material-darker", "material-deep-ocean", "melange", "midnight_breeze", "mito-laser", "monekai", "monochrome", "mountain", "neofusion", "nightfox", "nightlamp", "nightowl", "nord", "obsidian-ember", "oceanic-next", "onedark", "onenord", "oxocarbon", "palenight", "pastelDark", "pastelbeans", "penumbra_dark", "poimandres", "radium", "rosepine", "rxyhn", "scaryforest", "seoul256_dark", "solarized_dark", "solarized_osaka", "starlight", "sweetpastel", "tokyodark", "tokyonight", "tomorrow_night", "tundra", "vesper", "vscode_dark", "wombat", "yoru", "zenburn"]
     readonly property var neovimLightBaseThemes: ["ayu_light", "blossom_light", "catppuccin-latte", "default-light", "everforest_light", "flex-light", "flexoki-light", "github_light", "gruvbox_light", "material-lighter", "nano-light", "oceanic-light", "one_light", "onenord_light", "penumbra_light", "rosepine-dawn", "seoul256_light", "solarized_light", "sunrise_breeze", "vscode_light"]
+    readonly property var matugenSchemeFallbackColors: {
+        return {
+            "scheme-tonal-spot": "#6750A4",      // Purple - balanced
+            "scheme-vibrant": "#D63384",         // Pink - vibrant/saturated
+            "scheme-content": "#4CAF50",         // Green - matches content
+            "scheme-expressive": "#E91E63",      // Pink/Red - expressive
+            "scheme-fidelity": "#00BFA5",        // Teal - fidelity
+            "scheme-fruit-salad": "#FF6D00",     // Orange - colorful mix
+            "scheme-monochrome": "#757575",      // Gray - monochrome
+            "scheme-neutral": "#8D6E63",         // Brown - neutral
+            "scheme-rainbow": "#E91E63",         // Pink - rainbow (representative)
+            "scheme-smart": "#6750A4"            // Purple - smart/auto
+        };
+    }
+    // Helper function to validate if a color value is a valid color format
+    function isValidColorValue(color) {
+        if (!color || typeof color !== "string")
+            return false;
+        const trimmed = color.trim();
+        if (!trimmed)
+            return false;
+        // Reject obvious error sentinels: transparent, none, empty
+        const lower = trimmed.toLowerCase();
+        if (lower === "transparent" || lower === "none" || lower === "")
+            return false;
+        // Basic color format validation: hex color (3, 4, 6, 8 digits) or rgb/rgba/hsl/hsla
+        if (trimmed.startsWith("#")) {
+            const hex = trimmed.slice(1);
+            if (!/^[0-9a-fA-F]{3,8}$/.test(hex))
+                return false;
+            return true;
+        }
+        if (trimmed.startsWith("rgb") || trimmed.startsWith("hsl")) {
+            if (!/^(rgb|hsl)a?\(/.test(lower))
+                return false;
+            return true;
+        }
+        // Named colors (basic check)
+        return /^[a-zA-Z]+$/.test(trimmed);
+    }
+
     readonly property var matugenSchemeColorMap: {
         const map = {};
         const mode = SessionData.isLightMode ? "light" : "dark";
+        const fallbackColors = themeColorsTab.matugenSchemeFallbackColors;
         for (var i = 0; i < Theme.availableMatugenSchemes.length; i++) {
             const option = Theme.availableMatugenSchemes[i];
             const preview = matugenSchemePreviews[option.value] || matugenSchemePreviews["scheme-tonal-spot"];
-            if (preview?.[mode])
-                map[option.label] = preview[mode];
+            var modeColors = null;
+            if (preview && preview[mode]) {
+                modeColors = preview[mode];
+            }
+            // Use the "primary" color as the accent color for the scheme
+            var previewColor = null;
+            if (modeColors) {
+                previewColor = modeColors.primary;
+            }
+            // If loading, don't show fallback - return undefined to hide swatch
+            if (themeColorsTab.matugenPreviewsLoading) {
+                map[option.label] = undefined;
+            } else if (previewColor && isValidColorValue(previewColor)) {
+                map[option.label] = previewColor;
+            } else if (fallbackColors[option.value]) {
+                map[option.label] = fallbackColors[option.value];
+            }
         }
         return map;
     }
@@ -133,7 +192,10 @@ Item {
     }
 
     function getIncludeConfigPaths(includeKind) {
-        const spec = includeConfigSpecs[includeKind]?.[CompositorService.compositor];
+        var spec = null;
+        if (includeConfigSpecs[includeKind]) {
+            spec = includeConfigSpecs[includeKind][CompositorService.compositor];
+        }
         if (!spec)
             return null;
         const configDir = Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation)) + "/" + CompositorService.compositor;
@@ -146,7 +208,10 @@ Item {
     }
 
     function checkIncludeStatus(includeKind, procTag, onFinished) {
-        const spec = includeConfigSpecs[includeKind]?.[CompositorService.compositor];
+        var spec = null;
+        if (includeConfigSpecs[includeKind]) {
+            spec = includeConfigSpecs[includeKind][CompositorService.compositor];
+        }
         if (!spec) {
             onFinished(defaultIncludeStatus());
             return;
@@ -294,6 +359,7 @@ Item {
         if (requestKey === matugenPreviewRequestKey)
             return;
         matugenPreviewRequestKey = requestKey;
+        matugenPreviewsLoading = true;
 
         const args = [Proc.dmsBin, "matugen", "preview", "--source-color", sourceColor, "--contrast", contrast.toString()];
         if (imagePath)
@@ -301,6 +367,7 @@ Item {
         Proc.runCommand("", args, (output, exitCode) => {
             if (requestKey !== themeColorsTab.matugenPreviewRequestKey)
                 return;
+            matugenPreviewsLoading = false;
             if (exitCode !== 0) {
                 themeColorsTab.matugenPreviewRequestKey = "";
                 return;
@@ -354,10 +421,14 @@ Item {
 
     Connections {
         target: Theme
-        function onMatugenColorsChanged() {
+        function onMatugenCompleted(mode, result) {
             themeColorsTab.refreshMatugenSchemePreviews();
         }
-        function onMatugenAvailableChanged() {
+    }
+
+    Connections {
+        target: SessionData
+        function onWallpaperChanged(path) {
             themeColorsTab.refreshMatugenSchemePreviews();
         }
     }
@@ -365,6 +436,9 @@ Item {
     Connections {
         target: SettingsData
         function onMatugenContrastChanged() {
+            themeColorsTab.refreshMatugenSchemePreviews();
+        }
+        function onMatugenSchemeChanged() {
             themeColorsTab.refreshMatugenSchemePreviews();
         }
     }
@@ -451,7 +525,7 @@ Item {
             id: mainColumn
             topPadding: 4
 
-            width: Math.min(550, parent.width - Theme.spacingL * 2)
+            width: parent.width
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingXL
 
@@ -529,13 +603,14 @@ Item {
                     Item {
                         width: parent.width
                         height: themeCategoryGroup.implicitHeight
-                        clip: true
+                        // clip: true  // Removed to prevent button text clipping
 
                         DankButtonGroup {
                             id: themeCategoryGroup
                             anchors.horizontalCenter: parent.horizontalCenter
                             buttonPadding: parent.width < 420 ? Theme.spacingS : Theme.spacingL
-                            minButtonWidth: parent.width < 420 ? 44 : 64
+                            minButtonWidth: parent.width < 420 ? 44 : 72
+                            maximumWidth: parent.width
                             textSize: parent.width < 420 ? Theme.fontSizeSmall : Theme.fontSizeMedium
                             property bool isRegistryTheme: Theme.currentThemeCategory === "registry"
                             property int pendingIndex: -1
@@ -905,7 +980,7 @@ Item {
                                     property bool isActive: Theme.currentThemeCategory === "registry" && Theme.currentThemeName === "custom" && SettingsData.customThemeFile && SettingsData.customThemeFile.endsWith((modelData.sourceDir || modelData.id) + "/theme.json")
                                     property bool hasVariants: modelData.hasVariants || false
                                     property var variants: modelData.variants || null
-                                    property string selectedVariant: hasVariants ? SettingsData.getRegistryThemeVariant(modelData.id, variants?.default || "") : ""
+                                    property string selectedVariant: hasVariants ? SettingsData.getRegistryThemeVariant(modelData.id, (variants && variants.default) || "") : ""
                                     property string previewPath: {
                                         const baseDir = Quickshell.env("HOME") + "/.config/DankMaterialShell/themes/" + (modelData.sourceDir || modelData.id);
                                         const mode = Theme.isLightMode ? "light" : "dark";
@@ -997,9 +1072,9 @@ Item {
                                         StyledText {
                                             anchors.centerIn: parent
                                             text: {
-                                                if (themeCard.variants?.type === "multi")
-                                                    return themeCard.variants?.accents?.length || 0;
-                                                return themeCard.variants?.options?.length || 0;
+                                                if (themeCard.variants && themeCard.variants.type === "multi")
+                                                    return (themeCard.variants.accents && themeCard.variants.accents.length) || 0;
+                                                return (themeCard.variants && themeCard.variants.options && themeCard.variants.options.length) || 0;
                                             }
                                             font.pixelSize: themeGrid.cardWidth < 120 ? Theme.fontSizeSmall - 4 : Theme.fontSizeSmall - 2
                                             color: Theme.surface
@@ -1125,10 +1200,10 @@ Item {
                                 return null;
                             }
                         }
-                        property bool isMultiVariant: activeThemeVariants?.type === "multi"
+                        property bool isMultiVariant: activeThemeVariants && activeThemeVariants.type === "multi"
                         property string colorMode: Theme.isLightMode ? "light" : "dark"
                         property var multiDefaults: {
-                            if (!isMultiVariant || !activeThemeVariants?.defaults)
+                            if (!isMultiVariant || !(activeThemeVariants && activeThemeVariants.defaults))
                                 return {};
                             return activeThemeVariants.defaults[colorMode] || activeThemeVariants.defaults.dark || {};
                         }
@@ -1145,7 +1220,7 @@ Item {
                         }
                         property string selectedAccent: storedMulti.accent || multiDefaults.accent || ""
                         property var flavorOptions: {
-                            if (!isMultiVariant || !activeThemeVariants?.flavors)
+                            if (!isMultiVariant || !(activeThemeVariants && activeThemeVariants.flavors))
                                 return [];
                             return activeThemeVariants.flavors.filter(f => {
                                 if (f.mode)
@@ -1161,14 +1236,14 @@ Item {
                             }
                             return 0;
                         }
-                        property string selectedVariant: activeThemeId ? SettingsData.getRegistryThemeVariant(activeThemeId, activeThemeVariants?.default || "") : ""
+                        property string selectedVariant: activeThemeId ? SettingsData.getRegistryThemeVariant(activeThemeId, (activeThemeVariants && activeThemeVariants.default) || "") : ""
                         property var variantNames: {
-                            if (!activeThemeVariants?.options)
+                            if (!(activeThemeVariants && activeThemeVariants.options))
                                 return [];
                             return activeThemeVariants.options.map(v => v.name);
                         }
                         property int selectedIndex: {
-                            if (!activeThemeVariants?.options || !selectedVariant)
+                            if (!(activeThemeVariants && activeThemeVariants.options) || !selectedVariant)
                                 return 0;
                             for (var i = 0; i < activeThemeVariants.options.length; i++) {
                                 if (activeThemeVariants.options[i].id === selectedVariant)
@@ -1204,7 +1279,7 @@ Item {
                                 onAnimationCompleted: {
                                     if (pendingIndex < 0 || pendingIndex >= variantSelector.flavorOptions.length)
                                         return;
-                                    const flavorId = variantSelector.flavorOptions[pendingIndex]?.id;
+                                    const flavorId = variantSelector.flavorOptions[pendingIndex] && variantSelector.flavorOptions[pendingIndex].id;
                                     const idx = pendingIndex;
                                     pendingIndex = -1;
                                     if (!flavorId || flavorId === variantSelector.selectedFlavor)
@@ -1218,11 +1293,11 @@ Item {
                         Item {
                             width: parent.width
                             height: accentColorsGrid.implicitHeight
-                            visible: variantSelector.isMultiVariant && variantSelector.activeThemeVariants?.accents?.length > 0
+                            visible: variantSelector.isMultiVariant && variantSelector.activeThemeVariants && variantSelector.activeThemeVariants.accents && variantSelector.activeThemeVariants.accents.length > 0
 
                             Grid {
                                 id: accentColorsGrid
-                                property int accentCount: variantSelector.activeThemeVariants?.accents?.length ?? 0
+                                property int accentCount: (variantSelector.activeThemeVariants && variantSelector.activeThemeVariants.accents && variantSelector.activeThemeVariants.accents.length) || 0
                                 property int dotSize: parent.width < 300 ? 28 : 32
                                 columns: accentCount > 0 ? Math.ceil(accentCount / 2) : 1
                                 rowSpacing: Theme.spacingS
@@ -1230,7 +1305,7 @@ Item {
                                 anchors.horizontalCenter: parent.horizontalCenter
 
                                 Repeater {
-                                    model: variantSelector.activeThemeVariants?.accents || []
+                                    model: (variantSelector.activeThemeVariants && variantSelector.activeThemeVariants.accents) || []
 
                                     Rectangle {
                                         required property var modelData
@@ -1240,7 +1315,7 @@ Item {
                                         width: accentColorsGrid.dotSize
                                         height: accentColorsGrid.dotSize
                                         radius: width / 2
-                                        color: modelData.color || modelData[variantSelector.selectedFlavor]?.primary || Theme.primary
+                                        color: modelData.color || (modelData[variantSelector.selectedFlavor] && modelData[variantSelector.selectedFlavor].primary) || Theme.primary
                                         border.color: Theme.outline
                                         border.width: isSelected ? 2 : 1
                                         scale: isSelected ? 1.1 : 1
@@ -1313,9 +1388,9 @@ Item {
                                     pendingIndex = index;
                                 }
                                 onAnimationCompleted: {
-                                    if (pendingIndex < 0 || !variantSelector.activeThemeVariants?.options)
+                                    if (pendingIndex < 0 || !(variantSelector.activeThemeVariants && variantSelector.activeThemeVariants.options))
                                         return;
-                                    const variantId = variantSelector.activeThemeVariants.options[pendingIndex]?.id;
+                                    const variantId = variantSelector.activeThemeVariants.options[pendingIndex] && variantSelector.activeThemeVariants.options[pendingIndex].id;
                                     const idx = pendingIndex;
                                     pendingIndex = -1;
                                     if (!variantId || variantId === variantSelector.selectedVariant)
