@@ -1585,10 +1585,36 @@ Singleton {
             monoFontFamily: monoFontFamily,
             fontWeight: fontWeight,
             fontScale: fontScale,
-            textRenderType: textRenderType,
-            textRenderQuality: textRenderQuality,
-            syncModeWithPortal: syncModeWithPortal,
-            terminalsAlwaysDark: terminalsAlwaysDark,
+            // Frame settings (consumed via themeConfig)
+            frameEnabled: frameEnabled,
+            frameMode: frameMode,
+            frameRounding: frameRounding,
+            frameColor: frameColor,
+            frameOpacity: frameOpacity,
+            frameBlurEnabled: frameBlurEnabled,
+            // Animation settings
+            animationSpeed: animationSpeed,
+            customAnimationDuration: customAnimationDuration,
+            syncComponentAnimationSpeeds: syncComponentAnimationSpeeds,
+            popoutAnimationSpeed: popoutAnimationSpeed,
+            popoutCustomAnimationDuration: popoutCustomAnimationDuration,
+            modalAnimationSpeed: modalAnimationSpeed,
+            modalCustomAnimationDuration: modalCustomAnimationDuration,
+            reduceMotion: reduceMotion,
+            springBounce: springBounce,
+            enableRippleEffects: enableRippleEffects,
+            animationVariant: animationVariant,
+            motionEffect: motionEffect,
+            // M3 Elevation settings
+            m3ElevationEnabled: m3ElevationEnabled,
+            m3ElevationIntensity: m3ElevationIntensity,
+            m3ElevationOpacity: m3ElevationOpacity,
+            m3ElevationColorMode: m3ElevationColorMode,
+            m3ElevationLightDirection: m3ElevationLightDirection,
+            m3ElevationCustomColor: m3ElevationCustomColor,
+            modalElevationEnabled: modalElevationEnabled,
+            popoutElevationEnabled: popoutElevationEnabled,
+            barElevationEnabled: barElevationEnabled,
         });
     }
 
@@ -1839,7 +1865,12 @@ Singleton {
             "updateCompositorCursor": updateCompositorCursor,
             "scheduleAuthApply": scheduleAuthApply,
             "scheduleGreeterAutoLoginSync": scheduleGreeterAutoLoginSync,
-            "markGreeterSyncPending": markGreeterSyncPending
+            "markGreeterSyncPending": markGreeterSyncPending,
+            "pushThemeConfig": pushThemeConfig,
+            "updateCompositorLayoutAndTheme": function(root, key, oldValue) {
+                updateCompositorLayout(root, key, oldValue);
+                pushThemeConfig(root, key, oldValue);
+            }
         })
 
     function set(key, value) {
@@ -1860,11 +1891,78 @@ Singleton {
         updateBarConfigs();
     }
 
+    readonly property string _frameSettingsPath: _configDir + "/dms/frame_settings.json"
+
+    // Migrate legacy frame_settings.json to settings.json (FrameSettings singleton removed)
+    function _migrateFrameSettings() {
+        try {
+            const fv = _frameSettingsFile;
+            const txt = fv.text();
+            if (!txt || !txt.trim())
+                return;
+            const frameObj = JSON.parse(txt);
+            if (!frameObj || typeof frameObj !== "object")
+                return;
+
+            // Check if settings.json already has frame settings
+            const settingsTxt = settingsFile.text();
+            let settingsObj = {};
+            if (settingsTxt && settingsTxt.trim()) {
+                settingsObj = JSON.parse(settingsTxt);
+            }
+
+            // Migrate frame settings to main settings object, merging with existing values
+            const frameKeys = [
+                "frameEnabled", "frameThickness", "barInsetPaddingShared", "barInsetPaddingSyncAll",
+                "frameBarInsetPadding", "frameRounding", "frameColor", "frameOpacity",
+                "frameScreenPreferences", "frameBarSize", "frameShowOnOverview",
+                "frameBlurEnabled", "frameCloseGaps", "frameLauncherEmergeSide",
+                "frameLauncherArcExtender", "frameLauncherEdgeHover", "frameMode",
+                "connectedFrameBarStyleBackups"
+            ];
+
+            let migrated = false;
+            for (const key of frameKeys) {
+                if (frameObj[key] !== undefined && settingsObj[key] === undefined) {
+                    settingsObj[key] = frameObj[key];
+                    root[key] = frameObj[key];
+                    migrated = true;
+                }
+            }
+
+            if (migrated) {
+                log.info("Migrated frame settings from frame_settings.json to settings.json");
+                // Update settingsFile with merged settings
+                settingsFile.setText(JSON.stringify(settingsObj, null, 2));
+                // Remove the legacy file after successful migration and write
+                fv.remove();
+            }
+        } catch (e) {
+            // File not found or other error - not a critical failure
+            if (e.message && e.message.includes("ENOENT")) {
+                return; // File doesn't exist, nothing to migrate
+            }
+            log.warn("Failed to migrate frame_settings.json:", e.message);
+        }
+    }
+
+    FileView {
+        id: _frameSettingsFile
+        path: root._frameSettingsPath
+        preload: false
+        blockLoading: true
+        blockWrites: true
+        atomicWrites: true
+    }
+
     function loadSettings() {
         _loading = true;
         _parseError = false;
         _hasUnsavedChanges = false;
         _pendingMigration = null;
+
+        // Migrate legacy frame_settings.json to settings.json (FrameSettings singleton removed)
+        _migrateFrameSettings();
 
         try {
             const txt = settingsFile.text();

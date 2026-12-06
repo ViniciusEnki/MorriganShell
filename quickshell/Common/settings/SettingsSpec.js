@@ -10,9 +10,9 @@ function percentToUnit(v) {
 var SPEC = {
     // Theme selection
     currentThemeName: { def: "purple", onChange: "applyStoredTheme" },
-    currentThemeCategory: { def: "generic" },
-    customThemeFile: { def: "" },
-    registryThemeVariants: { def: {} },
+    currentThemeCategory: { def: "generic", onChange: "pushThemeConfig" },
+    customThemeFile: { def: "", onChange: "pushThemeConfig" },
+    registryThemeVariants: { def: {}, onChange: "pushThemeConfig" },
     matugenScheme: { def: "scheme-tonal-spot", onChange: "regenSystemThemes" },
     matugenSmartMode: { def: false, onChange: "regenSystemThemes" },
     matugenSourceMode: { def: "dominant", onChange: "regenSystemThemes" },
@@ -28,8 +28,8 @@ var SPEC = {
     floatingWindowForegroundLayers: { def: true, onChange: "pushThemeConfig" },
     floatingWindowForegroundTransparency: { def: 1.0, coerce: percentToUnit, onChange: "pushThemeConfig" },
     dmsWindowsFloating: { def: true, onChange: "pushThemeConfig" },
-
-    // Widget colors
+    syncModeWithPortal: { def: true, onChange: "pushThemeConfig" },
+    terminalsAlwaysDark: { def: false, onChange: "regenSystemThemes" },
     widgetBackgroundColor: { def: "sch", onChange: "pushThemeConfig" },
     widgetBackgroundCustomColor: { def: "#6750A4", onChange: "pushThemeConfig" },
     widgetBackgroundCustomStrength: { def: 0.50, coerce: percentToUnit, onChange: "pushThemeConfig" },
@@ -38,7 +38,7 @@ var SPEC = {
     buttonColorMode: { def: "primary", onChange: "pushThemeConfig" },
 
     // Corner radius
-    cornerRadius: { def: 16, onChange: "updateCompositorLayout" },
+    cornerRadius: { def: 16, onChange: "updateCompositorLayoutAndTheme" },
 
     // Date/time/locale
     firstDayOfWeek: { def: -1 },
@@ -69,6 +69,26 @@ var SPEC = {
     wallpaperBackgroundColorMode: { def: "black", onChange: "pushThemeConfig" },
     wallpaperBackgroundCustomColor: { def: "#000000", onChange: "pushThemeConfig" },
 
+    // Frame
+    frameEnabled: { def: false, onChange: "updateCompositorLayoutAndTheme" },
+    frameThickness: { def: 16, onChange: "updateCompositorLayout" },
+    barInsetPaddingShared: { def: -1, onChange: "updateCompositorLayout" },
+    barInsetPaddingSyncAll: { def: false, onChange: "updateCompositorLayout" },
+    frameBarInsetPadding: { def: -1, onChange: "updateCompositorLayout" },
+    frameRounding: { def: 23, onChange: "updateCompositorLayoutAndTheme" },
+    frameColor: { def: "", onChange: "updateCompositorLayoutAndTheme" },
+    frameOpacity: { def: 1.0, coerce: percentToUnit, onChange: "updateCompositorLayoutAndTheme" },
+    frameScreenPreferences: { def: ["all"], onChange: "updateCompositorLayout" },
+    frameBarSize: { def: 40, onChange: "updateCompositorLayout" },
+    frameShowOnOverview: { def: false, onChange: "updateCompositorLayout" },
+    frameBlurEnabled: { def: true, onChange: "updateCompositorLayoutAndTheme" },
+    frameCloseGaps: { def: true, onChange: "updateCompositorLayout" },
+    frameLauncherEmergeSide: { def: "bottom", onChange: "updateCompositorLayout" },
+    frameLauncherArcExtender: { def: false, onChange: "updateCompositorLayout" },
+    frameLauncherEdgeHover: { def: false, onChange: "updateCompositorLayout" },
+    frameMode: { def: "connected", onChange: "updateCompositorLayoutAndTheme" },
+    connectedFrameBarStyleBackups: { def: {} },
+
     // Notepad
     notepadUseMonospace: { def: true },
     notepadFontFamily: { def: "" },
@@ -83,6 +103,31 @@ var SPEC = {
     notepadLastCustomTransparency: { def: 0.7 },
     notepadUseCompositorGap: { def: false },
     notepadEdgeGap: { def: 0 },
+
+    // Animation
+    animationSpeed: { def: 1, onChange: "pushThemeConfig" },
+    customAnimationDuration: { def: 500, onChange: "pushThemeConfig" },
+    syncComponentAnimationSpeeds: { def: true, onChange: "pushThemeConfig" },
+    popoutAnimationSpeed: { def: 1, onChange: "pushThemeConfig" },
+    popoutCustomAnimationDuration: { def: 150, onChange: "pushThemeConfig" },
+    modalAnimationSpeed: { def: 1, onChange: "pushThemeConfig" },
+    modalCustomAnimationDuration: { def: 150, onChange: "pushThemeConfig" },
+    reduceMotion: { def: false, onChange: "pushThemeConfig" },
+    springBounce: { def: 1, onChange: "pushThemeConfig" },
+    enableRippleEffects: { def: true, onChange: "pushThemeConfig" },
+    animationVariant: { def: 0, onChange: "pushThemeConfig" },
+    motionEffect: { def: 0, onChange: "pushThemeConfig" },
+
+    // M3 Elevation
+    m3ElevationEnabled: { def: true, onChange: "pushThemeConfig" },
+    m3ElevationIntensity: { def: 12, onChange: "pushThemeConfig" },
+    m3ElevationOpacity: { def: 30, onChange: "pushThemeConfig" },
+    m3ElevationColorMode: { def: "default", onChange: "pushThemeConfig" },
+    m3ElevationLightDirection: { def: "top", onChange: "pushThemeConfig" },
+    m3ElevationCustomColor: { def: "#000000", onChange: "pushThemeConfig" },
+    modalElevationEnabled: { def: true, onChange: "pushThemeConfig" },
+    popoutElevationEnabled: { def: true, onChange: "pushThemeConfig" },
+    barElevationEnabled: { def: true, onChange: "pushThemeConfig" },
 
     // Sounds
     soundsEnabled: { def: true },
@@ -618,8 +663,8 @@ var SPEC = {
     monoFontFamily: { def: "Fira Code", onChange: "pushThemeConfig" },
     fontWeight: { def: 400, onChange: "pushThemeConfig" },
     fontScale: { def: 1.0, onChange: "pushThemeConfig" },
-    textRenderType: { def: 0, onChange: "pushThemeConfig" },
-    textRenderQuality: { def: 0, onChange: "pushThemeConfig" },
+    textRenderType: { def: 0 },
+    textRenderQuality: { def: 0 },
 
     // Sync
     syncModeWithPortal: { def: true },
