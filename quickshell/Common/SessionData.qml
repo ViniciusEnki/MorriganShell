@@ -20,6 +20,7 @@ Singleton {
     signal loaded
     signal brightnessDisplayHintChanged(string deviceName)
     signal loadErrorOccurred(string file, string message)
+    signal wallpaperChanged(string path)
 
     property bool _parseError: false
     property bool _hasLoaded: false
@@ -679,6 +680,7 @@ Singleton {
         if (typeof Theme !== "undefined") {
             Theme.generateSystemThemesFromCurrentTheme();
         }
+        wallpaperChanged(imagePath);
     }
 
     function setWallpaperColor(color) {
@@ -695,9 +697,11 @@ Singleton {
         if (typeof Theme !== "undefined") {
             Theme.generateSystemThemesFromCurrentTheme();
         }
+        wallpaperChanged(color);
     }
 
     function clearWallpaper() {
+        const oldPath = wallpaperPath;
         wallpaperPath = "";
         saveSettings();
 
@@ -707,6 +711,9 @@ Singleton {
             } else {
                 Theme.switchTheme("purple");
             }
+        }
+        if (oldPath !== "") {
+            wallpaperChanged("");
         }
     }
 
@@ -823,6 +830,7 @@ Singleton {
 
         saveSettings();
 
+        // Emit signal if the target monitor's wallpaper changed
         if (typeof Theme !== "undefined" && typeof Quickshell !== "undefined" && typeof SettingsData !== "undefined") {
             var screens = Quickshell.screens;
             if (screens.length > 0) {
@@ -832,6 +840,7 @@ Singleton {
                 }
             }
         }
+        wallpaperChanged(path || "");
     }
 
     function setWallpaperTransition(transition) {
@@ -1529,12 +1538,15 @@ Singleton {
         if (!perModeWallpaper)
             return;
         var light = (mode !== undefined) ? mode : isLightMode;
+        var oldPath = wallpaperPath;
         if (perMonitorWallpaper) {
             monitorWallpapers = light ? Object.assign({}, monitorWallpapersLight) : Object.assign({}, monitorWallpapersDark);
-            return;
+        } else {
+            wallpaperPath = light ? wallpaperPathLight : wallpaperPathDark;
         }
-
-        wallpaperPath = light ? wallpaperPathLight : wallpaperPathDark;
+        if (oldPath !== wallpaperPath) {
+            wallpaperChanged(wallpaperPath);
+        }
     }
 
     function _findMonitorValue(map, screenName) {
