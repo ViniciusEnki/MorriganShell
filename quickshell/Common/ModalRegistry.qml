@@ -56,6 +56,9 @@ Singleton {
                 root.spotlightBarModal = spotlightBarModal;
             }
         }
+        Component.onCompleted: {
+            PopoutService.spotlightBarModalLoader = spotlightBarModalLoader;
+        }
     }
 
     ClipboardHistoryModal {
@@ -69,6 +72,9 @@ Singleton {
         readonly property BrowserPickerModal loadedModal: item as BrowserPickerModal
         component: BrowserPickerModal {
             id: browserPickerModal
+        }
+        Component.onCompleted: {
+            PopoutService.browserPickerModalLoader = browserPickerModalLoader;
         }
     }
 
@@ -113,6 +119,9 @@ Singleton {
                     command: ["sh", "-c", cmd]
                 });
             }
+        }
+        Component.onCompleted: {
+            PopoutService.filePickerModalLoader = filePickerModalLoader;
         }
     }
 
@@ -175,6 +184,9 @@ Singleton {
                 PopoutService._onProcessListModalLoaded();
             }
         }
+        Component.onCompleted: {
+            PopoutService.processListLoader = processListModalLoader;
+        }
     }
 
     LazyLoader {
@@ -190,6 +202,9 @@ Singleton {
                 PopoutService._onHyprKeybindsModalLoaded();
             }
         }
+        Component.onCompleted: {
+            PopoutService.hyprKeybindsLoader = hyprKeybindsModalLoader;
+        }
     }
 
     LazyLoader {
@@ -202,6 +217,9 @@ Singleton {
             if (item) {
                 PopoutService._onWorkspaceRenameModalLoaded();
             }
+        }
+        Component.onCompleted: {
+            PopoutService.workspaceRenameLoader = workspaceRenameModalLoader;
         }
     }
 
@@ -216,6 +234,9 @@ Singleton {
                 PopoutService._onWindowRuleModalLoaded();
             }
         }
+        Component.onCompleted: {
+            PopoutService.windowRuleLoader = windowRuleModalLoader;
+        }
     }
 
     LazyLoader {
@@ -224,10 +245,16 @@ Singleton {
         readonly property SwitchUserModal loadedModal: item as SwitchUserModal
         component: SwitchUserModal {
             id: switchUserModal
-            Component.onCompleted: {
-                PopoutService.switchUserModal = switchUserModal;
-                root.switchUserModal = switchUserModal;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.switchUserModal = item;
+                root.switchUserModal = item;
+                PopoutService._onSwitchUserModalLoaded();
             }
+        }
+        Component.onCompleted: {
+            PopoutService.switchUserLoader = switchUserModalLoader;
         }
     }
 
@@ -237,10 +264,16 @@ Singleton {
         readonly property WifiPasswordModal loadedModal: item as WifiPasswordModal
         component: WifiPasswordModal {
             id: wifiPasswordModal
-            Component.onCompleted: {
-                PopoutService.wifiPasswordModal = wifiPasswordModal;
-                root.wifiPasswordModal = wifiPasswordModal;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.wifiPasswordModal = item;
+                root.wifiPasswordModal = item;
+                PopoutService._onWifiPasswordModalLoaded();
             }
+        }
+        Component.onCompleted: {
+            PopoutService.wifiPasswordLoader = wifiPasswordModalLoader;
         }
     }
 
@@ -249,10 +282,16 @@ Singleton {
         active: false
         component: WifiQRCodeModal {
             id: wifiQRCodeModal
-            Component.onCompleted: {
-                PopoutService.wifiQRCodeModal = wifiQRCodeModal;
-                root.wifiQRCodeModal = wifiQRCodeModal;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.wifiQRCodeModal = item;
+                root.wifiQRCodeModal = item;
+                PopoutService._onWifiQRCodeModalLoaded();
             }
+        }
+        Component.onCompleted: {
+            PopoutService.wifiQRCodeLoader = wifiQRCodeModalLoader;
         }
     }
 
@@ -261,10 +300,16 @@ Singleton {
         active: false
         component: QRGeneratorModal {
             id: qrGeneratorModal
-            Component.onCompleted: {
-                PopoutService.qrGeneratorModal = qrGeneratorModal;
-                root.qrGeneratorModal = qrGeneratorModal;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.qrGeneratorModal = item;
+                root.qrGeneratorModal = item;
+                PopoutService._onQRGeneratorModalLoaded();
             }
+        }
+        Component.onCompleted: {
+            PopoutService.qrGeneratorLoader = qrGeneratorModalLoader;
         }
     }
 
@@ -297,10 +342,16 @@ Singleton {
         active: false
         component: BluetoothPairingModal {
             id: bluetoothPairingModal
-            Component.onCompleted: {
-                PopoutService.bluetoothPairingModal = bluetoothPairingModal;
-                root.bluetoothPairingModal = bluetoothPairingModal;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.bluetoothPairingModal = item;
+                root.bluetoothPairingModal = item;
+                PopoutService._onBluetoothPairingModalLoaded();
             }
+        }
+        Component.onCompleted: {
+            PopoutService.bluetoothPairingLoader = bluetoothPairingModalLoader;
         }
     }
 
@@ -309,10 +360,16 @@ Singleton {
         active: false
         component: NetworkInfoModal {
             id: networkInfoModal
-            Component.onCompleted: {
-                PopoutService.networkInfoModal = networkInfoModal;
-                root.networkInfoModal = networkInfoModal;
+        }
+        onItemChanged: {
+            if (item) {
+                PopoutService.networkInfoModal = item;
+                root.networkInfoModal = item;
+                PopoutService._onNetworkInfoModalLoaded();
             }
+        }
+        Component.onCompleted: {
+            PopoutService.networkInfoLoader = networkInfoModalLoader;
         }
     }
 

@@ -1294,9 +1294,9 @@ Singleton {
     function _onLayoutLoaded() { _onLoaderCompleted("layout"); }
     function _onVpnLoaded() { _onLoaderCompleted("vpn"); }
     function _onColorPickerLoaded() { _onLoaderCompleted("colorPicker"); }
-    function _onProcessListPopoutLoaded() { _onLoaderCompleted("processListPopout"); }
+    function _onProcessListPopoutLoaded() { _onLoaderCompleted("processList"); }
     function _onClipboardHistoryLoaded() { _onLoaderCompleted("clipboardHistory"); }
-    function _onPowerMenuPopoutLoaded() { _onLoaderCompleted("powerMenuPopout"); }
+    function _onPowerMenuPopoutLoaded() { _onLoaderCompleted("powerMenu"); }
     function _onSystemUpdateLoaded() { _onLoaderCompleted("systemUpdate"); }
 
     // Callbacks for ModalRegistry loaders
@@ -1306,4 +1306,11 @@ Singleton {
     function _onWorkspaceRenameModalLoaded() { _onLoaderCompleted("workspaceRename"); }
     function _onWindowRuleModalLoaded() { _onLoaderCompleted("windowRule"); }
     function _onPolkitAuthModalLoaded() { _onLoaderCompleted("polkitAuth"); }
+    // Callbacks for additional ModalRegistry loaders (not used via async mechanism)
+    function _onSwitchUserModalLoaded() {}
+    function _onWifiPasswordModalLoaded() {}
+    function _onWifiQRCodeModalLoaded() {}
+    function _onQRGeneratorModalLoaded() {}
+    function _onBluetoothPairingModalLoaded() {}
+    function _onNetworkInfoModalLoaded() {}
 }

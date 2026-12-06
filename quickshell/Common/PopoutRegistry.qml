@@ -344,15 +344,18 @@ Singleton {
         PopoutService.notificationCenterLoader = notificationCenterLoader;
         PopoutService.appDrawerLoader = appDrawerLoader;
         PopoutService.dankDashPopoutLoader = dankDashPopoutLoader;
+        PopoutService.dankDashLoader = dankDashPopoutLoader; // Alias for async mechanism
         PopoutService.batteryPopoutLoader = batteryPopoutLoader;
         PopoutService.layoutPopoutLoader = layoutPopoutLoader;
         PopoutService.vpnPopoutLoader = vpnPopoutLoader;
         PopoutService.colorPickerPopoutLoader = colorPickerPopoutLoader;
         PopoutService.processListPopoutLoader = processListPopoutLoader;
+        PopoutService.processListLoader = processListPopoutLoader; // Alias for async mechanism
         PopoutService.clipboardHistoryPopoutLoader = clipboardHistoryPopoutLoader;
         PopoutService.settingsModalLoader = settingsModalLoader;
         PopoutService.notepadPopoutLoader = notepadPopoutLoader;
         PopoutService.powerMenuPopoutLoader = powerMenuPopoutLoader;
+        PopoutService.powerMenuLoader = powerMenuPopoutLoader; // Alias for async mechanism
         PopoutService.systemUpdateLoader = systemUpdateLoader;
 
         // Connect session/lock events for deferred unloading
