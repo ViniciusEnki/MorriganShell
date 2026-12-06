@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Common
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 Item {
     id: root
@@ -20,6 +21,12 @@ Item {
             width: parent.width
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingXL
+
+            FeatureNotImplementedMessage {
+                iconName: "bluetooth"
+                title: I18n.tr("Feature not implemented yet")
+                description: I18n.tr("Bluetooth settings are not available in the current version of MorriganShell.")
+            }
         }
     }
 }
