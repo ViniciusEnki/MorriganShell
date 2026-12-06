@@ -38,27 +38,7 @@ Item {
             return fallback;
         }
     }
-    readonly property string compositorSource: {
-        switch (CompositorService.compositor) {
-        case "niri":
-            return "file://" + Theme.shellDir + "/assets/niri.svg";
-        case "hyprland":
-            return "file://" + Theme.shellDir + "/assets/hyprland.svg";
-        case "mango":
-            return "file://" + Theme.shellDir + "/assets/mango.png";
-        case "sway":
-        case "scroll":
-            return "file://" + Theme.shellDir + "/assets/sway.svg";
-        case "miracle":
-            return "file://" + Theme.shellDir + "/assets/miraclewm.svg";
-        case "labwc":
-            return "file://" + Theme.shellDir + "/assets/labwc.png";
-        case "aqueous":
-            return "file://" + Theme.shellDir + "/assets/aqueous.svg";
-        default:
-            return "";
-        }
-    }
+    readonly property string compositorSource: ShellIcons.compositorLogoMap[CompositorService.compositor] || ""
 
     width: size
     height: size
@@ -89,7 +69,7 @@ Item {
         smooth: true
         mipmap: true
         asynchronous: true
-        source: "file://" + Theme.shellDir + "/assets/danklogo.svg"
+        source: ShellIcons.brandingDanklogo
         layer.enabled: root.colorize
         layer.smooth: true
         layer.mipmap: true

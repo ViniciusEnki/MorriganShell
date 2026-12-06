@@ -31,7 +31,7 @@ Column {
                 smooth: true
                 mipmap: true
                 asynchronous: true
-                source: "file://" + Theme.shellDir + "/assets/danklogonormal.svg"
+                source: ShellIcons.brandingDanklogoNormal
                 layer.enabled: true
                 layer.smooth: true
                 layer.mipmap: true

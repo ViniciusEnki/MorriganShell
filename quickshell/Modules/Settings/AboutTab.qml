@@ -38,23 +38,7 @@ Item {
         return "niri";
     }
 
-    property string compositorLogo: {
-        if (isHyprland)
-            return "/assets/hyprland.svg";
-        if (isSway)
-            return "/assets/sway.svg";
-        if (isScroll)
-            return "/assets/sway.svg";
-        if (isMiracle)
-            return "/assets/miraclewm.svg";
-        if (isMango)
-            return "/assets/mango.png";
-        if (isLabwc)
-            return "/assets/labwc.png";
-        if (isAqueous)
-            return "/assets/aqueous.svg";
-        return "/assets/niri.svg";
-    }
+    property string compositorLogo: ShellIcons.compositorLogoMap[compositorName]
 
     property string compositorUrl: {
         if (isHyprland)
@@ -170,7 +154,7 @@ Item {
                             smooth: true
                             mipmap: true
                             asynchronous: true
-                            source: "file://" + Theme.shellDir + "/assets/danklogonormal.svg"
+                            source: ShellIcons.brandingDanklogoNormal
                             layer.enabled: true
                             layer.smooth: true
                             layer.mipmap: true
@@ -377,7 +361,7 @@ Item {
 
                             Image {
                                 anchors.fill: parent
-                                source: Qt.resolvedUrl(".").toString().replace("file://", "").replace("/Modules/Settings/", "") + compositorLogo
+                                source: compositorLogo
                                 sourceSize: Qt.size(24, 24)
                                 smooth: true
                                 fillMode: Image.PreserveAspectFit
@@ -409,7 +393,7 @@ Item {
 
                             Image {
                                 anchors.fill: parent
-                                source: Qt.resolvedUrl(".").toString().replace("file://", "").replace("/Modules/Settings/", "") + "/assets/matrix-logo-white.svg"
+                                source: ShellIcons.integrationMatrix
                                 sourceSize: Qt.size(28, 18)
                                 smooth: true
                                 fillMode: Image.PreserveAspectFit
@@ -477,7 +461,7 @@ Item {
 
                             Image {
                                 anchors.fill: parent
-                                source: Qt.resolvedUrl(".").toString().replace("file://", "").replace("/Modules/Settings/", "") + "/assets/discord.svg"
+                                source: ShellIcons.integrationDiscord
                                 sourceSize: Qt.size(20, 20)
                                 smooth: true
                                 fillMode: Image.PreserveAspectFit
@@ -506,7 +490,7 @@ Item {
 
                             Image {
                                 anchors.fill: parent
-                                source: Qt.resolvedUrl(".").toString().replace("file://", "").replace("/Modules/Settings/", "") + "/assets/discord.svg"
+                                source: ShellIcons.integrationDiscord
                                 sourceSize: Qt.size(20, 20)
                                 smooth: true
                                 fillMode: Image.PreserveAspectFit
@@ -535,7 +519,7 @@ Item {
 
                             Image {
                                 anchors.fill: parent
-                                source: Qt.resolvedUrl(".").toString().replace("file://", "").replace("/Modules/Settings/", "") + "/assets/reddit.svg"
+                                source: ShellIcons.integrationReddit
                                 sourceSize: Qt.size(20, 20)
                                 smooth: true
                                 fillMode: Image.PreserveAspectFit

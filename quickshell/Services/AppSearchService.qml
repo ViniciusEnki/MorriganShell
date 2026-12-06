@@ -163,7 +163,7 @@ Singleton {
         });
     }
 
-    readonly property string dmsLogoPath: Qt.resolvedUrl("../assets/danklogo2.svg")
+    readonly property string dmsLogoPath: ShellIcons.brandingDanklogo2
 
     readonly property var builtInPlugins: ({
             "dms_settings": {

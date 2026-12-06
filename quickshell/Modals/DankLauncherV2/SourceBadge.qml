@@ -9,14 +9,7 @@ Item {
     property int glyphSize: 14
     property bool badgeVisible: true
 
-    readonly property var sourceAsset: ({
-            "flatpak": "../../assets/package-sources/flatpak.svg",
-            "snap": "../../assets/package-sources/snap.svg",
-            "appimage": "../../assets/package-sources/appimage.svg",
-            "nix": "../../assets/package-sources/nix.svg"
-        })
-
-    readonly property string assetPath: sourceAsset[source] || ""
+    readonly property string assetPath: ShellIcons.packageSourceMap[source] || ""
 
     visible: badgeVisible && SettingsData.dankLauncherV2ShowSourceBadges && assetPath.length > 0
     implicitWidth: glyphSize
@@ -24,7 +17,7 @@ Item {
 
     IconImage {
         anchors.fill: parent
-        source: root.assetPath ? Qt.resolvedUrl(root.assetPath) : ""
+        source: root.assetPath
         implicitSize: root.glyphSize * 2
         backer.sourceSize: Qt.size(root.glyphSize * 2, root.glyphSize * 2)
         smooth: true

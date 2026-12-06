@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.Services
+import qs.Common
 
 Singleton {
     readonly property var structure: [
@@ -10,7 +11,7 @@ Singleton {
             "id": "wifi",
             "text": I18n.tr("Wifi"),
             "icon": "wifi",
-            "svgIcon": "preferences-wifi.svg",
+            "svgIcon": SettingsIcons.wifi,
             "tabIndex": 40,
             "dmsOnly": true
         },
@@ -18,14 +19,14 @@ Singleton {
             "id": "bluetooth",
             "text": I18n.tr("Bluetooth"),
             "icon": "bluetooth",
-            "svgIcon": "preferences-bluetooth.svg",
+            "svgIcon": SettingsIcons.bluetooth,
             "tabIndex": 28
         },
         {
             "id": "network",
             "text": I18n.tr("Network"),
             "icon": "lan",
-            "svgIcon": "preferences-network.svg",
+            "svgIcon": SettingsIcons.network,
             "dmsOnly": true,
             "tabIndex": 7
         },
@@ -33,7 +34,7 @@ Singleton {
             "id": "battery",
             "text": I18n.tr("Battery"),
             "icon": "battery_charging_full",
-            "svgIcon": "preferences-battery.svg",
+            "svgIcon": SettingsIcons.battery,
             "tabIndex": 42
         },
         {
@@ -44,14 +45,14 @@ Singleton {
             "id": "general",
             "text": I18n.tr("General"),
             "icon": "settings",
-            "svgIcon": "preferences-general.svg",
+            "svgIcon": SettingsIcons.general,
             "collapsedByDefault": false,
             "children": [
                 {
                     "id": "default_apps",
                     "text": I18n.tr("Default Apps"),
                     "icon": "star",
-                    "svgIcon": "preferences-default-applications.svg",
+                    "svgIcon": SettingsIcons.defaultApplications,
                     "tabIndex": 34
                 },
                 {
@@ -72,7 +73,7 @@ Singleton {
                     "id": "locale",
                     "text": I18n.tr("Locale"),
                     "icon": "language",
-                    "svgIcon": "preferences-locale.svg",
+                    "svgIcon": SettingsIcons.locale,
                     "tabIndex": 30
                 },
                 {
@@ -86,14 +87,14 @@ Singleton {
                     "id": "plugins",
                     "text": I18n.tr("Plugins"),
                     "icon": "extension",
-                    "svgIcon": "preferences-plugins.svg",
+                    "svgIcon": SettingsIcons.plugins,
                     "tabIndex": 12
                 },
                 {
                     "id": "about",
                     "text": I18n.tr("About"),
                     "icon": "info",
-                    "svgIcon": "preferences-about.svg",
+                    "svgIcon": SettingsIcons.about,
                     "tabIndex": 13
                 },
                 {
@@ -108,14 +109,14 @@ Singleton {
             "id": "accessibility",
             "text": I18n.tr("Accessibility"),
             "icon": "accessibility",
-            "svgIcon": "preferences-accessibility.svg",
+            "svgIcon": SettingsIcons.accessibility,
             "tabIndex": 49
         },
         {
             "id": "appearance",
             "text": I18n.tr("Appearance"),
             "icon": "palette",
-            "svgIcon": "preferences-appearance.svg",
+            "svgIcon": SettingsIcons.appearance,
             "children": [
                 {
                     "id": "theme",
@@ -127,7 +128,7 @@ Singleton {
                     "id": "typography",
                     "text": I18n.tr("Typography & Motion"),
                     "icon": "text_fields",
-                    "svgIcon": "preferences-typography.svg",
+                    "svgIcon": SettingsIcons.typography,
                     "tabIndex": 14
                 },
                 {
@@ -156,7 +157,7 @@ Singleton {
             "id": "topbar",
             "text": I18n.tr("TopBar"),
             "icon": "toolbar",
-            "svgIcon": "preferences-topbar.svg",
+            "svgIcon": SettingsIcons.topbar,
             "children": [
                 {
                     "id": "topbar_appearance",
@@ -180,7 +181,7 @@ Singleton {
                     "id": "workspaces",
                     "text": I18n.tr("Workspaces"),
                     "icon": "view_module",
-                    "svgIcon": "preferences-workspaces.svg",
+                    "svgIcon": SettingsIcons.workspaces,
                     "tabIndex": 4
                 },
                 {
@@ -209,15 +210,17 @@ Singleton {
             "id": "desktop_dock",
             "text": I18n.tr("Dock"),
             "icon": "dock_to_bottom",
-            "svgIcon": "preferences-dock.svg",
+            "svgIcon": SettingsIcons.dock,
             "tabIndex": 5
         },
         {
             "id": "display",
             "text": I18n.tr("Display"),
             "icon": "monitor",
-            "svgIcon": "preferences-display.svg",
+            "svgIcon": SettingsIcons.display,
+            "tabIndex": 53,
             "collapsedByDefault": true,
+            "hideChildrenInSidebar": true,
             "children": [
                 {
                     "id": "display_config",
@@ -243,14 +246,14 @@ Singleton {
             "id": "spotlight",
             "text": I18n.tr("Spotlight"),
             "icon": "grid_view",
-            "svgIcon": "preferences-spotlight.svg",
+            "svgIcon": SettingsIcons.spotlight,
             "tabIndex": 9
         },
         {
             "id": "wallpaper",
             "text": I18n.tr("Wallpaper"),
             "icon": "wallpaper",
-            "svgIcon": "preferences-wallpaper.svg",
+            "svgIcon": SettingsIcons.wallpaper,
             "tabIndex": 0
         },
         {
@@ -261,28 +264,28 @@ Singleton {
             "id": "notification",
             "text": I18n.tr("Notification"),
             "icon": "notifications",
-            "svgIcon": "preferences-notification.svg",
+            "svgIcon": SettingsIcons.notification,
             "tabIndex": 17
         },
         {
             "id": "sound",
             "text": I18n.tr("Sound"),
             "icon": "volume_up",
-            "svgIcon": "preferences-sound.svg",
+            "svgIcon": SettingsIcons.sound,
             "tabIndex": 29
         },
         {
             "id": "focus",
             "text": I18n.tr("Focus"),
             "icon": "do_not_disturb",
-            "svgIcon": "preferences-focus.svg",
+            "svgIcon": SettingsIcons.focus,
             "tabIndex": 50
         },
         {
             "id": "media_player",
             "text": I18n.tr("Media Player"),
             "icon": "music_note",
-            "svgIcon": "preferences-mediaplayer.svg",
+            "svgIcon": SettingsIcons.mediaplayer,
             "tabIndex": 16
         },
         {
@@ -293,28 +296,28 @@ Singleton {
             "id": "lock_screen",
             "text": I18n.tr("Lock Screen"),
             "icon": "lock",
-            "svgIcon": "preferences-lockscreen.svg",
+            "svgIcon": SettingsIcons.lockscreen,
             "tabIndex": 11
         },
         {
             "id": "power_sleep",
             "text": I18n.tr("Power & Sleep"),
             "icon": "power_settings_new",
-            "svgIcon": "preferences-power&sleep.svg",
+            "svgIcon": SettingsIcons.powerSleep,
             "tabIndex": 21
         },
         {
             "id": "privacy_security",
             "text": I18n.tr("Privacy & Security"),
             "icon": "security",
-            "svgIcon": "preferences-privacy&security.svg",
+            "svgIcon": SettingsIcons.privacySecurity,
             "tabIndex": 52
         },
         {
             "id": "users_groups",
             "text": I18n.tr("Users & Groups"),
             "icon": "manage_accounts",
-            "svgIcon": "preferences-users.svg",
+            "svgIcon": SettingsIcons.users,
             "tabIndex": 35
         },
         {
@@ -331,7 +334,7 @@ Singleton {
                     "id": "osd",
                     "text": I18n.tr("On-screen Displays"),
                     "icon": "tune",
-                    "svgIcon": "preferencs-OSD.svg",
+                    "svgIcon": SettingsIcons.osd,
                     "tabIndex": 18
                 },
                 {
@@ -395,7 +398,7 @@ Singleton {
                     "id": "clipboard",
                     "text": I18n.tr("Clipboard"),
                     "icon": "content_paste",
-                    "svgIcon": "preferences-clipboard.svg",
+                    "svgIcon": SettingsIcons.clipboard,
                     "tabIndex": 23,
                     "clipboardOnly": true
                 },

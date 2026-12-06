@@ -15,13 +15,7 @@ Item {
     property bool isActive: false
     property bool isChild: false
 
-    readonly property string resolvedSvgSource: {
-        if (!svgSource)
-            return "";
-        if (svgSource.startsWith("file://") || svgSource.startsWith("qrc:"))
-            return svgSource;
-        return "file://" + Theme.shellDir + "/assets/icons/" + svgSource;
-    }
+    readonly property string resolvedSvgSource: svgSource
 
     readonly property bool hasSvg: resolvedSvgSource !== ""
     readonly property color currentColor: isActive ? activeColor : (isChild ? childInactiveColor : inactiveColor)
