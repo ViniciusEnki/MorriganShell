@@ -65,8 +65,45 @@ Item {
         return index >= 0 ? index : Math.max(0, values.indexOf(fallback));
     }
 
+    Column {
+        id: headerColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Theme.spacingS
+        visible: root.parentModal?.topBarSubPage === "dank_island"
+        height: visible ? implicitHeight : 0
+
+        Row {
+            width: parent.width
+            spacing: Theme.spacingM
+            visible: root.parentModal?.topBarSubPage === "dank_island"
+
+            DankActionButton {
+                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
+                iconSize: Theme.iconSize
+                iconColor: Theme.surfaceText
+                buttonSize: 36
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: root.parentModal?.goBackTopBarHub()
+            }
+
+            StyledText {
+                text: I18n.tr("Island")
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
     DankFlickable {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: headerColumn.bottom
+        anchors.bottom: parent.bottom
+        anchors.topMargin: headerColumn.visible ? Theme.spacingM : 0
         clip: true
         contentHeight: mainColumn.height + Theme.spacingXL
         contentWidth: width

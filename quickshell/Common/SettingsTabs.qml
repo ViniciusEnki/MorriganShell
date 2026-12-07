@@ -158,6 +158,8 @@ Singleton {
             "text": I18n.tr("TopBar"),
             "icon": "toolbar",
             "svgIcon": SettingsIcons.topbar,
+            "tabIndex": 54,
+            "hideChildrenInSidebar": true,
             "children": [
                 {
                     "id": "topbar_appearance",

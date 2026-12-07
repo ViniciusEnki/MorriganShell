@@ -295,8 +295,48 @@ Item {
             notifyHorizontalBarChange();
     }
 
+    readonly property bool inTopBarHubContext: topBarTab.parentModal?.topBarSubPage === "topbar_settings" || topBarTab.parentModal?.topBarSubPage === "topbar_appearance"
+    readonly property string topBarHubTitle: topBarTab.parentModal?.topBarSubPage === "topbar_appearance" ? I18n.tr("Appearance") : I18n.tr("General")
+
+    Column {
+        id: headerColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Theme.spacingS
+        visible: topBarTab.inTopBarHubContext
+        height: visible ? implicitHeight : 0
+
+        Row {
+            width: parent.width
+            spacing: Theme.spacingM
+            visible: topBarTab.inTopBarHubContext
+
+            DankActionButton {
+                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
+                iconSize: Theme.iconSize
+                iconColor: Theme.surfaceText
+                buttonSize: 36
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: topBarTab.parentModal?.goBackTopBarHub()
+            }
+
+            StyledText {
+                text: topBarTab.topBarHubTitle
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
     DankFlickable {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: headerColumn.bottom
+        anchors.bottom: parent.bottom
+        anchors.topMargin: headerColumn.visible ? Theme.spacingM : 0
         clip: true
         contentHeight: mainColumn.height + Theme.spacingXL
         contentWidth: width

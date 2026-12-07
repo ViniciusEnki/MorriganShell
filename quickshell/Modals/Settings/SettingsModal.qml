@@ -33,6 +33,7 @@ DankFloatingWindow {
     property alias sidebar: sidebar
     property int currentTabIndex: 0
     property string displaySubPage: ""
+    property string topBarSubPage: ""
     property bool shouldHaveFocus: visible
     property bool allowFocusOverride: false
     property alias shouldBeVisible: settingsModal.visible
@@ -46,6 +47,17 @@ DankFloatingWindow {
         "display_config": { tabIndex: 24, title: I18n.tr("Configuration") },
         "display_gamma": { tabIndex: 25, title: I18n.tr("Gamma Control") },
         "display_widgets": { tabIndex: 26, title: I18n.tr("Display Widgets") }
+    })
+
+    readonly property bool isTopBarHubActive: currentTabIndex === 54 && topBarSubPage === ""
+    readonly property var topBarSubPages: ({
+        "topbar_appearance": { tabIndex: 6, title: I18n.tr("Appearance") },
+        "topbar_settings": { tabIndex: 3, title: I18n.tr("General") },
+        "topbar_widgets": { tabIndex: 22, title: I18n.tr("Widgets") },
+        "workspaces": { tabIndex: 4, title: I18n.tr("Workspaces") },
+        "frame": { tabIndex: 33, title: I18n.tr("Frame") },
+        "dank_island": { tabIndex: 46, title: I18n.tr("Island") },
+        "dashboard": { tabIndex: 43, title: I18n.tr("Dashboard") }
     })
 
     signal closingModal
@@ -74,6 +86,7 @@ DankFloatingWindow {
         if (!displaySubPages[pageId])
             return;
         displaySubPage = pageId;
+        topBarSubPage = "";
         currentTabIndex = displaySubPages[pageId].tabIndex;
     }
 
@@ -83,28 +96,65 @@ DankFloatingWindow {
     }
 
     function isDisplaySubTab(tabIndex: int): bool {
-        return tabIndex === 24 || tabIndex === 25 || tabIndex === 26;
+        for (var key in displaySubPages) {
+            if (displaySubPages[key].tabIndex === tabIndex)
+                return true;
+        }
+        return false;
+    }
+
+    function openTopBarSubPage(pageId: string) {
+        if (!topBarSubPages[pageId])
+            return;
+        topBarSubPage = pageId;
+        displaySubPage = "";
+        currentTabIndex = topBarSubPages[pageId].tabIndex;
+    }
+
+    function goBackTopBarHub() {
+        topBarSubPage = "";
+        currentTabIndex = 54;
+    }
+
+    function isTopBarSubTab(tabIndex: int): bool {
+        for (var key in topBarSubPages) {
+            if (topBarSubPages[key].tabIndex === tabIndex)
+                return true;
+        }
+        return false;
     }
 
     function setTabIndex(tabIndex: int) {
         if (tabIndex < 0)
             return;
-        // Clear display subpage when leaving display area
+
         if (tabIndex === 53) {
             displaySubPage = "";
+            topBarSubPage = "";
         } else if (isDisplaySubTab(tabIndex)) {
-            // Only allow direct subtab navigation if we're already in a display subpage context
-            // (e.g. from search/navigation); keep it as a direct page.
-            // Find matching subpage key
-            for (var key in displaySubPages) {
-                if (displaySubPages[key].tabIndex === tabIndex) {
-                    displaySubPage = key;
+            topBarSubPage = "";
+            for (var dKey in displaySubPages) {
+                if (displaySubPages[dKey].tabIndex === tabIndex) {
+                    displaySubPage = dKey;
+                    break;
+                }
+            }
+        } else if (tabIndex === 54) {
+            topBarSubPage = "";
+            displaySubPage = "";
+        } else if (isTopBarSubTab(tabIndex)) {
+            displaySubPage = "";
+            for (var tKey in topBarSubPages) {
+                if (topBarSubPages[tKey].tabIndex === tabIndex) {
+                    topBarSubPage = tKey;
                     break;
                 }
             }
         } else {
             displaySubPage = "";
+            topBarSubPage = "";
         }
+
         currentTabIndex = tabIndex;
         sidebar.autoExpandForTab(tabIndex);
     }
@@ -160,6 +210,7 @@ DankFloatingWindow {
     onVisibleChanged: {
         if (!visible) {
             displaySubPage = "";
+            topBarSubPage = "";
             closingModal();
         } else {
             Qt.callLater(() => {

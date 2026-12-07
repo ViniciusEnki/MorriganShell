@@ -80,7 +80,7 @@ Rectangle {
     function leaveHiddenTab(tabIndex) {
         if (currentIndex !== tabIndex)
             return;
-        tabChangeRequested(resolveTabIndex("topbar_settings"));
+        tabChangeRequested(resolveTabIndex("topbar"));
     }
 
     Connections {
