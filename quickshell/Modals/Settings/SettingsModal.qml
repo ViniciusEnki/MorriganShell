@@ -32,6 +32,7 @@ DankFloatingWindow {
     }
     property alias sidebar: sidebar
     property int currentTabIndex: 0
+    property string displaySubPage: ""
     property bool shouldHaveFocus: visible
     property bool allowFocusOverride: false
     property alias shouldBeVisible: settingsModal.visible
@@ -39,6 +40,13 @@ DankFloatingWindow {
     property bool menuVisible: !isCompactMode
     property bool enableAnimations: true
     property string keybindSearchQuery: ""
+
+    readonly property bool isDisplayHubActive: currentTabIndex === 53 && displaySubPage === ""
+    readonly property var displaySubPages: ({
+        "display_config": { tabIndex: 24, title: I18n.tr("Configuration") },
+        "display_gamma": { tabIndex: 25, title: I18n.tr("Gamma Control") },
+        "display_widgets": { tabIndex: 26, title: I18n.tr("Display Widgets") }
+    })
 
     signal closingModal
 
@@ -62,9 +70,41 @@ DankFloatingWindow {
         show();
     }
 
+    function openDisplaySubPage(pageId: string) {
+        if (!displaySubPages[pageId])
+            return;
+        displaySubPage = pageId;
+        currentTabIndex = displaySubPages[pageId].tabIndex;
+    }
+
+    function goBackDisplayHub() {
+        displaySubPage = "";
+        currentTabIndex = 53;
+    }
+
+    function isDisplaySubTab(tabIndex: int): bool {
+        return tabIndex === 24 || tabIndex === 25 || tabIndex === 26;
+    }
+
     function setTabIndex(tabIndex: int) {
         if (tabIndex < 0)
             return;
+        // Clear display subpage when leaving display area
+        if (tabIndex === 53) {
+            displaySubPage = "";
+        } else if (isDisplaySubTab(tabIndex)) {
+            // Only allow direct subtab navigation if we're already in a display subpage context
+            // (e.g. from search/navigation); keep it as a direct page.
+            // Find matching subpage key
+            for (var key in displaySubPages) {
+                if (displaySubPages[key].tabIndex === tabIndex) {
+                    displaySubPage = key;
+                    break;
+                }
+            }
+        } else {
+            displaySubPage = "";
+        }
         currentTabIndex = tabIndex;
         sidebar.autoExpandForTab(tabIndex);
     }
@@ -119,6 +159,7 @@ DankFloatingWindow {
 
     onVisibleChanged: {
         if (!visible) {
+            displaySubPage = "";
             closingModal();
         } else {
             Qt.callLater(() => {

@@ -529,6 +529,15 @@ Singleton {
     property color surfaceContainerHighest: currentThemeData.surfaceContainerHighest || surfaceContainerHigh
     property color surfaceBright: currentThemeData.surfaceBright || (isLightMode ? surface : surfaceContainerHighest)
     property color surfaceDim: currentThemeData.surfaceDim || (isLightMode ? surfaceContainer : background)
+
+    // Semantic surface tokens for interactive elements
+    readonly property color chipSurface: surfaceContainerHigh
+    readonly property color chipSurfaceNested: surfaceContainerHighest
+
+    // Utility for deriving foreground color with appropriate alpha
+    function foregroundColor(baseColor, floatingWindow) {
+        return blendAlpha(baseColor, floatingWindow ? floatingWindowForegroundAlpha : foregroundAlpha);
+    }
     property color primaryContainer: currentThemeData.primaryContainer || blend(surfaceContainerHigh, primary, 0.45)
     property color secondaryContainer: currentThemeData.secondaryContainer || blend(surfaceContainerHigh, secondary, 0.35)
     property color tertiaryContainer: currentThemeData.tertiaryContainer || blend(surfaceContainerHigh, tertiary, 0.35)
@@ -574,6 +583,8 @@ Singleton {
     readonly property real floatingWindowTransparency: floatingWindowSynced ? popupTransparency : themeConfig.floatingWindowTransparency
     readonly property bool floatingWindowForegroundLayers: floatingWindowSynced ? foregroundLayers : themeConfig.floatingWindowForegroundLayers
     readonly property real floatingWindowForegroundTransparency: floatingWindowSynced ? foregroundLayerTransparency : themeConfig.floatingWindowForegroundTransparency
+    readonly property real foregroundAlpha: (foregroundLayers || !blurLayersActive) ? foregroundLayerTransparency : 0
+    readonly property real floatingWindowForegroundAlpha: floatingWindowForegroundLayers ? floatingWindowForegroundTransparency : 0
     readonly property color floatingWindowSurface: withAlpha(surfaceContainer, floatingWindowTransparency)
     readonly property color floatingWindowSurfaceHigh: floatingWindowForegroundLayers ? withAlpha(surfaceContainerHigh, floatingWindowForegroundTransparency) : withAlpha(surfaceContainerHigh, 0)
     readonly property color floatingWindowNestedSurface: floatingWindowSurfaceHigh
@@ -586,7 +597,7 @@ Singleton {
     readonly property real layerOutlineOpacity: blurLayerOutlineOpacity
     readonly property int layerOutlineWidth: layerOutlineOpacity > 0 ? 1 : 0
     readonly property real floatingWindowFieldAlpha: floatingWindowTransparency
-    readonly property color floatingWindowFieldColor: withAlpha(surfaceContainerHigh, floatingWindowFieldAlpha)
+    readonly property color floatingWindowFieldColor: withAlpha(chipSurface, floatingWindowFieldAlpha)
     readonly property real popupFieldAlpha: {
         if (transparentBlurLayers)
             return 0.28;
@@ -594,7 +605,7 @@ Singleton {
             return Math.max(foregroundLayerTransparency, 0.62);
         return popupTransparency;
     }
-    readonly property color popupFieldColor: withAlpha(surfaceContainerHigh, popupFieldAlpha)
+    readonly property color popupFieldColor: withAlpha(chipSurface, popupFieldAlpha)
     readonly property color popupFieldBorderColor: withAlpha(outline, blurLayersActive ? 0.16 : layerOutlineOpacity)
     readonly property color popupFieldFocusedBorderColor: withAlpha(primary, blurLayersActive ? 0.72 : 1.0)
     readonly property color floatingWindowFieldBorderColor: popupFieldBorderColor

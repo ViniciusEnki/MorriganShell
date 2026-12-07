@@ -220,6 +220,27 @@ FocusScope {
         }
 
         Loader {
+            id: displayHubLoader
+            anchors.fill: parent
+            active: root.currentIndex === 53 && (root.parentModal?.displaySubPage ?? "") === ""
+            visible: active
+            focus: active
+
+            sourceComponent: SettingsPageContainer {
+                pageComponent: Component {
+                    DisplayHubTab {
+                        parentModal: root.parentModal
+                    }
+                }
+            }
+
+            onActiveChanged: {
+                if (active && item)
+                    Qt.callLater(() => item.forceActiveFocus());
+            }
+        }
+
+        Loader {
             id: displayConfigLoader
             anchors.fill: parent
             active: root.currentIndex === 24
@@ -227,7 +248,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: DisplayConfigTab {}
+                pageComponent: Component {
+                    DisplayConfigTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -244,7 +269,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: GammaControlTab {}
+                pageComponent: Component {
+                    GammaControlTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -261,7 +290,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: DisplayWidgetsTab {}
+                pageComponent: Component {
+                    DisplayWidgetsTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
