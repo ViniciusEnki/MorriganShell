@@ -112,8 +112,12 @@ Singleton {
     property bool blurLayersActive: false
     property bool matugenToastSuppressed: false
 
+    // True when Theme has completed initialization and is ready to receive config
+    property bool isThemeReady: false
+
     signal screenTransitionNeeded
     signal themeGenerationStarting
+    signal themeReady
 
     // Public API for SettingsData to update theme configuration
     function setThemeConfig(config) {
@@ -308,6 +312,8 @@ Singleton {
             SessionData.isLightModeChanged.connect(root.onLightModeChanged);
         }
         // Initial theme config will be pushed by SettingsData after it loads via applyStoredTheme()
+        isThemeReady = true;
+        themeReady();
     }
 
     function getMatugenColor(path, fallback) {
