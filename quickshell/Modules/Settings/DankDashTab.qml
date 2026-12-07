@@ -9,6 +9,7 @@ import qs.Widgets
 Item {
     id: root
 
+    property var parentModal: null
     focus: true
     property string highlightedId: ""
 
@@ -172,8 +173,45 @@ Item {
         }
     }
 
+    Column {
+        id: headerColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Theme.spacingS
+        visible: root.parentModal?.topBarSubPage === "dashboard"
+        height: visible ? implicitHeight : 0
+
+        Row {
+            width: parent.width
+            spacing: Theme.spacingM
+            visible: root.parentModal?.topBarSubPage === "dashboard"
+
+            DankActionButton {
+                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
+                iconSize: Theme.iconSize
+                iconColor: Theme.surfaceText
+                buttonSize: 36
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: root.parentModal?.goBackTopBarHub()
+            }
+
+            StyledText {
+                text: I18n.tr("Dashboard")
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
     DankFlickable {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: headerColumn.bottom
+        anchors.bottom: parent.bottom
+        anchors.topMargin: headerColumn.visible ? Theme.spacingM : 0
         clip: true
         contentHeight: mainColumn.height + Theme.spacingXL
         contentWidth: width

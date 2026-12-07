@@ -102,6 +102,27 @@ FocusScope {
         }
 
         Loader {
+            id: topBarHubLoader
+            anchors.fill: parent
+            active: root.currentIndex === 54 && (root.parentModal?.topBarSubPage ?? "") === ""
+            visible: active
+            focus: active
+
+            sourceComponent: SettingsPageContainer {
+                pageComponent: Component {
+                    TopBarHubTab {
+                        parentModal: root.parentModal
+                    }
+                }
+            }
+
+            onActiveChanged: {
+                if (active && item)
+                    Qt.callLater(() => item.forceActiveFocus());
+            }
+        }
+
+        Loader {
             id: topBarLoader
             anchors.fill: parent
             active: root.currentIndex === 3
@@ -128,7 +149,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: WorkspacesTab {}
+                pageComponent: Component {
+                    WorkspacesTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -187,9 +212,12 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: TopBarAppearanceTab {
-                parentModal: root.parentModal
-            }
+                pageComponent: Component {
+                    TopBarTab {
+                        parentModal: root.parentModal
+                        appearanceOnly: true
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -769,7 +797,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: FrameTab {}
+                pageComponent: Component {
+                    FrameTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -857,7 +889,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: DankDashTab {}
+                pageComponent: Component {
+                    DankDashTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
