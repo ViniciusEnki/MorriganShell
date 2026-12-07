@@ -271,11 +271,11 @@ Rectangle {
             if (cat.separator || !isCategoryVisible(cat))
                 continue;
 
-            if (cat.tabIndex !== undefined && !cat.children) {
+            if (cat.tabIndex !== undefined && (!cat.children || cat.hideChildrenInSidebar === true)) {
                 items.push(cat);
             }
 
-            if (cat.children) {
+            if (cat.children && cat.hideChildrenInSidebar !== true) {
                 for (var j = 0; j < cat.children.length; j++) {
                     var child = cat.children[j];
                     if (isItemVisible(child)) {
@@ -684,8 +684,8 @@ Rectangle {
                         radius: Theme.cornerRadius
                         visible: categoryDelegate.modelData.separator !== true
 
-                        readonly property bool hasTab: categoryDelegate.modelData.tabIndex !== undefined && !categoryDelegate.modelData.children
-                        readonly property bool isActive: hasTab && root.currentIndex === categoryDelegate.modelData.tabIndex
+                        readonly property bool hasTab: categoryDelegate.modelData.tabIndex !== undefined && (!categoryDelegate.modelData.children || categoryDelegate.modelData.hideChildrenInSidebar === true)
+                        readonly property bool isActive: (hasTab && root.currentIndex === categoryDelegate.modelData.tabIndex) || (categoryDelegate.modelData.hideChildrenInSidebar === true && root.isChildActive(categoryDelegate.modelData))
                         readonly property bool isHighlighted: hasTab && root.keyboardHighlightIndex === categoryDelegate.modelData.tabIndex
                         onIsHighlightedChanged: {
                             if (isHighlighted)
@@ -740,7 +740,7 @@ Rectangle {
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.spacingM
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: categoryDelegate.modelData.children !== undefined && categoryDelegate.modelData.children.length > 0
+                            visible: categoryDelegate.modelData.children !== undefined && categoryDelegate.modelData.children.length > 0 && categoryDelegate.modelData.hideChildrenInSidebar !== true
                         }
 
                         MouseArea {
@@ -751,7 +751,7 @@ Rectangle {
                             onPressed: mouse => categoryRipple.trigger(mouse.x, mouse.y)
                             onClicked: {
                                 root.keyboardHighlightIndex = -1;
-                                if (categoryDelegate.modelData.children) {
+                                if (categoryDelegate.modelData.children && categoryDelegate.modelData.hideChildrenInSidebar !== true) {
                                     root.toggleCategory(categoryDelegate.modelData.id);
                                 } else if (categoryDelegate.modelData.tabIndex !== undefined) {
                                     root.tabChangeRequested(categoryDelegate.modelData.tabIndex);
@@ -773,7 +773,7 @@ Rectangle {
                         id: childrenColumn
                         width: parent.width
                         spacing: Theme.spacingXXS
-                        visible: categoryDelegate.modelData.children !== undefined && root.isCategoryExpanded(categoryDelegate.modelData.id)
+                        visible: categoryDelegate.modelData.children !== undefined && root.isCategoryExpanded(categoryDelegate.modelData.id) && categoryDelegate.modelData.hideChildrenInSidebar !== true
                         clip: true
 
                         Repeater {
