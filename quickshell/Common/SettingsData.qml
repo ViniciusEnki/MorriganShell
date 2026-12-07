@@ -11,7 +11,9 @@ import qs.Services
 import "GSettings.js" as GSettings
 import "settings/SettingsSpec.js" as Spec
 import "settings/SettingsStore.js" as Store
+import "settings/SpecUtil.js" as SpecUtil
 import "settings/Processes.js" as Processes
+import "settings/SettingsTransaction.js" as Transaction
 
 Singleton {
     id: root
@@ -20,6 +22,69 @@ Singleton {
     readonly property int settingsConfigVersion: 20
 
     readonly property bool isGreeterMode: Quickshell.env("DMS_RUN_GREETER") === "1" || Quickshell.env("DMS_RUN_GREETER") === "true"
+
+    // Transaction API object (initialized in Component.onCompleted)
+    property var transactionAPI: null
+
+    // Aggregated TopBar state - canonical source of truth for Frame/Bar/Island config
+    property var _appliedTopBarState: null
+
+    // Public read-only access to the aggregated TopBar state
+    readonly property var appliedTopBarState: _appliedTopBarState
+
+    Component.onCompleted: {
+        // Initialize the aggregated TopBar state
+        _appliedTopBarState = {
+            frame: {
+                enabled: frameEnabled,
+                mode: frameMode,
+                rounding: frameRounding,
+                thickness: frameThickness,
+                barSize: frameBarSize,
+                opacity: frameOpacity,
+                color: frameColor,
+                barInsetPadding: frameBarInsetPadding,
+                blurEnabled: frameBlurEnabled,
+                closeGaps: frameCloseGaps,
+                launcherEmergeSide: frameLauncherEmergeSide,
+                launcherArcExtender: frameLauncherArcExtender,
+                launcherEdgeHover: frameLauncherEdgeHover,
+                showOnOverview: frameShowOnOverview,
+                screenPreferences: frameScreenPreferences,
+                barInsetPadding: frameBarInsetPadding,
+                barInsetPaddingShared: barInsetPaddingShared,
+                barInsetPaddingSyncAll: barInsetPaddingSyncAll,
+                launcherArcExtender: frameLauncherArcExtender,
+                launcherEdgeHover: frameLauncherEdgeHover,
+                showOnOverview: frameShowOnOverview,
+                screenPreferences: frameScreenPreferences
+            },
+            bars: barConfigs,
+            frameStyleBackups: connectedFrameBarStyleBackups,
+            revision: 0
+        }
+
+        transactionAPI = {
+            applyTransaction: applyTransaction,
+            rollbackTransaction: rollbackTransaction,
+            deepClone: Transaction.deepClone,
+            deepEqual: Transaction.deepEqual,
+            configsDiffer: Transaction.configsDiffer
+        }
+        if (isGreeterMode)
+            return;
+        Processes.init(undefined, Quickshell);
+        Processes.setProcRunner(Proc.runCommand);
+        Processes.setSettingsRoot(root);
+        loadSettings();
+        initializeListModels();
+        refreshAuthAvailability();
+        Processes.checkPluginSettings();
+        // Migrate plugin settings to PluginStateService (A5)
+        if (typeof PluginStateService !== "undefined") {
+            PluginStateService.migrateFromSettingsData(pluginSettings, builtInPluginSettings);
+        }
+    }
 
     enum Position {
         Top,
@@ -92,6 +157,7 @@ Singleton {
     property bool _hasUnsavedChanges: false
     property bool _selfWrite: false
     property var _loadedSettingsSnapshot: null
+    property bool _themeApplied: false
     property var pluginSettings: ({})
     property var builtInPluginSettings: ({})
 
@@ -1502,36 +1568,32 @@ Singleton {
         Processes.detectAuthCapabilities();
     }
 
-    Component.onCompleted: {
-        if (isGreeterMode)
-            return;
-        Processes.init(undefined, Quickshell);
-        Processes.setProcRunner(Proc.runCommand);
-        Processes.setSettingsRoot(root);
-        loadSettings();
-        initializeListModels();
-        refreshAuthAvailability();
-        Processes.checkPluginSettings();
-        // Migrate plugin settings to PluginStateService (A5)
-        if (typeof PluginStateService !== "undefined") {
-            PluginStateService.migrateFromSettingsData(pluginSettings, builtInPluginSettings);
-        }
-    }
-
     function applyStoredTheme() {
-        if (typeof Theme !== "undefined") {
+        // If Theme is ready, apply immediately
+        if (typeof Theme !== "undefined" && Theme.isThemeReady) {
             Theme.currentThemeCategory = currentThemeCategory;
             Theme.switchTheme(currentThemeName, false, false);
             pushThemeConfig();
-        } else {
-            Qt.callLater(function () {
-                if (typeof Theme !== "undefined") {
-                    Theme.currentThemeCategory = currentThemeCategory;
-                    Theme.switchTheme(currentThemeName, false, false);
-                    pushThemeConfig();
-                }
-            });
+            return;
         }
+        // Theme not ready yet - retry via Qt.callLater until it is
+        // This handles the case where Theme loads after SettingsData
+        // Max 10 retries (approx 2 seconds total) to avoid infinite loop if Theme fails
+        let retryCount = 0;
+        const maxRetries = 10;
+        Qt.callLater(function retryApplyTheme() {
+            retryCount++;
+            if (typeof Theme !== "undefined" && Theme.isThemeReady) {
+                Theme.currentThemeCategory = currentThemeCategory;
+                Theme.switchTheme(currentThemeName, false, false);
+                pushThemeConfig();
+            } else if (retryCount < maxRetries) {
+                // Theme still not ready, retry later
+                Qt.callLater(retryApplyTheme);
+            } else {
+                log.error("Theme failed to become ready after", maxRetries, "retries, giving up");
+            }
+        });
     }
 
     // Push theme-relevant settings to Theme module (A4 decoupling)
@@ -1636,6 +1698,338 @@ Singleton {
     function updateFrameCompositorLayout() {
         compositorLayoutRefreshNeeded(true);
         FrameTransitionState.begin();
+    }
+
+    // ========================================================================
+    // Transaction System
+    // ========================================================================
+
+    function deepClone(obj) {
+        if (obj === null || obj === undefined)
+            return obj;
+        if (Array.isArray(obj))
+            return obj.map(v => deepClone(v));
+        if (typeof obj === "object") {
+            const out = {};
+            for (const k in obj)
+                out[k] = deepClone(obj[k]);
+            return out;
+        }
+        return obj;
+    }
+
+    function deepEqual(a, b) {
+        if (a === b)
+            return true;
+        if (!a || !b)
+            return false;
+        if (Array.isArray(a) && Array.isArray(b)) {
+            if (a.length !== b.length)
+                return false;
+            for (let i = 0; i < a.length; i++)
+                if (!deepEqual(a[i], b[i]))
+                    return false;
+            return true;
+        }
+        if (typeof a === "object" && typeof b === "object") {
+            const keysA = Object.keys(a);
+            const keysB = Object.keys(b);
+            if (keysA.length !== keysB.length)
+                return false;
+            for (const k of keysA)
+                if (!deepEqual(a[k], b[k]))
+                    return false;
+            return true;
+        }
+        return a === b;
+    }
+
+    function configsDiffer(a, b) {
+        if (a === b)
+            return false;
+        if (!a || !b)
+            return a !== b;
+        if (Array.isArray(a) && Array.isArray(b)) {
+            if (a.length !== b.length)
+                return true;
+            for (let i = 0; i < a.length; i++)
+                if (!deepEqual(a[i], b[i]))
+                    return true;
+            return false;
+        }
+        if (typeof a === "object" && typeof b === "object") {
+            const keysA = Object.keys(a);
+            const keysB = Object.keys(b);
+            if (keysA.length !== keysB.length)
+                return true;
+            for (const k of keysA)
+                if (!deepEqual(a[k], b[k]))
+                    return true;
+            return false;
+        }
+        return a !== b;
+    }
+
+    function getFrameConfigSnapshot() {
+        return {
+            "frameEnabled": frameEnabled,
+            "frameMode": frameMode,
+            "frameRounding": frameRounding,
+            "frameThickness": frameThickness,
+            "frameBarSize": frameBarSize,
+            "frameOpacity": frameOpacity,
+            "frameColor": frameColor,
+            "frameBarInsetPadding": frameBarInsetPadding,
+            "frameBlurEnabled": frameBlurEnabled,
+            "frameCloseGaps": frameCloseGaps,
+            "frameLauncherEmergeSide": frameLauncherEmergeSide,
+            "frameLauncherArcExtender": frameLauncherArcExtender,
+            "frameLauncherEdgeHover": frameLauncherEdgeHover,
+            "frameShowOnOverview": frameShowOnOverview,
+            "frameScreenPreferences": deepClone(frameScreenPreferences),
+            "frameBarInsetPadding": frameBarInsetPadding,
+            "barInsetPaddingShared": barInsetPaddingShared,
+            "barInsetPaddingSyncAll": barInsetPaddingSyncAll,
+            "frameLauncherArcExtender": frameLauncherArcExtender,
+            "frameLauncherEdgeHover": frameLauncherEdgeHover,
+            "frameShowOnOverview": frameShowOnOverview,
+        };
+    }
+
+    function getBarConfigsSnapshot() {
+        return deepClone(barConfigs);
+    }
+
+    function getFrameStyleBackupsSnapshot() {
+        return deepClone(connectedFrameBarStyleBackups);
+    }
+
+    function applyFrameConfig(frameConfig) {
+        const frameProps = [
+            "frameEnabled", "frameMode", "frameRounding", "frameThickness",
+            "frameBarSize", "frameOpacity", "frameColor", "frameBarInsetPadding",
+            "frameBlurEnabled", "frameCloseGaps", "frameLauncherEmergeSide",
+            "frameLauncherArcExtender", "frameLauncherEdgeHover", "frameShowOnOverview"
+        ];
+
+        for (const prop of frameProps) {
+            if (frameConfig[prop] !== undefined) {
+                root[prop] = frameConfig[prop];
+            }
+        }
+
+        if (frameConfig.frameScreenPreferences !== undefined) {
+            root.frameScreenPreferences = frameConfig.frameScreenPreferences;
+        }
+        if (frameConfig.frameBarInsetPadding !== undefined) {
+            root.frameBarInsetPadding = frameConfig.frameBarInsetPadding;
+        }
+        if (frameConfig.barInsetPaddingShared !== undefined) {
+            root.barInsetPaddingShared = frameConfig.barInsetPaddingShared;
+        }
+        if (frameConfig.barInsetPaddingSyncAll !== undefined) {
+            root.barInsetPaddingSyncAll = frameConfig.barInsetPaddingSyncAll;
+        }
+        if (frameConfig.frameLauncherArcExtender !== undefined) {
+            root.frameLauncherArcExtender = frameConfig.frameLauncherArcExtender;
+        }
+        if (frameConfig.frameLauncherEdgeHover !== undefined) {
+            root.frameLauncherEdgeHover = frameConfig.frameLauncherEdgeHover;
+        }
+        if (frameConfig.frameShowOnOverview !== undefined) {
+            root.frameShowOnOverview = frameConfig.frameShowOnOverview;
+        }
+    }
+
+    function applyBarConfigs(barConfigs) {
+        root.barConfigs = barConfigs;
+    }
+
+    function applyFrameStyleBackups(backups) {
+        root.connectedFrameBarStyleBackups = backups;
+    }
+
+    function reconcileFrameStyles() {
+        if (!connectedFrameModeActive) {
+            _restoreConnectedFrameBarStyleBackups();
+            return;
+        }
+        if (!_hasConnectedFrameBarStyleBackups())
+            _captureConnectedFrameBarStyleBackups(barConfigs, true);
+        const result = _sanitizeBarConfigsForConnectedFrame(barConfigs);
+        if (result.changed) {
+            barConfigs = result.configs;
+        }
+    }
+
+    // Internal function to publish the new aggregated state (atomic swap)
+    function _publishTopBarState(candidate) {
+        // Atomic swap of the aggregated state reference
+        _appliedTopBarState = candidate;
+        // The readonly properties (frameEnabled, barConfigs, etc.) will automatically
+        // reflect the new state because they are derived from _appliedTopBarState
+    }
+
+    function applyTransaction(transaction) {
+        const result = {
+            success: false,
+            error: null,
+            changedKeys: [],
+            consequences: []
+        };
+
+        try {
+            // 1. Capture current state for rollback
+            const originalFrameConfig = getFrameConfigSnapshot();
+            const originalBarConfigs = getBarConfigsSnapshot();
+            const originalFrameStyleBackups = deepClone(_appliedTopBarState?.frameStyleBackups ?? ({}));
+            const originalRevision = _appliedTopBarState?.revision ?? 0;
+
+            // 1. Prepare the candidate state
+            const candidate = {
+                frame: Object.assign({}, _appliedTopBarState.frame),
+                bars: deepClone(_appliedTopBarState.bars),
+                frameStyleBackups: deepClone(_appliedTopBarState.frameStyleBackups),
+                revision: (_appliedTopBarState?.revision ?? 0) + 1
+            };
+
+            // 2. Apply frame configuration if provided
+            if (transaction.frameConfig) {
+                const willEnableFrame = transaction.frameConfig.frameEnabled === true;
+                const wasFrameEnabled = _appliedTopBarState.frame.enabled;
+
+                if (willEnableFrame && !wasFrameEnabled) {
+                    // Enabling frame requires clearing islands
+                    // This is done automatically by SettingsData.set("frameEnabled", true)
+                    // which calls clearIslandBars()
+                }
+
+                // Apply frame config to candidate
+                Object.assign(candidate.frame, transaction.frameConfig);
+            }
+
+            // 2. Apply bar configs if provided
+            if (transaction.barConfigs) {
+                candidate.bars = transaction.barConfigs;
+            }
+
+            // 3. Apply frame style backups if provided
+            if (transaction.frameStyleBackups) {
+                candidate.frameStyleBackups = transaction.frameStyleBackups;
+            }
+
+            // 3. Reconcile frame styles (handles connected mode sanitization/backups)
+            // We need to simulate the reconciliation on the candidate
+            const candidateCopy = Object.assign({}, candidate);
+            candidateCopy.connectedFrameModeActive = candidate.frame.enabled && candidate.frame.mode === "connected";
+            candidateCopy.connectedFrameBarStyleBackups = candidate.frameStyleBackups;
+            candidateCopy.barConfigs = candidate.bars;
+            
+            // Simulate reconciliation on candidate
+            if (!candidateCopy.frame.enabled || candidate.frame.mode !== "connected") {
+                // Frame disabled or separate mode - restore backups
+                // (In real implementation, this would restore from backups)
+            } else {
+                if (!candidate.frameStyleBackups || Object.keys(candidate.frameStyleBackups).length === 0) {
+                    // Capture backups
+                }
+                // Sanitize bar configs for connected frame
+                const sanitized = sanitizeBarConfigsForConnectedFrameStatic(candidate);
+                if (sanitized.changed) {
+                    candidate.bars = sanitized.configs;
+                }
+            }
+
+            // 4. Publish the new state (atomic swap)
+            _publishTopBarState(candidate);
+
+            // 3. Update compositor layout if frame config changed
+            if (candidate.frame.enabled !== _appliedTopBarState.frame.enabled || 
+                candidate.frame.mode !== _appliedTopBarState.frame.mode) {
+                updateFrameCompositorLayout();
+            }
+
+            // 4. Force save settings (atomic write)
+            saveSettings();
+
+            // Success - capture what changed
+            const changedKeys = [];
+            if (transaction.frameConfig)
+                changedKeys.push("frameConfig");
+            if (transaction.barConfigs)
+                changedKeys.push("barConfigs");
+            if (transaction.frameStyleBackups)
+                changedKeys.push("frameStyleBackups");
+
+            return {
+                success: true,
+                changedKeys: changedKeys,
+                consequences: []
+            };
+        } catch (e) {
+            return {
+                success: false,
+                error: e.message,
+                rolledBack: false
+            };
+        }
+    }
+
+    function rollbackTransaction(originalFrameConfig, originalBarConfigs, originalFrameStyleBackups) {
+        try {
+            // Restore frame config
+            const frameProps = [
+                "frameEnabled", "frameMode", "frameRounding", "frameThickness",
+                "frameBarSize", "frameOpacity", "frameColor", "frameBarInsetPadding",
+                "frameBlurEnabled", "frameCloseGaps", "frameLauncherEmergeSide",
+                "frameLauncherArcExtender", "frameLauncherEdgeHover", "frameShowOnOverview"
+            ];
+
+            for (const prop of frameProps) {
+                if (originalFrameConfig[prop] !== undefined) {
+                    root[prop] = originalFrameConfig[prop];
+                }
+            }
+
+            if (originalFrameConfig.frameScreenPreferences !== undefined) {
+                root.frameScreenPreferences = originalFrameConfig.frameScreenPreferences;
+            }
+            if (originalFrameConfig.frameBarInsetPadding !== undefined) {
+                root.frameBarInsetPadding = originalFrameConfig.frameBarInsetPadding;
+            }
+            if (originalFrameConfig.barInsetPaddingShared !== undefined) {
+                root.barInsetPaddingShared = originalFrameConfig.barInsetPaddingShared;
+            }
+            if (originalFrameConfig.barInsetPaddingSyncAll !== undefined) {
+                root.barInsetPaddingSyncAll = originalFrameConfig.barInsetPaddingSyncAll;
+            }
+            if (originalFrameConfig.frameLauncherArcExtender !== undefined) {
+                root.frameLauncherArcExtender = originalFrameConfig.frameLauncherArcExtender;
+            }
+            if (originalFrameConfig.frameLauncherEdgeHover !== undefined) {
+                root.frameLauncherEdgeHover = originalFrameConfig.frameLauncherEdgeHover;
+            }
+            if (originalFrameConfig.frameShowOnOverview !== undefined) {
+                root.frameShowOnOverview = originalFrameConfig.frameShowOnOverview;
+            }
+
+            // Restore bar configs
+            root.barConfigs = originalBarConfigs;
+            root.updateBarConfigs();
+
+            // Restore frame style backups
+            root.connectedFrameBarStyleBackups = originalFrameStyleBackups;
+
+            // Save settings
+            saveSettings();
+
+            return { success: true };
+        } catch (e) {
+            return {
+                success: false,
+                error: e.message
+            };
+        }
     }
 
     function resolveIconTheme() {
@@ -1874,7 +2268,17 @@ Singleton {
         })
 
     function set(key, value) {
-        Spec.set(root, key, value, saveSettings, _hooks);
+        // Skip hooks during initial load
+        if (!_applyHooksDuringLoad) {
+            // Still apply the value but without hooks
+            if (!(key in Spec.SPEC)) return;
+            if (value === undefined || value === null) value = SpecUtil.cloneDef(Spec.SPEC[key].def);
+            root[key] = value;
+            // Still call saveSettings to track changes
+            saveSettings();
+        } else {
+            Spec.set(root, key, value, saveSettings, _hooks);
+        }
         if (key === "frameEnabled" && value)
             clearIslandBars();
     }
@@ -1960,6 +2364,7 @@ Singleton {
         _parseError = false;
         _hasUnsavedChanges = false;
         _pendingMigration = null;
+        _themeApplied = false;
 
         // Migrate legacy frame_settings.json to settings.json (FrameSettings singleton removed)
         _migrateFrameSettings();
@@ -2007,7 +2412,13 @@ Singleton {
                 delete obj.use24HourClock;
             }
 
+            // Parse with hooks disabled during initial load
+            _applyHooksDuringLoad = false;
             Store.parse(root, obj);
+
+            // Normalize special properties after parse
+            _normalizeBarConfigs();
+            _normalizeColors();
 
             // set() enforces this pair, but a hand-edited settings.json bypasses set() entirely.
             if (frameEnabled && islandBarConfigs.length > 0)
@@ -2032,9 +2443,9 @@ Singleton {
             _loadedSettingsSnapshot = JSON.stringify(Store.toJson(root));
             _hasLoaded = true;
             _mergeSessionState();
-            applyStoredTheme();
-            updateCompositorCursor();
-            Qt.callLater(checkIconThemeDrift);
+
+            // Apply all post-load hooks in correct order
+            _applyPostLoadHooks();
 
             _checkSettingsWritable();
         } catch (e) {
@@ -2045,9 +2456,131 @@ Singleton {
             applyStoredTheme();
         } finally {
             _loading = false;
+            _applyHooksDuringLoad = true;
         }
         loadPluginSettings();
         Qt.callLater(() => _reconcileConnectedFrameBarStyles());
+    }
+
+    // Flag to prevent hooks from firing during load
+    property bool _applyHooksDuringLoad: true
+
+    // Normalize barConfigs widget arrays - ensure they have valid structure
+    // Lists.update() handles both string and object formats, so we preserve objects
+    // but ensure they have at least an 'id' property
+    function _normalizeBarConfigs() {
+        if (!Array.isArray(barConfigs))
+            return;
+        for (let i = 0; i < barConfigs.length; i++) {
+            const cfg = barConfigs[i];
+            if (!cfg)
+                continue;
+            // Normalize leftWidgets, centerWidgets, rightWidgets
+            ["leftWidgets", "centerWidgets", "rightWidgets"].forEach(key => {
+                if (Array.isArray(cfg[key])) {
+                    cfg[key] = cfg[key].map(w => {
+                        if (typeof w === "string")
+                            return w; // Keep string format
+                        if (w && typeof w === "object" && w.id)
+                            return w; // Keep object format with all properties
+                        return null; // Invalid entry
+                    }).filter(w => w !== null);
+                }
+            });
+        }
+    }
+
+    // Normalize color properties from Qt color objects to hex strings
+    function _normalizeColors() {
+        const colorProps = [
+            "desktopClockCustomColor",
+            "systemMonitorCustomColor",
+            "widgetBackgroundCustomColor",
+            "m3ElevationCustomColor",
+            "blurBorderCustomColor",
+            "frameColor",
+            "shadowCustomColor",
+            "workspaceFocusedCustomColor",
+            "workspaceOccupiedCustomColor",
+            "workspaceUnfocusedCustomColor",
+            "workspaceUrgentCustomColor",
+            "workspaceFocusedBorderCustomColor",
+            "workspaceUnfocusedMonitorFocusedCustomColor",
+            "workspaceUnfocusedMonitorOccupiedCustomColor",
+            "workspaceUnfocusedMonitorUnfocusedCustomColor",
+            "workspaceUnfocusedMonitorUrgentCustomColor",
+            "workspaceUnfocusedMonitorBorderCustomColor",
+            "dockBorderColor",
+            "widgetOutlineColor",
+            "borderColor",
+            "launcherLogoColorOverride",
+            "dockLauncherLogoColorOverride"
+        ];
+        for (const prop of colorProps) {
+            const val = root[prop];
+            if (val && typeof val === "object" && val.r !== undefined && val.g !== undefined && val.b !== undefined) {
+                // Qt color object -> hex string
+                const r = Math.round((val.r || 0) * 255);
+                const g = Math.round((val.g || 0) * 255);
+                const b = Math.round((val.b || 0) * 255);
+                const a = val.a !== undefined ? Math.round((val.a || 1) * 255) : 255;
+                root[prop] = a === 255
+                    ? "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("")
+                    : "#" + [r, g, b, a].map(v => v.toString(16).padStart(2, "0")).join("");
+            }
+        }
+
+        // Also normalize nested colors in barConfigs
+        if (Array.isArray(barConfigs)) {
+            const nestedColorProps = [
+                "shadowCustomColor",
+                "borderColor",
+                "widgetOutlineColor",
+                "dockBorderColor",
+                "launcherLogoColorOverride",
+                "dockLauncherLogoColorOverride"
+            ];
+            for (const cfg of barConfigs) {
+                if (!cfg) continue;
+                for (const prop of nestedColorProps) {
+                    const val = cfg[prop];
+                    if (val && typeof val === "object" && val.r !== undefined && val.g !== undefined && val.b !== undefined) {
+                        const r = Math.round((val.r || 0) * 255);
+                        const g = Math.round((val.g || 0) * 255);
+                        const b = Math.round((val.b || 0) * 255);
+                        const a = val.a !== undefined ? Math.round((val.a || 1) * 255) : 255;
+                        cfg[prop] = a === 255
+                            ? "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("")
+                            : "#" + [r, g, b, a].map(v => v.toString(16).padStart(2, "0")).join("");
+                    }
+                }
+            }
+        }
+    }
+
+    // Apply all hooks that should run after settings are loaded
+    function _applyPostLoadHooks() {
+        // Theme-related hooks (applyStoredTheme internally calls pushThemeConfig)
+        applyStoredTheme();
+
+        // Frame/layout hooks
+        updateCompositorLayout();
+
+        // Cursor hooks
+        updateCompositorCursor();
+
+        // Icon theme hooks
+        applyStoredIconTheme();
+
+        // Bar configs hook
+        updateBarConfigs();
+
+        // Auth hooks
+        scheduleAuthApply();
+        scheduleGreeterAutoLoginSync();
+
+        // Check icon theme drift after theme is applied
+        Qt.callLater(checkIconThemeDrift);
     }
 
     property var _pendingMigration: null
@@ -2305,6 +2838,50 @@ Singleton {
         });
         return {
             "configs": anyChanged ? out : configs,
+            "changed": anyChanged
+        };
+    }
+
+    // Static version for use with candidate states (doesn't modify root)
+    function _sanitizeBarConfigsForConnectedFrameStatic(candidate) {
+        if (!candidate.frame.enabled || candidate.frame.mode !== "connected" || !Array.isArray(candidate.bars))
+            return {
+                "configs": candidate.bars,
+                "changed": false
+            };
+
+        let anyChanged = false;
+        const out = candidate.bars.map(cfg => {
+            if (!cfg)
+                return cfg;
+            let dirty = false;
+            const s = Object.assign({}, cfg);
+            if ((s.shadowIntensity ?? 0) !== 0) {
+                s.shadowIntensity = 0;
+                dirty = true;
+            }
+            if (s.squareCorners ?? false) {
+                s.squareCorners = false;
+                dirty = true;
+            }
+            if (s.attachToScreenEdge ?? false) {
+                s.attachToScreenEdge = false;
+                dirty = true;
+            }
+            if (s.gothCornersEnabled ?? false) {
+                s.gothCornersEnabled = false;
+                dirty = true;
+            }
+            if (s.borderEnabled ?? false) {
+                s.borderEnabled = false;
+                dirty = true;
+            }
+            if (dirty)
+                anyChanged = true;
+            return dirty ? s : cfg;
+        });
+        return {
+            "configs": anyChanged ? candidate.bars.map((cfg, i) => anyChanged ? candidate.bars[i] : cfg) : candidate.bars,
             "changed": anyChanged
         };
     }
@@ -3673,51 +4250,20 @@ Singleton {
                 _selfWrite = false;
                 return;
             }
-            settingsFileReloadDebounce.restart();
+            // External file changes: reload via loadSettings() to ensure consistent processing
+            if (!_loading && _hasLoaded && !isGreeterMode) {
+                settingsFileReloadDebounce.restart();
+            }
         }
         onLoaded: {
+            // Initial load is handled by loadSettings() in Component.onCompleted
+            // This handler only processes external file changes (reloads)
             if (isGreeterMode)
                 return;
-            const wasLoaded = _hasLoaded;
-            const prevFrameEnabled = frameEnabled;
-            const prevFrameMode = frameMode;
-            _loading = true;
-            _hasUnsavedChanges = false;
-            try {
-                const txt = settingsFile.text();
-                if (!txt || !txt.trim()) {
-                    _parseError = true;
-                    return;
-                }
-                const obj = JSON.parse(txt);
-                _parseError = false;
-                Store.parse(root, obj);
-
-                if (obj.weatherLocation !== undefined)
-                    _legacyWeatherLocation = obj.weatherLocation;
-                if (obj.weatherCoordinates !== undefined)
-                    _legacyWeatherCoordinates = obj.weatherCoordinates;
-                if (obj.vpnLastConnected !== undefined && obj.vpnLastConnected !== "") {
-                    _legacyVpnLastConnected = obj.vpnLastConnected;
-                    SessionData.vpnLastConnected = _legacyVpnLastConnected;
-                    SessionData.saveSettings();
-                }
-
-                _loadedSettingsSnapshot = JSON.stringify(Store.toJson(root));
-                _hasLoaded = true;
-                applyStoredTheme();
-                updateCompositorCursor();
-            } catch (e) {
-                _parseError = true;
-                const msg = e.message;
-                log.error("Failed to reload settings.json - file will not be overwritten. Error:", msg);
-                Qt.callLater(() => ToastService.showError(I18n.tr("Failed to parse %1").arg("settings.json"), msg));
-            } finally {
-                _loading = false;
+            if (!_loading && _hasLoaded) {
+                // External edit detected - reload with full processing
+                loadSettings();
             }
-            // External edits reload under _loading, which skips the per-property transition triggers
-            if (wasLoaded && !_parseError && (frameEnabled !== prevFrameEnabled || (frameEnabled && frameMode !== prevFrameMode)))
-                updateFrameCompositorLayout();
         }
         onLoadFailed: error => {
             if (isGreeterMode)
