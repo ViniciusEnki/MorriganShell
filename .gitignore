@@ -137,3 +137,4 @@ core/internal/shellembed/dist
 /.agents/
 /docs/
 /AGENTS.md
+/tmp/
