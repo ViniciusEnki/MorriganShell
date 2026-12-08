@@ -7,10 +7,49 @@ import qs.Modules.Settings.Widgets
 Item {
     id: root
 
+    property var parentModal: null
+
+    Column {
+        id: headerColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Theme.spacingS
+        visible: root.parentModal?.generalSubPage === "general_multiplexers"
+        height: visible ? implicitHeight : 0
+
+        Row {
+            width: parent.width
+            spacing: Theme.spacingM
+            visible: root.parentModal?.generalSubPage === "general_multiplexers"
+
+            DankActionButton {
+                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
+                iconSize: Theme.iconSize
+                iconColor: Theme.surfaceText
+                buttonSize: 36
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: root.parentModal?.goBackGeneralHub()
+            }
+
+            StyledText {
+                text: I18n.tr("Multiplexers")
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
     readonly property var muxTypeOptions: ["tmux", "zellij"]
 
     DankFlickable {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: headerColumn.bottom
+        anchors.bottom: parent.bottom
+        anchors.topMargin: headerColumn.visible ? Theme.spacingM : 0
         clip: true
         contentHeight: mainColumn.height + Theme.spacingXL
         contentWidth: width
