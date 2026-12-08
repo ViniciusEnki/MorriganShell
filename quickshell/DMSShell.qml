@@ -126,6 +126,7 @@ Item {
         TrashService.count;
         WallpaperCyclingService.cyclingActive;
         ThemeAutoService.active;
+        osdRegistry;
 
         // Set up modal callbacks
         modalRegistry.executePowerAction = _executePowerAction;

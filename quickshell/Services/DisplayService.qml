@@ -881,8 +881,11 @@ Singleton {
 
         if (suppressOsd) {
             markDeviceUserControlled(actualDevice);
-        } else if (!isLedDevice) {
-            markDevicePendingOsd(actualDevice);
+        } else {
+            clearDeviceUserControlled(actualDevice);
+            if (!isLedDevice) {
+                markDevicePendingOsd(actualDevice);
+            }
         }
 
         const newBrightness = Object.assign({}, deviceBrightness);

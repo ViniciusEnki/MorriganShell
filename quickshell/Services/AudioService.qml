@@ -145,6 +145,7 @@ Singleton {
         if (!node)
             return false;
         Pipewire.preferredDefaultAudioSink = node;
+        audioOutputCycled(displayName(node), sinkIcon(node));
         return true;
     }
 

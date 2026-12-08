@@ -147,6 +147,11 @@ Row {
                 DisplayService.setBrightness(newValue, targetDeviceName, true);
             }
         }
+        onSliderDragFinished: function (finalValue) {
+            if (DisplayService.brightnessAvailable && targetDeviceName) {
+                DisplayService.setBrightness(finalValue, targetDeviceName, false);
+            }
+        }
         thumbOutlineColor: Theme.surfaceContainer
         trackColor: root.sliderTrackColor.a > 0 ? root.sliderTrackColor : Theme.ccSliderTrackColor
         trackOpacity: root.sliderTrackOpacity

@@ -14,23 +14,23 @@ DankOSD {
     property bool lastCapsLockState: false
 
     Connections {
-        target: DMSService
+        target: CapsLockService
 
         function onCapsLockStateChanged() {
-            if (lastCapsLockState !== DMSService.capsLockState && SettingsData.osdCapsLockEnabled) {
+            if (lastCapsLockState !== CapsLockService.capsLockState && SettingsData.osdCapsLockEnabled) {
                 root.show()
             }
-            lastCapsLockState = DMSService.capsLockState
+            lastCapsLockState = CapsLockService.capsLockState
         }
     }
 
     Component.onCompleted: {
-        lastCapsLockState = DMSService.capsLockState
+        lastCapsLockState = CapsLockService.capsLockState
     }
 
     content: DankIcon {
         anchors.centerIn: parent
-        name: DMSService.capsLockState ? "shift_lock" : "shift_lock_off"
+        name: CapsLockService.capsLockState ? "shift_lock" : "shift_lock_off"
         size: Theme.iconSize
         color: Theme.primary
     }

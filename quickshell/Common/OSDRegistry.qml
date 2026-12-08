@@ -62,6 +62,7 @@ Singleton {
         id: osdStartupTimer
         interval: 1000
         repeat: false
+        running: true
         onTriggered: root.osdSurfacesLoaded = true
     }
 

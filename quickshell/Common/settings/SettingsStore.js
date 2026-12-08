@@ -136,13 +136,29 @@ function extractPins(obj) {
     return pins;
 }
 
+// Frame/bar keys that are now part of the aggregate state
+var AGGREGATE_KEYS = [
+    "frameEnabled", "frameMode", "frameRounding", "frameThickness",
+    "frameBarSize", "frameOpacity", "frameColor", "frameBarInsetPadding",
+    "frameBlurEnabled", "frameCloseGaps", "frameLauncherEmergeSide",
+    "frameLauncherArcExtender", "frameLauncherEdgeHover", "frameShowOnOverview",
+    "frameScreenPreferences", "barInsetPaddingShared", "barInsetPaddingSyncAll",
+    "barConfigs", "connectedFrameBarStyleBackups"
+];
+
+function isAggregateKey(k) {
+    return AGGREGATE_KEYS.indexOf(k) >= 0;
+}
+
 function parse(root, jsonObj) {
     var SPEC = SpecModule.SPEC;
 
     if (!jsonObj) return;
 
+    // First, handle non-aggregate keys normally
     for (var k in SPEC) {
         if (k === "pluginSettings") continue;
+        if (isAggregateKey(k)) continue; // Skip aggregate keys
         // Runtime-only keys are never in the JSON; resetting them here
         // would wipe values set by detection processes on every reload.
         if (SPEC[k].persist === false) continue;
@@ -154,21 +170,88 @@ function parse(root, jsonObj) {
     for (var k in jsonObj) {
         if (!SPEC[k]) continue;
         if (k === "pluginSettings") continue;
+        if (isAggregateKey(k)) continue; // Skip aggregate keys, handled below
         var raw = jsonObj[k];
         var spec = SPEC[k];
         var coerce = spec.coerce;
         root[k] = coerce ? (coerce(raw) !== undefined ? coerce(raw) : root[k]) : raw;
+    }
+
+    // Handle aggregate keys: build aggregate state directly in parse (avoids QML import scoping issues)
+    var hasAggregateData = false;
+    for (var k in jsonObj) {
+        if (isAggregateKey(k)) {
+            hasAggregateData = true;
+            break;
+        }
+    }
+    if (hasAggregateData) {
+        // Helper to get value with coercion
+        function getValue(key) {
+            if (!(key in jsonObj)) return undefined;
+            var raw = jsonObj[key];
+            var spec = SPEC[key];
+            if (!spec) return raw;
+            var coerce = spec.coerce;
+            return coerce ? (coerce(raw) !== undefined ? coerce(raw) : raw) : raw;
+        }
+
+        var frame = {
+            enabled: getValue("frameEnabled") ?? false,
+            mode: getValue("frameMode") ?? "connected",
+            rounding: getValue("frameRounding") ?? 23,
+            thickness: getValue("frameThickness") ?? 16,
+            barSize: getValue("frameBarSize") ?? 40,
+            opacity: getValue("frameOpacity") ?? 1.0,
+            color: getValue("frameColor") ?? "",
+            barInsetPadding: getValue("frameBarInsetPadding") ?? -1,
+            blurEnabled: getValue("frameBlurEnabled") ?? true,
+            closeGaps: getValue("frameCloseGaps") ?? true,
+            launcherEmergeSide: getValue("frameLauncherEmergeSide") ?? "bottom",
+            launcherArcExtender: getValue("frameLauncherArcExtender") ?? false,
+            launcherEdgeHover: getValue("frameLauncherEdgeHover") ?? false,
+            showOnOverview: getValue("frameShowOnOverview") ?? false,
+            screenPreferences: getValue("frameScreenPreferences") ?? ["all"],
+            barInsetPaddingShared: getValue("barInsetPaddingShared") ?? -1,
+            barInsetPaddingSyncAll: getValue("barInsetPaddingSyncAll") ?? false
+        };
+
+        var bars = getValue("barConfigs");
+        var frameStyleBackups = getValue("connectedFrameBarStyleBackups") ?? ({});
+
+        root._appliedTopBarState = {
+            frame: frame,
+            bars: Array.isArray(bars) ? bars : [],
+            frameStyleBackups: frameStyleBackups,
+            revision: 0
+        };
     }
 }
 
 function toJson(root) {
     var SPEC = SpecModule.SPEC;
     var out = {};
+    
+    // Get aggregate state if available
+    var aggregateState = null;
+    if (typeof root._appliedTopBarState !== "undefined" && root._appliedTopBarState) {
+        aggregateState = root._appliedTopBarState;
+    }
+    
     for (var k in SPEC) {
         if (SPEC[k].persist === false) continue;
         if (k === "pluginSettings") continue;
-        if (!(k in root)) continue;
-        var value = root[k];
+        
+        var value;
+        if (isAggregateKey(k) && aggregateState) {
+            // Get value from aggregate state
+            value = getAggregateValue(aggregateState, k);
+        } else if (!(k in root)) {
+            continue;
+        } else {
+            value = root[k];
+        }
+        
         if (k === "desktopWidgetInstances") value = withoutInstancePositions(value);
         if (k === "builtInPluginSettings") value = withoutSessionBackedPluginState(value);
         if (!Util.isDefault(value, SPEC[k].def)) {
@@ -177,6 +260,35 @@ function toJson(root) {
     }
     out.configVersion = root.settingsConfigVersion;
     return out;
+}
+
+function getAggregateValue(aggregateState, key) {
+    var frame = aggregateState.frame;
+    var bars = aggregateState.bars;
+    var backups = aggregateState.frameStyleBackups;
+    
+    switch (key) {
+        case "frameEnabled": return frame.enabled;
+        case "frameMode": return frame.mode;
+        case "frameRounding": return frame.rounding;
+        case "frameThickness": return frame.thickness;
+        case "frameBarSize": return frame.barSize;
+        case "frameOpacity": return frame.opacity;
+        case "frameColor": return frame.color;
+        case "frameBarInsetPadding": return frame.barInsetPadding;
+        case "frameBlurEnabled": return frame.blurEnabled;
+        case "frameCloseGaps": return frame.closeGaps;
+        case "frameLauncherEmergeSide": return frame.launcherEmergeSide;
+        case "frameLauncherArcExtender": return frame.launcherArcExtender;
+        case "frameLauncherEdgeHover": return frame.launcherEdgeHover;
+        case "frameShowOnOverview": return frame.showOnOverview;
+        case "frameScreenPreferences": return frame.screenPreferences;
+        case "barInsetPaddingShared": return frame.barInsetPaddingShared;
+        case "barInsetPaddingSyncAll": return frame.barInsetPaddingSyncAll;
+        case "barConfigs": return bars;
+        case "connectedFrameBarStyleBackups": return backups;
+        default: return undefined;
+    }
 }
 
 function migrateToVersion(obj, targetVersion) {
