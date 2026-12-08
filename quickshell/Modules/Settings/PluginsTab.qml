@@ -20,6 +20,39 @@ FocusScope {
     property string searchQuery: ""
     property var filteredPlugins: []
 
+    Column {
+        id: headerColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Theme.spacingS
+        visible: root.parentModal?.generalSubPage === "general_plugins"
+        height: visible ? implicitHeight : 0
+
+        Row {
+            width: parent.width
+            spacing: Theme.spacingM
+            visible: root.parentModal?.generalSubPage === "general_plugins"
+
+            DankActionButton {
+                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
+                iconSize: Theme.iconSize
+                iconColor: Theme.surfaceText
+                buttonSize: 36
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: root.parentModal?.goBackGeneralHub()
+            }
+
+            StyledText {
+                text: I18n.tr("Plugins")
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
     readonly property var pluginsWithUpdates: {
         if (!DMSService.installedPlugins)
             return [];
@@ -72,7 +105,11 @@ FocusScope {
 
     DankFlickable {
         id: pluginFlickable
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: headerColumn.bottom
+        anchors.bottom: parent.bottom
+        anchors.topMargin: headerColumn.visible ? Theme.spacingM : 0
         clip: true
         contentHeight: mainColumn.height + Theme.spacingXL
         contentWidth: width
@@ -87,14 +124,14 @@ FocusScope {
 
             StyledRect {
                 width: parent.width
-                height: headerColumn.implicitHeight + Theme.spacingL * 2
+                height: pluginManagementHeaderColumn.implicitHeight + Theme.spacingL * 2
                 radius: Theme.cornerRadius
                 color: Theme.floatingWindowNestedSurface
                 border.color: Theme.outlineMedium
                 border.width: Theme.layerOutlineWidth
 
                 Column {
-                    id: headerColumn
+                    id: pluginManagementHeaderColumn
 
                     anchors.fill: parent
                     anchors.margins: Theme.spacingL

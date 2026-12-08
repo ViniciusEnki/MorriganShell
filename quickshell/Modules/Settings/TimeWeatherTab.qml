@@ -9,6 +9,7 @@ import qs.Modules.Settings.Widgets
 Item {
     id: root
 
+    property var parentModal: null
     property bool _internalChange: false
 
     readonly property string _systemDefaultLabel: I18n.tr("System Default")
@@ -27,8 +28,45 @@ Item {
         return Array(7).fill(0).map((_, i) => new Date(Date.UTC(2026, 2, 1 + i, 0, 0, 0)).toLocaleDateString(I18n.locale(), "dddd")).map(d => d[0].toUpperCase() + d.slice(1));
     }
 
+    Column {
+        id: headerColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Theme.spacingS
+        visible: root.parentModal?.appearanceSubPage === "appearance_time_weather"
+        height: visible ? implicitHeight : 0
+
+        Row {
+            width: parent.width
+            spacing: Theme.spacingM
+            visible: root.parentModal?.appearanceSubPage === "appearance_time_weather"
+
+            DankActionButton {
+                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
+                iconSize: Theme.iconSize
+                iconColor: Theme.surfaceText
+                buttonSize: 36
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: root.parentModal?.goBackAppearanceHub()
+            }
+
+            StyledText {
+                text: I18n.tr("Time & Weather")
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
     DankFlickable {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: headerColumn.bottom
+        anchors.bottom: parent.bottom
+        anchors.topMargin: headerColumn.visible ? Theme.spacingM : 0
         clip: true
         contentHeight: mainColumn.height + Theme.spacingXL
         contentWidth: width

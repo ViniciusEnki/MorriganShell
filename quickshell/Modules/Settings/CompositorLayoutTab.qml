@@ -9,6 +9,8 @@ import "../../Common/ConfigIncludeResolve.js" as ConfigIncludeResolve
 Item {
     id: root
 
+    property var parentModal: null
+
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
@@ -19,6 +21,7 @@ Item {
             "readOnly": false
         })
     readonly property bool readOnly: CompositorService.isHyprland && layoutIncludeStatus.readOnly === true
+    readonly property bool isSupportedCompositor: CompositorService.isNiri || CompositorService.isHyprland || CompositorService.isMango
     property bool checkingInclude: false
     property bool fixingInclude: false
     property string xrayConflictSource: ""
@@ -144,8 +147,45 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
         }
     }
 
+    Column {
+        id: headerColumn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Theme.spacingS
+        visible: root.parentModal?.appearanceSubPage === "appearance_compositor_layout"
+        height: visible ? implicitHeight : 0
+
+        Row {
+            width: parent.width
+            spacing: Theme.spacingM
+            visible: root.parentModal?.appearanceSubPage === "appearance_compositor_layout"
+
+            DankActionButton {
+                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
+                iconSize: Theme.iconSize
+                iconColor: Theme.surfaceText
+                buttonSize: 36
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: root.parentModal?.goBackAppearanceHub()
+            }
+
+            StyledText {
+                text: CompositorService.isNiri ? I18n.tr("Niri Layout") : (CompositorService.isHyprland ? I18n.tr("Hyprland Layout") : (CompositorService.isMango ? I18n.tr("MangoWC Layout") : I18n.tr("Compositor Layout")))
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Font.Medium
+                color: Theme.surfaceText
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
     DankFlickable {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: headerColumn.bottom
+        anchors.bottom: parent.bottom
+        anchors.topMargin: headerColumn.visible ? Theme.spacingM : 0
         clip: true
         contentHeight: layoutColumn.height + Theme.spacingXL
         contentWidth: width
@@ -701,6 +741,36 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
                     unit: "px"
                     defaultValue: 2
                     onSliderValueChanged: newValue => SettingsData.set("mangoLayoutBorderSize", newValue)
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: unsupportedCompositorText.implicitHeight + Theme.spacingM * 2
+                radius: Theme.cornerRadius
+                color: Theme.warningHover
+                visible: !root.isSupportedCompositor
+
+                Row {
+                    anchors.fill: parent
+                    anchors.margins: Theme.spacingM
+                    spacing: Theme.spacingM
+
+                    DankIcon {
+                        name: "info"
+                        size: Theme.iconSizeSmall
+                        color: Theme.warning
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    StyledText {
+                        id: unsupportedCompositorText
+                        font.pixelSize: Theme.fontSizeSmall
+                        text: I18n.tr("Compositor Layout settings are only available for Niri, Hyprland, and MangoWC compositors.")
+                        wrapMode: Text.WordWrap
+                        width: parent.width - Theme.iconSizeSmall - Theme.spacingM
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                 }
             }
         }

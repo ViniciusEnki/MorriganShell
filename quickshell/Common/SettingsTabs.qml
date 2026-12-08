@@ -46,6 +46,8 @@ Singleton {
             "text": I18n.tr("General"),
             "icon": "settings",
             "svgIcon": SettingsIcons.general,
+            "tabIndex": 56,
+            "hideChildrenInSidebar": true,
             "collapsedByDefault": false,
             "children": [
                 {
@@ -117,6 +119,8 @@ Singleton {
             "text": I18n.tr("Appearance"),
             "icon": "palette",
             "svgIcon": SettingsIcons.appearance,
+            "tabIndex": 55,
+            "hideChildrenInSidebar": true,
             "children": [
                 {
                     "id": "theme",

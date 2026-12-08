@@ -34,6 +34,8 @@ DankFloatingWindow {
     property int currentTabIndex: 0
     property string displaySubPage: ""
     property string topBarSubPage: ""
+    property string appearanceSubPage: ""
+    property string generalSubPage: ""
     property bool shouldHaveFocus: visible
     property bool allowFocusOverride: false
     property alias shouldBeVisible: settingsModal.visible
@@ -58,6 +60,27 @@ DankFloatingWindow {
         "frame": { tabIndex: 33, title: I18n.tr("Frame") },
         "dank_island": { tabIndex: 46, title: I18n.tr("Island") },
         "dashboard": { tabIndex: 43, title: I18n.tr("Dashboard") }
+    })
+
+    readonly property bool isAppearanceHubActive: currentTabIndex === 55 && appearanceSubPage === ""
+    readonly property var appearanceSubPages: ({
+        "appearance_time_weather": { tabIndex: 1, title: I18n.tr("Time & Weather") },
+        "appearance_theme": { tabIndex: 10, title: I18n.tr("Theme & Colors") },
+        "appearance_typography": { tabIndex: 14, title: I18n.tr("Typography & Motion") },
+        "appearance_sounds": { tabIndex: 15, title: I18n.tr("Sounds") },
+        "appearance_compositor_layout": { tabIndex: 37, title: I18n.tr("Compositor Layout") }
+    })
+
+    readonly property bool isGeneralHubActive: currentTabIndex === 56 && generalSubPage === ""
+    readonly property var generalSubPages: ({
+        "general_default_apps": { tabIndex: 34, title: I18n.tr("Default Apps") },
+        "general_running_apps": { tabIndex: 19, title: I18n.tr("Running Apps") },
+        "general_window_rules": { tabIndex: 38, title: I18n.tr("Window Rules") },
+        "general_locale": { tabIndex: 30, title: I18n.tr("Locale") },
+        "general_updater": { tabIndex: 20, title: I18n.tr("System Updater") },
+        "general_plugins": { tabIndex: 12, title: I18n.tr("Plugins") },
+        "general_about": { tabIndex: 13, title: I18n.tr("About") },
+        "general_multiplexers": { tabIndex: 32, title: I18n.tr("Multiplexers") }
     })
 
     signal closingModal
@@ -124,6 +147,51 @@ DankFloatingWindow {
         return false;
     }
 
+    function openAppearanceSubPage(pageId: string) {
+        if (!appearanceSubPages[pageId])
+            return;
+        appearanceSubPage = pageId;
+        displaySubPage = "";
+        topBarSubPage = "";
+        currentTabIndex = appearanceSubPages[pageId].tabIndex;
+    }
+
+    function goBackAppearanceHub() {
+        appearanceSubPage = "";
+        currentTabIndex = 55;
+    }
+
+    function isAppearanceSubTab(tabIndex: int): bool {
+        for (var key in appearanceSubPages) {
+            if (appearanceSubPages[key].tabIndex === tabIndex)
+                return true;
+        }
+        return false;
+    }
+
+    function openGeneralSubPage(pageId: string) {
+        if (!generalSubPages[pageId])
+            return;
+        generalSubPage = pageId;
+        displaySubPage = "";
+        topBarSubPage = "";
+        appearanceSubPage = "";
+        currentTabIndex = generalSubPages[pageId].tabIndex;
+    }
+
+    function goBackGeneralHub() {
+        generalSubPage = "";
+        currentTabIndex = 56;
+    }
+
+    function isGeneralSubTab(tabIndex: int): bool {
+        for (var key in generalSubPages) {
+            if (generalSubPages[key].tabIndex === tabIndex)
+                return true;
+        }
+        return false;
+    }
+
     function setTabIndex(tabIndex: int) {
         if (tabIndex < 0)
             return;
@@ -131,8 +199,12 @@ DankFloatingWindow {
         if (tabIndex === 53) {
             displaySubPage = "";
             topBarSubPage = "";
+            appearanceSubPage = "";
+            generalSubPage = "";
         } else if (isDisplaySubTab(tabIndex)) {
             topBarSubPage = "";
+            appearanceSubPage = "";
+            generalSubPage = "";
             for (var dKey in displaySubPages) {
                 if (displaySubPages[dKey].tabIndex === tabIndex) {
                     displaySubPage = dKey;
@@ -142,17 +214,53 @@ DankFloatingWindow {
         } else if (tabIndex === 54) {
             topBarSubPage = "";
             displaySubPage = "";
+            appearanceSubPage = "";
+            generalSubPage = "";
         } else if (isTopBarSubTab(tabIndex)) {
             displaySubPage = "";
+            appearanceSubPage = "";
+            generalSubPage = "";
             for (var tKey in topBarSubPages) {
                 if (topBarSubPages[tKey].tabIndex === tabIndex) {
                     topBarSubPage = tKey;
                     break;
                 }
             }
+        } else if (tabIndex === 55) {
+            appearanceSubPage = "";
+            displaySubPage = "";
+            topBarSubPage = "";
+            generalSubPage = "";
+        } else if (isAppearanceSubTab(tabIndex)) {
+            displaySubPage = "";
+            topBarSubPage = "";
+            generalSubPage = "";
+            for (var aKey in appearanceSubPages) {
+                if (appearanceSubPages[aKey].tabIndex === tabIndex) {
+                    appearanceSubPage = aKey;
+                    break;
+                }
+            }
+        } else if (tabIndex === 56) {
+            generalSubPage = "";
+            displaySubPage = "";
+            topBarSubPage = "";
+            appearanceSubPage = "";
+        } else if (isGeneralSubTab(tabIndex)) {
+            displaySubPage = "";
+            topBarSubPage = "";
+            appearanceSubPage = "";
+            for (var gKey in generalSubPages) {
+                if (generalSubPages[gKey].tabIndex === tabIndex) {
+                    generalSubPage = gKey;
+                    break;
+                }
+            }
         } else {
             displaySubPage = "";
             topBarSubPage = "";
+            appearanceSubPage = "";
+            generalSubPage = "";
         }
 
         currentTabIndex = tabIndex;
@@ -211,6 +319,8 @@ DankFloatingWindow {
         if (!visible) {
             displaySubPage = "";
             topBarSubPage = "";
+            appearanceSubPage = "";
+            generalSubPage = "";
             closingModal();
         } else {
             Qt.callLater(() => {
@@ -460,7 +570,7 @@ DankFloatingWindow {
                     parentModal: settingsModal
                     currentIndex: settingsModal.currentTabIndex
                     onTabChangeRequested: tabIndex => {
-                        settingsModal.currentTabIndex = tabIndex;
+                        settingsModal.setTabIndex(tabIndex);
                         if (settingsModal.isCompactMode) {
                             settingsModal.enableAnimations = true;
                             settingsModal.menuVisible = false;

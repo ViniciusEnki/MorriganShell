@@ -72,7 +72,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: TimeWeatherTab {}
+                pageComponent: Component {
+                    TimeWeatherTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -111,6 +115,48 @@ FocusScope {
             sourceComponent: SettingsPageContainer {
                 pageComponent: Component {
                     TopBarHubTab {
+                        parentModal: root.parentModal
+                    }
+                }
+            }
+
+            onActiveChanged: {
+                if (active && item)
+                    Qt.callLater(() => item.forceActiveFocus());
+            }
+        }
+
+        Loader {
+            id: appearanceHubLoader
+            anchors.fill: parent
+            active: root.currentIndex === 55 && (root.parentModal?.appearanceSubPage ?? "") === ""
+            visible: active
+            focus: active
+
+            sourceComponent: SettingsPageContainer {
+                pageComponent: Component {
+                    AppearanceHubTab {
+                        parentModal: root.parentModal
+                    }
+                }
+            }
+
+            onActiveChanged: {
+                if (active && item)
+                    Qt.callLater(() => item.forceActiveFocus());
+            }
+        }
+
+        Loader {
+            id: generalHubLoader
+            anchors.fill: parent
+            active: root.currentIndex === 56 && (root.parentModal?.generalSubPage ?? "") === ""
+            visible: active
+            focus: active
+
+            sourceComponent: SettingsPageContainer {
+                pageComponent: Component {
+                    GeneralHubTab {
                         parentModal: root.parentModal
                     }
                 }
@@ -170,7 +216,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: CompositorLayoutTab {}
+                pageComponent: Component {
+                    CompositorLayoutTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -191,9 +241,12 @@ FocusScope {
             asynchronous: true
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: WindowRulesTab {
-                pageActive: root.currentIndex === 38
-            }
+                pageComponent: Component {
+                    WindowRulesTab {
+                        parentModal: root.parentModal
+                        pageActive: root.currentIndex === 38
+                    }
+                }
             }
 
             onLoaded: loadedOnce = true
@@ -426,9 +479,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: ThemeColorsTab {
-                parentModal: root.parentModal
-            }
+                pageComponent: Component {
+                    ThemeColorsTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -479,9 +534,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: PluginsTab {
-                parentModal: root.parentModal
-            }
+                pageComponent: Component {
+                    PluginsTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -505,7 +562,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: AboutTab {}
+                pageComponent: Component {
+                    AboutTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -522,7 +583,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: TypographyMotionTab {}
+                pageComponent: Component {
+                    TypographyMotionTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -539,7 +604,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: SoundsTab {}
+                pageComponent: Component {
+                    SoundsTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -609,7 +678,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: DefaultAppsTab {}
+                pageComponent: Component {
+                    DefaultAppsTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -626,7 +699,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: RunningAppsTab {}
+                pageComponent: Component {
+                    RunningAppsTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -643,7 +720,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: SystemUpdaterTab {}
+                pageComponent: Component {
+                    SystemUpdaterTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -763,7 +844,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: LocaleTab {}
+                pageComponent: Component {
+                    LocaleTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
@@ -780,7 +865,11 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: MuxTab {}
+                pageComponent: Component {
+                    MuxTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
 
             onActiveChanged: {
