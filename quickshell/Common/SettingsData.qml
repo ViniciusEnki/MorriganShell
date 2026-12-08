@@ -51,7 +51,6 @@ Singleton {
                 launcherEdgeHover: frameLauncherEdgeHover,
                 showOnOverview: frameShowOnOverview,
                 screenPreferences: frameScreenPreferences,
-                barInsetPadding: frameBarInsetPadding,
                 barInsetPaddingShared: barInsetPaddingShared,
                 barInsetPaddingSyncAll: barInsetPaddingSyncAll,
                 launcherArcExtender: frameLauncherArcExtender,
