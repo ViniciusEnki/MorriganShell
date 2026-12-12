@@ -94,6 +94,14 @@ Item {
 
                     SettingsNavCard {
                         width: parent.width
+                        iconName: "layers"
+                        title: I18n.tr("Compositor Layout")
+                        description: I18n.tr("Window gaps, borders, radius, and blur overrides per compositor")
+                        onClicked: root.parentModal?.openAppearanceSubPage("appearance_compositor_layout")
+                    }
+
+                    SettingsNavCard {
+                        width: parent.width
                         iconName: "schedule"
                         title: I18n.tr("Time & Weather")
                         description: I18n.tr("Time formats, date display, calendar, and weather settings")
@@ -106,14 +114,6 @@ Item {
                         title: I18n.tr("Sounds")
                         description: I18n.tr("System sound events, themes, and volume feedback")
                         onClicked: root.parentModal?.openAppearanceSubPage("appearance_sounds")
-                    }
-
-                    SettingsNavCard {
-                        width: parent.width
-                        iconName: "layers"
-                        title: I18n.tr("Compositor Layout")
-                        description: I18n.tr("Window gaps, borders, radius, and blur overrides per compositor")
-                        onClicked: root.parentModal?.openAppearanceSubPage("appearance_compositor_layout")
                     }
 
                     SettingsNavCard {
