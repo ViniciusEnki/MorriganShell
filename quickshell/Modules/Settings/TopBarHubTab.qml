@@ -76,6 +76,16 @@ Item {
                         opacity: 0.15
                     }
 
+                    SettingsCard {
+                        width: parent.width
+                        iconName: "toolbar"
+                        title: I18n.tr("Layout")
+                        settingKey: "barLayout"
+                        tags: ["layout", "standard", "frame", "island", "mode", "bar"]
+
+                        SettingsLayoutPicker {}
+                    }
+
                     SettingsNavCard {
                         width: parent.width
                         iconName: "palette"

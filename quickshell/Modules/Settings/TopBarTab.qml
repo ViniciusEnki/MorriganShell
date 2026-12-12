@@ -350,15 +350,6 @@ Item {
             spacing: Theme.spacingXL
 
             SettingsCard {
-                iconName: "toolbar"
-                title: I18n.tr("Layout")
-                settingKey: "barLayout"
-                tags: ["layout", "standard", "frame", "island", "mode", "bar"]
-
-                SettingsLayoutPicker {}
-            }
-
-            SettingsCard {
                 tab: "appearance"
                 iconName: "toolbar"
                 title: I18n.tr("Dank Bar")
