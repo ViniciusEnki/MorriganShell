@@ -54,7 +54,7 @@ ShellRoot {
     Loader {
         id: shellCoreLoader
         active: !entrypoint.runGreeter
-        asynchronous: true
+        asynchronous: false
         source: "ShellCore.qml"
         onLoaded: dmsShellLoader.setSource("DMSShell.qml", {
             core: item
@@ -63,7 +63,7 @@ ShellRoot {
 
     Loader {
         id: dmsShellLoader
-        asynchronous: true
+        asynchronous: false
     }
 
     Loader {

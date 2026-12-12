@@ -50,9 +50,7 @@ var _greeterAutoLoginSyncStderr = "";
 var _forcedFprintAvailable = null;
 var _forcedU2fAvailable = null;
 
-// Timer IDs
-var _authApplyDebounceTimer = null;
-var _greeterAutoLoginSyncDebounceTimer = null;
+
 
 // Initialize with config path and Quickshell
 function init(configPath, Quickshell) {
@@ -296,13 +294,11 @@ function detectU2f() {
 function scheduleAuthApply() {
     if (_authApplyRunning || _authApplyQueued) return;
     _authApplyQueued = true;
-    if (_authApplyDebounceTimer) {
-        clearTimeout(_authApplyDebounceTimer);
-    }
-    _authApplyDebounceTimer = setTimeout(() => {
-        _authApplyDebounceTimer = null;
-        beginAuthApply();
-    }, 500);
+    // QML callers (SettingsData.scheduleAuthApply) already defer via Qt.callLater,
+    // which is the project-compatible delayed-execution mechanism. setTimeout/
+    // clearTimeout are not available in a .pragma library module, so the debounced
+    // timer is dropped here; _authApplyQueued/_authApplyRunning still guard re-entry.
+    beginAuthApply();
 }
 
 function beginAuthApply() {
@@ -372,13 +368,12 @@ function finishAuthApply() {
 function scheduleGreeterAutoLoginSync() {
     if (_greeterAutoLoginSyncRunning || _greeterAutoLoginSyncQueued) return;
     _greeterAutoLoginSyncQueued = true;
-    if (_greeterAutoLoginSyncDebounceTimer) {
-        clearTimeout(_greeterAutoLoginSyncDebounceTimer);
-    }
-    _greeterAutoLoginSyncDebounceTimer = setTimeout(() => {
-        _greeterAutoLoginSyncDebounceTimer = null;
-        beginGreeterAutoLoginSync();
-    }, 500);
+    // QML callers (SettingsData.scheduleGreeterAutoLoginSync) already defer via Qt.callLater,
+    // which is the project-compatible delayed-execution mechanism. setTimeout/
+    // clearTimeout are not available in a .pragma library module, so the debounced
+    // timer is dropped here; _greeterAutoLoginSyncQueued/_greeterAutoLoginSyncRunning
+    // still guard re-entry.
+    beginGreeterAutoLoginSync();
 }
 
 function beginGreeterAutoLoginSync() {

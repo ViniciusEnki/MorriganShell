@@ -39,7 +39,7 @@ Singleton {
     readonly property bool hasPendingChanges: hasDraftChanges || hasLayoutChange || hasBarIdChange
 
     // Whether application is currently available (atomic transaction not yet implemented)
-    readonly property bool canApply: false
+    readonly property bool canApply: initialized && hasPendingChanges
 
     // ========================================================================
     // Editing Buffers (isolated from real SettingsData)

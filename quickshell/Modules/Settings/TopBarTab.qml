@@ -19,6 +19,8 @@ Item {
     onSelectedBarIdChanged: {
         if (SettingsUiState.selectedBarId !== selectedBarId)
             SettingsUiState.selectedBarId = selectedBarId;
+        if (TopBarEditingModel.initialized && TopBarEditingModel.isEditingPerInstance)
+            TopBarEditingModel.setBarId(selectedBarId);
     }
 
     Connections {
@@ -43,6 +45,17 @@ Item {
         if (index < 0)
             return I18n.tr("Bar", "fallback name for an unnamed bar");
         return SettingsData.barConfigs[index].name || I18n.tr("Bar %1", "numbered name for an unnamed bar, %1 is its position").arg(index + 1);
+    }
+
+    // Position of the currently selected bar, read from the TopBarEditingModel draft
+    // so the selector reflects the draft value (and Apply/Discard operate on it).
+    readonly property int selectedBarPosition: {
+        selectedBarId;
+        TopBarEditingModel.initialized;
+        TopBarEditingModel.editingBarId;
+        TopBarEditingModel.hasDraftChanges;
+        const drafted = TopBarEditingModel.read("barConfig.position");
+        return typeof drafted === "number" ? drafted : (selectedBarConfig?.position ?? SettingsData.Position.Top);
     }
 
     property bool selectedBarIsVertical: {
@@ -181,12 +194,78 @@ Item {
         horizontalBarChangeDebounce.restart();
     }
 
+    Component.onCompleted: {
+        // Initialize the editing model from the real state so the position
+        // selector reads from (and writes to) the per-bar draft buffer.
+        if (!TopBarEditingModel.initialized)
+            TopBarEditingModel.initializeFromReal();
+    }
+
     function createNewBar() {
         if (SettingsData.barConfigs.length >= 4)
             return;
-        const defaultBar = SettingsData.getBarConfig("default");
-        if (!defaultBar)
-            return;
+        let defaultBar = SettingsData.getBarConfig("default");
+        if (!defaultBar) {
+            // No "default" bar exists yet (e.g. the first bar created from an empty
+            // barConfigs list). Use neutral fallback defaults so the user can still
+            // add the first bar through the UI instead of being stuck at zero bars.
+            // This does not auto-create a bar; it only enables the user's explicit
+            // Add Bar action.
+            defaultBar = {
+                position: SettingsData.Position.Top,
+                screenPreferences: [],
+                showOnLastDisplay: false,
+                leftWidgets: [],
+                centerWidgets: [],
+                rightWidgets: [],
+                spacing: 4,
+                innerPadding: 4,
+                barLengthPadding: 0,
+                bottomGap: 0,
+                attachToScreenEdge: false,
+                transparency: 1.0,
+                widgetTransparency: 1.0,
+                squareCorners: false,
+                noBackground: false,
+                gothCornersEnabled: false,
+                gothCornerRadiusValue: 12,
+                borderEnabled: false,
+                borderColor: "surfaceText",
+                borderOpacity: 1.0,
+                borderThickness: 1,
+                widgetOutlineEnabled: false,
+                widgetOutlineColor: "primary",
+                widgetOutlineOpacity: 1.0,
+                widgetOutlineThickness: 1,
+                widgetPadding: 8,
+                maximizeWidgetIcons: false,
+                maximizeWidgetText: false,
+                removeWidgetPadding: false,
+                fontScale: 1.0,
+                iconScale: 1.0,
+                autoHide: false,
+                autoHideStrict: false,
+                autoHideDelay: 250,
+                showOnWindowsOpen: false,
+                openOnOverview: false,
+                visible: true,
+                popupGapsAuto: true,
+                popupGapsManual: 4,
+                maximizeDetection: true,
+                useOverlayLayer: false,
+                scrollEnabled: true,
+                scrollXBehavior: "column",
+                scrollYBehavior: "workspace",
+                hoverPopouts: false,
+                hoverPopoutDelay: 150,
+                shadowIntensity: 0,
+                shadowOpacity: 60,
+                shadowDirectionMode: "inherit",
+                shadowDirection: "top",
+                shadowColorMode: "default",
+                shadowCustomColor: "#000000"
+            };
+        }
         const newId = "bar" + Date.now();
         const newBar = {
             id: newId,
@@ -632,19 +711,15 @@ Item {
 
                     DankButtonGroup {
                         id: positionButtonGroup
+                        objectName: "topBarPositionGroup"
                         anchors.horizontalCenter: parent.horizontalCenter
                         model: topBarTab.positionChoices.map(pos => topBarTab.positionLabel(pos))
-                        currentIndex: {
-                            selectedBarId;
-                            const config = SettingsData.getBarConfig(selectedBarId);
-                            return topBarTab.positionChoices.indexOf(config?.position ?? SettingsData.Position.Top);
-                        }
+                        currentIndex: topBarTab.positionChoices.indexOf(topBarTab.selectedBarPosition)
                         onSelectionChanged: (index, selected) => {
                             if (!selected || index < 0 || index >= topBarTab.positionChoices.length)
                                 return;
-                            SettingsData.updateBarConfig(selectedBarId, {
-                                position: topBarTab.positionChoices[index]
-                            });
+                            TopBarEditingModel.write("barConfig.position", topBarTab.positionChoices[index]);
+                            TopBarEditingModel.apply();
                             notifyHorizontalBarChange();
                         }
                     }

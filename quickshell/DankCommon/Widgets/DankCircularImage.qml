@@ -15,7 +15,11 @@ Rectangle {
     readonly property bool shouldProbe: imageSource !== "" && !imageSource.startsWith("image://")
 
     // State machine to avoid binding loops
-    enum ImageState { Probing, StaticReady, Animated }
+    enum ImageState {
+        Probing,
+        StaticReady,
+        Animated
+    }
     property int _imageState: root.shouldProbe ? ImageState.Probing : ImageState.StaticReady
 
     // Probe starts loading immediately if shouldProbe
@@ -68,7 +72,7 @@ Rectangle {
 
     // State transitions for probe
     function _updateImageState() {
-        if (!_shouldProbe)
+        if (!shouldProbe)
             return;
 
         if (_imageState === ImageState.Probing) {
@@ -138,7 +142,7 @@ Rectangle {
         anchors.centerIn: parent
         width: Math.round(parent.width * 0.75)
         height: width
-        visible: (root.activeImage.status !== Image.Ready || root.imageSource === "") && root.fallbackIcon !== ""
+        visible: (root._getActiveImage().status !== Image.Ready || root.imageSource === "") && root.fallbackIcon !== ""
         iconValue: root.fallbackIcon
         iconSize: width
         iconColor: Style.surfaceVariantText

@@ -1837,10 +1837,30 @@ Singleton {
             }
 
             // 4. Apply bar configs if provided
+            // transaction.barConfigs may arrive either as an array (full collection
+            // replacement) or as an object map keyed by stable bar id (per-bar
+            // updates from TopBarEditingModel). In the map case, merge into the
+            // existing bars array by id so no bar is ever dropped, replaced, or
+            // structurally invalidated; only the matching bars are updated.
             let barsChanged = false;
             if (transaction.barConfigs) {
-                candidate.bars = deepClone(transaction.barConfigs);
-                barsChanged = true;
+                if (Array.isArray(transaction.barConfigs)) {
+                    candidate.bars = deepClone(transaction.barConfigs);
+                    barsChanged = true;
+                } else if (transaction.barConfigs && typeof transaction.barConfigs === "object") {
+                    const incoming = transaction.barConfigs;
+                    let merged = false;
+                    candidate.bars = candidate.bars.map(cfg => {
+                        if (!cfg || !cfg.id) return cfg;
+                        const update = incoming[cfg.id];
+                        if (!update) return cfg;
+                        merged = true;
+                        const updateClone = deepClone(update);
+                        delete updateClone.id; // never allow a partial update to change the stable bar ID
+                        return Object.assign({}, cfg, updateClone);
+                    });
+                    barsChanged = merged;
+                }
             }
 
             // 5. Apply frame style backups if provided
@@ -2408,6 +2428,7 @@ Singleton {
 
             // Normalize special properties after parse
             _normalizeBarConfigs();
+            _ensureMainBar();
             _normalizeColors();
 
             // Apply all post-load hooks in correct order
@@ -2488,6 +2509,38 @@ Singleton {
                 }
             });
         }
+    }
+
+    // Ensure the canonical Main Bar (id: "default") always exists in barConfigs.
+    // Idempotent: safe to call repeatedly; never duplicates, overwrites, or removes bars.
+    // Case A: Main Bar already exists -> preserve exactly, no changes, no save.
+    // Case B: Main Bar missing, no/additional bars -> add canonical Main Bar, persist.
+    // Case D: Main Bar exists but disabled -> preserve enabled: false, no reactivation.
+    function _ensureMainBar() {
+        if (!_appliedTopBarState || !Array.isArray(_appliedTopBarState.bars))
+            return;
+
+        // If the Main Bar already exists, preserve it exactly and do nothing
+        const hasMainBar = _appliedTopBarState.bars.some(
+            cfg => cfg && typeof cfg === "object" && cfg.id === "default"
+        );
+        if (hasMainBar)
+            return;
+
+        // Get the canonical Main Bar definition from BarSettings
+        const canonicalMainBar = BarSettings.barConfigs?.[0];
+        if (!canonicalMainBar || canonicalMainBar.id !== "default")
+            return;
+
+        const candidate = deepClone(_appliedTopBarState);
+        candidate.revision = (candidate.revision ?? 0) + 1;
+        candidate.bars = [].concat(candidate.bars || []).concat([deepClone(canonicalMainBar)]);
+
+        _publishTopBarState(candidate);
+
+        // Persist immediately during load: saveSettings() returns early while _loading is true
+        _selfWrite = true;
+        settingsFile.setText(JSON.stringify(Store.toJson(root), null, 2));
     }
 
     // Normalize color properties from Qt color objects to hex strings
@@ -3342,6 +3395,16 @@ Singleton {
     }
 
     function addBarConfig(config) {
+        // Reject malformed input: only complete bar configuration objects are allowed.
+        // String IDs or other primitives must never be persisted as bar configs.
+        if (config === null || config === undefined
+            || typeof config !== "object"
+            || Array.isArray(config)
+            || typeof config.id !== "string"
+            || config.id === "") {
+            log.warn("addBarConfig: rejecting malformed bar configuration, expected an object with a string id");
+            return;
+        }
         const candidate = deepClone(_appliedTopBarState);
         candidate.revision = (candidate.revision ?? 0) + 1;
         candidate.bars.push(config);

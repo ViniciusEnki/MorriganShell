@@ -219,6 +219,54 @@ function parse(root, jsonObj) {
         var bars = getValue("barConfigs");
         var frameStyleBackups = getValue("connectedFrameBarStyleBackups") ?? ({});
 
+        // Migrate a legacy object-map barConfigs to a valid array.
+        // The historical transaction implementation persisted barConfigs as an
+        // object map keyed by stable bar ID (e.g. { default: {...} }). Reading it
+        // back as an array would discard every bar, so recover each entry here.
+        // The map key is used as the stable ID when the embedded id is missing,
+        // and all existing properties and values are preserved. Deterministic
+        // entry order is maintained.
+        if (bars && typeof bars === "object" && !Array.isArray(bars)) {
+            var migratedBars = [];
+            var invalidKeys = [];
+            for (var mapKey in bars) {
+                var entry = bars[mapKey];
+                if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+                    var clone = Util.cloneDef(entry);
+                    if (!clone.id || clone.id === "") {
+                        clone.id = mapKey;
+                    }
+                    migratedBars.push(clone);
+                } else {
+                    invalidKeys.push(mapKey);
+                }
+            }
+            if (invalidKeys.length > 0) {
+                console.warn("Migrated barConfigs: skipping invalid entries for keys:", invalidKeys.join(", "));
+            }
+            bars = migratedBars;
+        }
+
+        // When barConfigs is already an array, drop any entries that are not
+        // complete bar configuration objects (e.g. historical bare string IDs).
+        // Strings are never treated as valid bars; they are logged and excluded.
+        if (Array.isArray(bars)) {
+            var cleanBars = [];
+            var dropped = [];
+            for (var i = 0; i < bars.length; i++) {
+                var entry = bars[i];
+                if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+                    cleanBars.push(entry);
+                } else {
+                    dropped.push(String(entry));
+                }
+            }
+            if (dropped.length > 0) {
+                console.warn("Migrated barConfigs: dropping invalid array entries:", dropped.join(", "));
+            }
+            bars = cleanBars;
+        }
+
         root._appliedTopBarState = {
             frame: frame,
             bars: Array.isArray(bars) ? bars : [],
