@@ -1,12 +1,124 @@
 import QtQuick
+import QtQuick.Layouts
 import qs.Common
+import qs.Services
 import qs.Widgets
 import qs.Modules.Settings.Widgets
 
 Item {
     id: root
 
+    LayoutMirroring.enabled: I18n.isRtl
+    LayoutMirroring.childrenInherit: true
+
     property var parentModal: null
+
+    property string selectedBarId: SettingsUiState.selectedBarId
+
+    onSelectedBarIdChanged: {
+        if (SettingsUiState.selectedBarId !== selectedBarId)
+            SettingsUiState.selectedBarId = selectedBarId;
+    }
+
+    Connections {
+        target: SettingsUiState
+
+        function onSelectedBarIdChanged() {
+            if (root.selectedBarId !== SettingsUiState.selectedBarId)
+                root.selectedBarId = SettingsUiState.selectedBarId;
+        }
+    }
+
+    readonly property var selectedBarConfig: {
+        SettingsData.barConfigs;
+        SettingsUiState.selectedBarId;
+        const index = SettingsData.barConfigs.findIndex(cfg => cfg.id === selectedBarId);
+        return index !== -1 ? SettingsData.barConfigs[index] : SettingsData.barConfigs[0];
+    }
+
+    readonly property bool selectedBarIsIsland: {
+        SettingsData.barConfigs;
+        SettingsUiState.selectedBarId;
+        return SettingsData.isIslandBarConfig(root.selectedBarConfig);
+    }
+
+    function createNewBar() {
+        if (SettingsData.barConfigs.length >= 4)
+            return;
+        const defaultBar = SettingsData.getBarConfig("default");
+        if (!defaultBar)
+            return;
+        const newId = "bar" + Date.now();
+        const newBar = {
+            id: newId,
+            name: "Bar " + (SettingsData.barConfigs.length + 1),
+            enabled: true,
+            position: defaultBar.position ?? SettingsData.Position.Top,
+            screenPreferences: [],
+            showOnLastDisplay: false,
+            leftWidgets: defaultBar.leftWidgets || [],
+            centerWidgets: defaultBar.centerWidgets || [],
+            rightWidgets: defaultBar.rightWidgets || [],
+            spacing: defaultBar.spacing ?? 4,
+            innerPadding: defaultBar.innerPadding ?? 4,
+            barLengthPadding: defaultBar.barLengthPadding ?? 0,
+            bottomGap: defaultBar.bottomGap ?? 0,
+            attachToScreenEdge: defaultBar.attachToScreenEdge ?? false,
+            transparency: defaultBar.transparency ?? 1.0,
+            widgetTransparency: defaultBar.widgetTransparency ?? 1.0,
+            squareCorners: defaultBar.squareCorners ?? false,
+            noBackground: defaultBar.noBackground ?? false,
+            gothCornersEnabled: defaultBar.gothCornersEnabled ?? false,
+            gothCornerRadiusOverride: defaultBar.gothCornerRadiusOverride ?? false,
+            gothCornerRadiusValue: defaultBar.gothCornerRadiusValue ?? 12,
+            borderEnabled: defaultBar.borderEnabled ?? false,
+            borderColor: defaultBar.borderColor || "surfaceText",
+            borderOpacity: defaultBar.borderOpacity ?? 1.0,
+            borderThickness: defaultBar.borderThickness ?? 1,
+            widgetOutlineEnabled: defaultBar.widgetOutlineEnabled ?? false,
+            widgetOutlineColor: defaultBar.widgetOutlineColor || "primary",
+            widgetOutlineOpacity: defaultBar.widgetOutlineOpacity ?? 1.0,
+            widgetOutlineThickness: defaultBar.widgetOutlineThickness ?? 1,
+            widgetPadding: defaultBar.widgetPadding ?? 8,
+            maximizeWidgetIcons: defaultBar.maximizeWidgetIcons ?? false,
+            maximizeWidgetText: defaultBar.maximizeWidgetText ?? false,
+            removeWidgetPadding: defaultBar.removeWidgetPadding ?? false,
+            fontScale: defaultBar.fontScale ?? 1.0,
+            iconScale: defaultBar.iconScale ?? 1.0,
+            autoHide: defaultBar.autoHide ?? false,
+            autoHideStrict: defaultBar.autoHideStrict ?? false,
+            autoHideDelay: defaultBar.autoHideDelay ?? 250,
+            showOnWindowsOpen: defaultBar.showOnWindowsOpen ?? false,
+            openOnOverview: defaultBar.openOnOverview ?? false,
+            visible: defaultBar.visible ?? true,
+            popupGapsAuto: defaultBar.popupGapsAuto ?? true,
+            popupGapsManual: defaultBar.popupGapsManual ?? 4,
+            maximizeDetection: defaultBar.maximizeDetection ?? true,
+            useOverlayLayer: defaultBar.useOverlayLayer ?? false,
+            scrollEnabled: defaultBar.scrollEnabled ?? true,
+            scrollXBehavior: defaultBar.scrollXBehavior ?? "column",
+            scrollYBehavior: defaultBar.scrollYBehavior ?? "workspace",
+            hoverPopouts: defaultBar.hoverPopouts ?? false,
+            hoverPopoutDelay: defaultBar.hoverPopoutDelay ?? 150,
+            shadowIntensity: defaultBar.shadowIntensity ?? 0,
+            shadowOpacity: defaultBar.shadowOpacity ?? 60,
+            shadowDirectionMode: defaultBar.shadowDirectionMode ?? "inherit",
+            shadowDirection: defaultBar.shadowDirection ?? "top",
+            shadowColorMode: defaultBar.shadowColorMode ?? "default",
+            shadowCustomColor: defaultBar.shadowCustomColor ?? "#000000"
+        };
+        SettingsData.addBarConfig(newBar);
+        selectedBarId = newId;
+    }
+
+    function deleteBar(barId) {
+        if (barId === "default")
+            return;
+        if (SettingsData.getBarKindConfigs().length <= 1 && !SettingsData.isIslandBarConfig(SettingsData.getBarConfig(barId)))
+            return;
+        SettingsData.deleteBarConfig(barId);
+        selectedBarId = "default";
+    }
 
     DankFlickable {
         anchors.fill: parent
@@ -19,21 +131,6 @@ Item {
             id: mainColumn
             width: parent.width
             spacing: Theme.spacingL
-
-            StyledRect {
-                id: hubCard
-                width: parent.width
-                radius: Theme.cornerRadius
-                color: Theme.floatingWindowNestedSurface
-                border.color: Theme.outlineMedium
-                border.width: Theme.layerOutlineWidth
-                implicitHeight: hubContent.implicitHeight + Theme.spacingL * 2
-
-                Column {
-                    id: hubContent
-                    anchors.fill: parent
-                    anchors.margins: Theme.spacingL
-                    spacing: Theme.spacingM
 
                     Row {
                         width: parent.width
@@ -76,73 +173,321 @@ Item {
                         opacity: 0.15
                     }
 
+                    // Pill 1: Configurations
                     SettingsCard {
                         width: parent.width
+                        title: I18n.tr("Configurations")
                         iconName: "toolbar"
-                        title: I18n.tr("Layout")
-                        settingKey: "barLayout"
-                        tags: ["layout", "standard", "frame", "island", "mode", "bar"]
+                        settingKey: "barConfigurations"
+                        tags: ["configurations", "bars", "standard", "frame", "island", "mode", "bar"]
 
-                        SettingsLayoutPicker {}
+                        headerActions: [
+                            DankActionButton {
+                                iconName: "add"
+                                iconSize: 20
+                                iconColor: Theme.primary
+                                visible: SettingsData.barConfigs.length < 4
+                                onClicked: root.createNewBar()
+                            }
+                        ]
+
+                        Column {
+                            width: parent.width
+                            spacing: Theme.spacingM
+
+                            Repeater {
+                                model: SettingsData.barConfigs
+
+                                Rectangle {
+                                    id: barCard
+                                    required property var modelData
+                                    required property int index
+
+                                    width: parent.width
+                                    height: barCardContent.implicitHeight + Theme.spacingM * 2
+                                    radius: Theme.cornerRadius
+                                    color: root.selectedBarId === modelData.id ? Theme.withAlpha(Theme.primary, 0.15) : Theme.surfaceVariant
+                                    border.width: root.selectedBarId === modelData.id ? 2 : 0
+                                    border.color: Theme.primary
+
+                                    RowLayout {
+                                        id: barCardContent
+                                        width: parent.width - Theme.spacingM * 2
+                                        anchors.centerIn: parent
+                                        spacing: Theme.spacingM
+
+                                        Rectangle {
+                                            Layout.preferredWidth: 40
+                                            Layout.preferredHeight: 40
+                                            radius: 20
+                                            color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.12)
+                                            Layout.alignment: Qt.AlignVCenter
+
+                                            DankIcon {
+                                                anchors.centerIn: parent
+                                                name: {
+                                                    const cfg = SettingsData.getBarConfig(barCard.modelData.id);
+                                                    if (cfg && cfg.island === true)
+                                                        return "view_in_ar";
+                                                    if (SettingsData.frameEnabled)
+                                                        return "frame_source";
+                                                    return "lan";
+                                                }
+                                                size: Theme.iconSize
+                                                color: Theme.primary
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            id: barInfoColumn
+                                            Layout.fillWidth: true
+                                            spacing: Theme.spacingXS / 2
+
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: Theme.spacingS
+
+                                                StyledText {
+                                                    text: barCard.modelData.name || "Bar " + (barCard.index + 1)
+                                                    font.pixelSize: Theme.fontSizeMedium
+                                                    font.weight: Font.Medium
+                                                    color: Theme.surfaceText
+                                                    Layout.fillWidth: true
+                                                    Layout.minimumWidth: 0
+                                                    horizontalAlignment: Text.AlignLeft
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: Theme.spacingS
+
+                                                StyledText {
+                                                    text: {
+                                                        SettingsData.barConfigs;
+                                                        const cfg = SettingsData.getBarConfig(barCard.modelData.id);
+                                                        switch (cfg?.position ?? SettingsData.Position.Top) {
+                                                        case SettingsData.Position.Top:
+                                                            return I18n.tr("Top");
+                                                        case SettingsData.Position.Bottom:
+                                                            return I18n.tr("Bottom");
+                                                        case SettingsData.Position.Left:
+                                                            return I18n.tr("Left");
+                                                        case SettingsData.Position.Right:
+                                                            return I18n.tr("Right");
+                                                        default:
+                                                            return I18n.tr("Top");
+                                                        }
+                                                    }
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                    color: Theme.surfaceVariantText
+                                                    horizontalAlignment: Text.AlignLeft
+                                                }
+
+                                                StyledText {
+                                                    text: "•"
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                    color: Theme.surfaceVariantText
+                                                    horizontalAlignment: Text.AlignLeft
+                                                }
+
+                                                StyledText {
+                                                    text: {
+                                                        SettingsData.barConfigs;
+                                                        const cfg = SettingsData.getBarConfig(barCard.modelData.id);
+                                                        const prefs = cfg?.screenPreferences || ["all"];
+                                                        if (prefs.includes("all") || (typeof prefs[0] === "string" && prefs[0] === "all"))
+                                                            return I18n.tr("All displays");
+                                                        return prefs.length === 1 ? I18n.tr("%1 display").arg(prefs.length) : I18n.tr("%1 displays").arg(prefs.length);
+                                                    }
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                    color: Theme.surfaceVariantText
+                                                    horizontalAlignment: Text.AlignLeft
+                                                }
+
+                                                StyledText {
+                                                    text: "•"
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                    color: Theme.surfaceVariantText
+                                                    horizontalAlignment: Text.AlignLeft
+                                                }
+
+                                                StyledText {
+                                                    text: {
+                                                        SettingsData.barConfigs;
+                                                        const cfg = SettingsData.getBarConfig(barCard.modelData.id);
+                                                        const left = cfg?.leftWidgets?.length || 0;
+                                                        const center = SettingsData.isIslandBarConfig(cfg) ? 0 : (cfg?.centerWidgets?.length || 0);
+                                                        const right = cfg?.rightWidgets?.length || 0;
+                                                        return I18n.tr("%1 widgets").replace("%1", left + center + right);
+                                                    }
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                    color: Theme.surfaceVariantText
+                                                    horizontalAlignment: Text.AlignLeft
+                                                }
+
+                                                StyledText {
+                                                    text: "•"
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                    color: Theme.surfaceVariantText
+                                                    horizontalAlignment: Text.AlignLeft
+                                                    visible: {
+                                                        SettingsData.barConfigs;
+                                                        const cfg = SettingsData.getBarConfig(barCard.modelData.id);
+                                                        return !cfg?.enabled && (barCard.modelData.id !== "default" || SettingsData.isIslandBarConfig(cfg));
+                                                    }
+                                                }
+
+                                                StyledText {
+                                                    text: I18n.tr("Disabled")
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                    color: Theme.error
+                                                    horizontalAlignment: Text.AlignLeft
+                                                    visible: {
+                                                        SettingsData.barConfigs;
+                                                        const cfg = SettingsData.getBarConfig(barCard.modelData.id);
+                                                        return !cfg?.enabled && (barCard.modelData.id !== "default" || SettingsData.isIslandBarConfig(cfg));
+                                                    }
+                                                }
+
+                                                StyledText {
+                                                    text: "•"
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                    color: Theme.surfaceVariantText
+                                                    horizontalAlignment: Text.AlignLeft
+                                                    visible: SettingsData.isIslandBarConfig(barCard.modelData)
+                                                }
+
+                                                StyledText {
+                                                    text: I18n.tr("Island")
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                    font.weight: Font.Medium
+                                                    color: Theme.primary
+                                                    horizontalAlignment: Text.AlignLeft
+                                                    visible: SettingsData.isIslandBarConfig(barCard.modelData)
+                                            }
+
+                                    }
+                                    }
+
+                                        DankActionButton {
+                                            id: deleteBtn
+                                            buttonSize: 32
+                                            iconName: "delete"
+                                            iconSize: 16
+                                            backgroundColor: Theme.withAlpha(Theme.error, 0.15)
+                                            iconColor: Theme.error
+                                            visible: barCard.modelData.id !== "default"
+                                            enabled: SettingsData.getBarKindConfigs().length > 1 || SettingsData.isIslandBarConfig(barCard.modelData)
+                                            Layout.alignment: Qt.AlignVCenter
+                                            onClicked: root.deleteBar(barCard.modelData.id)
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        z: -1
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.selectedBarId = barCard.modelData.id
+                                    }
+
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Theme.shortDuration
+                                            easing.type: Theme.standardEasing
+                                        }
+                                    }
+
+                                    Behavior on border.width {
+                                        NumberAnimation {
+                                            duration: Theme.shortDuration
+                                            easing.type: Theme.standardEasing
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: parent.width
+                                height: 1
+                                color: Theme.outline
+                                opacity: 0.15
+                            }
+
+                            SettingsLayoutPicker {}
+                        }
                     }
 
-                    SettingsNavCard {
+                    // Pill 3: Additional Settings (navigation entries, vertically stacked)
+                    SettingsCard {
                         width: parent.width
-                        iconName: "palette"
-                        title: I18n.tr("Appearance")
-                        description: I18n.tr("Style, colors, and visual behavior of the top bar")
-                        onClicked: root.parentModal?.openTopBarSubPage("topbar_appearance")
-                    }
+                        title: I18n.tr("Additional Settings")
+                        iconName: "list"
+                        settingKey: "barNavigation"
+                        tags: ["navigation", "topbar"]
 
-                    SettingsNavCard {
-                        width: parent.width
-                        iconName: "tune"
-                        title: I18n.tr("General")
-                        description: I18n.tr("Position, behavior, and core top bar settings")
-                        onClicked: root.parentModal?.openTopBarSubPage("topbar_settings")
-                    }
+                        Column {
+                            width: parent.width
+                            spacing: Theme.spacingM
 
-                    SettingsNavCard {
-                        width: parent.width
-                        iconName: "widgets"
-                        title: I18n.tr("Widgets")
-                        description: I18n.tr("Choose and arrange widgets shown in the top bar")
-                        onClicked: root.parentModal?.openTopBarSubPage("topbar_widgets")
-                    }
+                            SettingsNavCard {
+                                width: parent.width
+                                iconName: "tune"
+                                title: I18n.tr("General")
+                                description: I18n.tr("Position, behavior, and core top bar settings")
+                                onClicked: root.parentModal?.openTopBarSubPage("topbar_settings")
+                            }
 
-                    SettingsNavCard {
-                        width: parent.width
-                        iconName: "view_module"
-                        title: I18n.tr("Workspaces")
-                        description: I18n.tr("Workspace indicators and switching behavior")
-                        onClicked: root.parentModal?.openTopBarSubPage("workspaces")
-                    }
+                            SettingsNavCard {
+                                width: parent.width
+                                iconName: "palette"
+                                title: I18n.tr("Appearance")
+                                description: I18n.tr("Style, colors, and visual behavior of the top bar")
+                                onClicked: root.parentModal?.openTopBarSubPage("topbar_appearance")
+                            }
 
-                    SettingsNavCard {
-                        width: parent.width
-                        iconName: "frame_source"
-                        title: I18n.tr("Frame")
-                        description: I18n.tr("Configure frame layout and surface behavior")
-                        onClicked: root.parentModal?.openTopBarSubPage("frame")
-                    }
+                            SettingsNavCard {
+                                width: parent.width
+                                iconName: "widgets"
+                                title: I18n.tr("Widgets")
+                                description: I18n.tr("Choose and arrange widgets shown in the top bar")
+                                onClicked: root.parentModal?.openTopBarSubPage("topbar_widgets")
+                            }
 
-                    SettingsNavCard {
-                        width: parent.width
-                        iconName: "view_in_ar"
-                        title: I18n.tr("Island")
-                        description: I18n.tr("Configure the Dank Island and its instances")
-                        onClicked: root.parentModal?.openTopBarSubPage("dank_island")
-                    }
+                            SettingsNavCard {
+                                width: parent.width
+                                iconName: "view_module"
+                                title: I18n.tr("Workspaces")
+                                description: I18n.tr("Workspace indicators and switching behavior")
+                                onClicked: root.parentModal?.openTopBarSubPage("workspaces")
+                            }
 
-                    SettingsNavCard {
-                        width: parent.width
-                        iconName: "space_dashboard"
-                        title: I18n.tr("Dashboard")
-                        description: I18n.tr("Manage dashboard tabs and quick-access content")
-                        onClicked: root.parentModal?.openTopBarSubPage("dashboard")
+                            SettingsNavCard {
+                                width: parent.width
+                                iconName: "frame_source"
+                                title: I18n.tr("Frame")
+                                description: I18n.tr("Configure frame layout and surface behavior")
+                                onClicked: root.parentModal?.openTopBarSubPage("frame")
+                            }
+
+                            SettingsNavCard {
+                                width: parent.width
+                                iconName: "view_in_ar"
+                                title: I18n.tr("Island")
+                                description: I18n.tr("Configure the Dank Island and its instances")
+                                onClicked: root.parentModal?.openTopBarSubPage("dank_island")
+                            }
+
+                            SettingsNavCard {
+                                width: parent.width
+                                iconName: "space_dashboard"
+                                title: I18n.tr("Dashboard")
+                                description: I18n.tr("Manage dashboard tabs and quick-access content")
+                                onClicked: root.parentModal?.openTopBarSubPage("dashboard")
+                            }
+                        }
                     }
-                }
-            }
         }
     }
 }
