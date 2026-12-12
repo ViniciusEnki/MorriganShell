@@ -68,7 +68,8 @@ DankFloatingWindow {
         "appearance_theme": { tabIndex: 10, title: I18n.tr("Theme & Colors") },
         "appearance_typography": { tabIndex: 14, title: I18n.tr("Typography & Motion") },
         "appearance_sounds": { tabIndex: 15, title: I18n.tr("Sounds") },
-        "appearance_compositor_layout": { tabIndex: 37, title: I18n.tr("Compositor Layout") }
+        "appearance_compositor_layout": { tabIndex: 37, title: I18n.tr("Compositor Layout") },
+        "settings_window": { tabIndex: 67, title: I18n.tr("Settings Window") }
     })
 
     readonly property bool isGeneralHubActive: currentTabIndex === 56 && generalSubPage === ""
@@ -153,6 +154,7 @@ DankFloatingWindow {
         appearanceSubPage = pageId;
         displaySubPage = "";
         topBarSubPage = "";
+        generalSubPage = "";
         currentTabIndex = appearanceSubPages[pageId].tabIndex;
     }
 
@@ -167,6 +169,25 @@ DankFloatingWindow {
                 return true;
         }
         return false;
+    }
+
+    function openSettingsWindowSubPage(pageId: string) {
+        if (!appearanceSubPages[pageId])
+            return;
+        appearanceSubPage = pageId;
+        displaySubPage = "";
+        topBarSubPage = "";
+        generalSubPage = "";
+        currentTabIndex = appearanceSubPages[pageId].tabIndex;
+    }
+
+    function goBackSettingsWindowHub() {
+        appearanceSubPage = "";
+        currentTabIndex = 55;
+    }
+
+    function isSettingsWindowSubTab(tabIndex: int): bool {
+        return tabIndex === 67;
     }
 
     function openGeneralSubPage(pageId: string) {
@@ -456,7 +477,7 @@ DankFloatingWindow {
                     spacing: Theme.spacingXS
 
                     DankActionButton {
-                        visible: windowControls.canMaximize
+                        visible: windowControls.canMaximize && SettingsData.settingsShowMaximizeButton
                         circular: false
                         iconName: settingsModal.maximized ? "fullscreen_exit" : "fullscreen"
                         iconSize: Theme.iconSize - 4

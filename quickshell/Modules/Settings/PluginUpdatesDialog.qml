@@ -181,6 +181,7 @@ StyledRect {
             height: Math.min(listCol.implicitHeight, 300)
             clip: true
             contentHeight: listCol.implicitHeight
+            scrollbarEnabled: SettingsData.settingsShowScrollbar
             visible: !isUpdating
 
             Column {

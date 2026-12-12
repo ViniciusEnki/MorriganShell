@@ -189,6 +189,7 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
         clip: true
         contentHeight: layoutColumn.height + Theme.spacingXL
         contentWidth: width
+        scrollbarEnabled: SettingsData.settingsShowScrollbar
 
         Column {
             id: layoutColumn

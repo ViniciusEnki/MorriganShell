@@ -266,6 +266,13 @@ Singleton {
     property bool floatingWindowForegroundLayers: true
     property real floatingWindowForegroundTransparency: 1.0
     property bool dmsWindowsFloating: true
+    property bool settingsShowScrollbar: true
+    property bool settingsShowSidebarScrollbar: true
+    property bool settingsShowMaximizeButton: false
+
+    onSettingsShowScrollbarChanged: saveSettings()
+    onSettingsShowSidebarScrollbarChanged: saveSettings()
+    onSettingsShowMaximizeButtonChanged: saveSettings()
     property string widgetBackgroundColor: "sch"
     property string widgetBackgroundCustomColor: "#6750A4"
     property real widgetBackgroundCustomStrength: 0.50
@@ -2407,6 +2414,7 @@ Singleton {
             _applyPostLoadHooks();
 
             _checkSettingsWritable();
+            _hasLoaded = true;
         } catch (e) {
             _parseError = true;
             const msg = e.message;

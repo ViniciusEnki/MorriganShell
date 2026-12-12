@@ -154,6 +154,12 @@ Singleton {
                     "icon": "layers",
                     "tabIndex": 37,
                     "layoutCapable": true
+                },
+                {
+                    "id": "settings_window",
+                    "text": I18n.tr("Settings Window"),
+                    "icon": "tune",
+                    "tabIndex": 67
                 }
             ]
         },

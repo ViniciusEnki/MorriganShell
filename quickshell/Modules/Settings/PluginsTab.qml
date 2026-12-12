@@ -113,6 +113,7 @@ FocusScope {
         clip: true
         contentHeight: mainColumn.height + Theme.spacingXL
         contentWidth: width
+        scrollbarEnabled: SettingsData.settingsShowScrollbar
 
         Column {
             id: mainColumn

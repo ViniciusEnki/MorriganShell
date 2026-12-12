@@ -148,6 +148,27 @@ FocusScope {
         }
 
         Loader {
+            id: settingsWindowLoader
+            anchors.fill: parent
+            active: root.currentIndex === 67
+            visible: active
+            focus: active
+
+            sourceComponent: SettingsPageContainer {
+                pageComponent: Component {
+                    SettingsWindowTab {
+                        parentModal: root.parentModal
+                    }
+                }
+            }
+
+            onActiveChanged: {
+                if (active && item)
+                    Qt.callLater(() => item.forceActiveFocus());
+            }
+        }
+
+        Loader {
             id: generalHubLoader
             anchors.fill: parent
             active: root.currentIndex === 56 && (root.parentModal?.generalSubPage ?? "") === ""

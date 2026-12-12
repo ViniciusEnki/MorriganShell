@@ -397,6 +397,7 @@ Item {
         anchors.topMargin: headerColumn.visible ? Theme.spacingM : 0
         clip: true
         contentWidth: width
+        scrollbarEnabled: SettingsData.settingsShowScrollbar
         contentHeight: contentColumn.implicitHeight
 
         Column {

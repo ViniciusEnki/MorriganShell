@@ -358,6 +358,7 @@ Item {
         clip: true
         contentHeight: mainColumn.height + Theme.spacingXL
         contentWidth: width
+        scrollbarEnabled: SettingsData.settingsShowScrollbar
 
         AppBrowserPopup {
             id: appBrowserPopup

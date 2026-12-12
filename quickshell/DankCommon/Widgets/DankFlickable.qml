@@ -13,6 +13,7 @@ Flickable {
     property bool isMomentumActive: false
     property real friction: Scroll.friction
     property bool _scrollBarActive: false
+    property bool scrollbarEnabled: true
 
     flickDeceleration: Scroll.flickDeceleration
     maximumFlickVelocity: Scroll.maximumFlickVelocity
@@ -173,5 +174,6 @@ Flickable {
 
     ScrollBar.vertical: DankScrollbar {
         id: vbar
+        forceHide: !scrollbarEnabled
     }
 }

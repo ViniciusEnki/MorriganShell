@@ -344,7 +344,7 @@ Rectangle {
     implicitWidth: __calculatedWidth
     width: __calculatedWidth
     height: parent.height
-    color: "transparent"
+    color: Theme.floatingWindowSurfaceHigh
     radius: Theme.cornerRadius
 
     Component.onCompleted: {
@@ -436,6 +436,7 @@ Rectangle {
         anchors.fill: parent
         clip: true
         contentHeight: sidebarColumn.height
+        scrollbarEnabled: SettingsData.settingsShowSidebarScrollbar
 
         Column {
             id: sidebarColumn

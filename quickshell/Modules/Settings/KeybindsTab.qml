@@ -459,6 +459,7 @@ Item {
         anchors.fill: parent
         clip: true
         contentWidth: width
+        scrollbarEnabled: SettingsData.settingsShowScrollbar
         contentHeight: contentColumn.implicitHeight
 
         Column {

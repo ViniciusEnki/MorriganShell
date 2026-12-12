@@ -37,6 +37,11 @@ var SPEC = {
     controlCenterTileColorMode: { def: "primary", onChange: "pushThemeConfig" },
     buttonColorMode: { def: "primary", onChange: "pushThemeConfig" },
 
+    // Settings window appearance
+    settingsShowScrollbar: { def: true },
+    settingsShowSidebarScrollbar: { def: true },
+    settingsShowMaximizeButton: { def: false },
+
     // Corner radius
     cornerRadius: { def: 16, onChange: "updateCompositorLayoutAndTheme" },
 

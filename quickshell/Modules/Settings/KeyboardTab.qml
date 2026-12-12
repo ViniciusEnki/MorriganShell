@@ -15,6 +15,7 @@ Item {
         clip: true
         contentHeight: settingsColumn.height + Theme.spacingXL
         contentWidth: width
+        scrollbarEnabled: SettingsData.settingsShowScrollbar
 
         Column {
             id: settingsColumn

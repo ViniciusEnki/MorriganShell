@@ -6,6 +6,7 @@ ScrollBar {
     id: scrollbar
 
     property var targetFlickable: null
+    property bool forceHide: false
     readonly property var _target: targetFlickable ?? parent
 
     property bool _scrollBarActive: false
@@ -13,7 +14,7 @@ ScrollBar {
     property bool _isParentMoving: _target && (_target.moving || _target.flicking || _target.isMomentumActive)
     property bool _shouldShow: pressed || hovered || active || _isParentMoving || _scrollBarActive
 
-    policy: (_target && _target.contentHeight > _target.height) ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+    policy: (forceHide || !(_target && _target.contentHeight > _target.height)) ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
     minimumSize: 0.08
     implicitWidth: 10
     interactive: true

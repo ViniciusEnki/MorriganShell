@@ -364,6 +364,7 @@ Item {
         clip: true
         contentHeight: mainColumn.height + Theme.spacingXL + (syncPendingPill.shown ? syncPendingPill.height + Theme.spacingL : 0)
         contentWidth: width
+        scrollbarEnabled: SettingsData.settingsShowScrollbar
 
         Column {
             id: mainColumn

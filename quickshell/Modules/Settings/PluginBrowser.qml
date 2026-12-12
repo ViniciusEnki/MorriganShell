@@ -1251,6 +1251,7 @@ DankFloatingWindow {
                     clip: true
                     contentHeight: detailColumn.height + Theme.spacingL
                     contentWidth: width
+                    scrollbarEnabled: SettingsData.settingsShowScrollbar
 
                     Column {
                         id: detailColumn
