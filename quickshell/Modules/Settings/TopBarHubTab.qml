@@ -120,6 +120,17 @@ Item {
         selectedBarId = "default";
     }
 
+    function toggleBarEnabled(barId) {
+        if (barId === "default" && !SettingsData.isIslandBarConfig(SettingsData.getBarConfig(barId)))
+            return;
+        const config = SettingsData.getBarConfig(barId);
+        if (!config)
+            return;
+        SettingsData.updateBarConfig(barId, {
+            enabled: !config.enabled
+        });
+    }
+
     DankFlickable {
         anchors.fill: parent
         clip: true
@@ -332,30 +343,6 @@ Item {
                                                     font.pixelSize: Theme.fontSizeSmall
                                                     color: Theme.surfaceVariantText
                                                     horizontalAlignment: Text.AlignLeft
-                                                    visible: {
-                                                        SettingsData.barConfigs;
-                                                        const cfg = SettingsData.getBarConfig(barCard.modelData.id);
-                                                        return !cfg?.enabled && (barCard.modelData.id !== "default" || SettingsData.isIslandBarConfig(cfg));
-                                                    }
-                                                }
-
-                                                StyledText {
-                                                    text: I18n.tr("Disabled")
-                                                    font.pixelSize: Theme.fontSizeSmall
-                                                    color: Theme.error
-                                                    horizontalAlignment: Text.AlignLeft
-                                                    visible: {
-                                                        SettingsData.barConfigs;
-                                                        const cfg = SettingsData.getBarConfig(barCard.modelData.id);
-                                                        return !cfg?.enabled && (barCard.modelData.id !== "default" || SettingsData.isIslandBarConfig(cfg));
-                                                    }
-                                                }
-
-                                                StyledText {
-                                                    text: "•"
-                                                    font.pixelSize: Theme.fontSizeSmall
-                                                    color: Theme.surfaceVariantText
-                                                    horizontalAlignment: Text.AlignLeft
                                                     visible: SettingsData.isIslandBarConfig(barCard.modelData)
                                                 }
 
@@ -370,6 +357,13 @@ Item {
 
                                     }
                                     }
+
+                                        DankToggle {
+                                            checked: barCard.modelData.enabled
+                                            Layout.alignment: Qt.AlignVCenter
+                                            onToggled: checked => root.toggleBarEnabled(barCard.modelData.id)
+                                            enabled: barCard.modelData.id !== "default" || barCard.modelData.island === true
+                                        }
 
                                         DankActionButton {
                                             id: deleteBtn
