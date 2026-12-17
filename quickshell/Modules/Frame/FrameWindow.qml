@@ -266,19 +266,19 @@ PanelWindow {
 
     readonly property int cutoutTopInset: {
         SettingsData.barConfigs;
-        return win._regionInt(SettingsData.frameEdgeReservation(win.targetScreen, "top"));
+        return win._regionInt(SettingsData.frameHostedEdgeReservation(win.targetScreen, "top"));
     }
     readonly property int cutoutBottomInset: {
         SettingsData.barConfigs;
-        return win._regionInt(SettingsData.frameEdgeReservation(win.targetScreen, "bottom"));
+        return win._regionInt(SettingsData.frameHostedEdgeReservation(win.targetScreen, "bottom"));
     }
     readonly property int cutoutLeftInset: {
         SettingsData.barConfigs;
-        return win._regionInt(SettingsData.frameEdgeReservation(win.targetScreen, "left"));
+        return win._regionInt(SettingsData.frameHostedEdgeReservation(win.targetScreen, "left"));
     }
     readonly property int cutoutRightInset: {
         SettingsData.barConfigs;
-        return win._regionInt(SettingsData.frameEdgeReservation(win.targetScreen, "right"));
+        return win._regionInt(SettingsData.frameHostedEdgeReservation(win.targetScreen, "right"));
     }
     readonly property int cutoutWidth: Math.max(0, win._windowRegionWidth - win.cutoutLeftInset - win.cutoutRightInset)
     readonly property int cutoutHeight: Math.max(0, win._windowRegionHeight - win.cutoutTopInset - win.cutoutBottomInset)

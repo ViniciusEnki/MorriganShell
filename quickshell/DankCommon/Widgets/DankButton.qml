@@ -19,13 +19,43 @@ Rectangle {
     property bool enableRipple: Style.enableRippleEffects
     property string toolTip: ""
 
+    // Settings Interface scoped overrides. Sentinels ("default" / -1) keep the
+    // current Style/Theme value, so buttons outside Settings are unaffected.
+    property string buttonBgColor: "default"
+    property string buttonTextColor: "default"
+    property string buttonIconColor: "default"
+    property string buttonBorderColor: "default"
+    property int buttonRadiusOverride: -1
+    property int buttonHeightOverride: -1
+    property int buttonPaddingHOverride: -1
+    property int buttonIconSpacingOverride: -1
+    property real buttonFontSizeOverride: -1
+    property int buttonIconSizeOverride: -1
+    property real buttonOpacityOverride: -1
+    property int buttonPaddingVOverride: -1
+    property int buttonFontWeightOverride: -1
+
+    readonly property color effBgColor: buttonBgColor !== "default" ? Qt.color(buttonBgColor) : backgroundColor
+    readonly property color effTextColor: buttonTextColor !== "default" ? Qt.color(buttonTextColor) : textColor
+    readonly property color effIconColor: buttonIconColor !== "default" ? Qt.color(buttonIconColor) : textColor
+    readonly property color effBorderColor: buttonBorderColor !== "default" ? Qt.color(buttonBorderColor) : "transparent"
+    readonly property int effRadius: buttonRadiusOverride >= 0 ? buttonRadiusOverride : Style.cornerRadius
+    readonly property int effHeight: buttonHeightOverride >= 0 ? buttonHeightOverride : buttonHeight
+    readonly property int effPaddingH: buttonPaddingHOverride >= 0 ? buttonPaddingHOverride : Style.spacingL
+    readonly property int effPaddingV: buttonPaddingVOverride >= 0 ? buttonPaddingVOverride : Style.spacingM
+    readonly property int effIconSpacing: buttonIconSpacingOverride >= 0 ? buttonIconSpacingOverride : Style.spacingS
+    readonly property real effFontSize: buttonFontSizeOverride >= 0 ? buttonFontSizeOverride : Style.fontSizeMedium
+    readonly property int effFontWeight: buttonFontWeightOverride >= 0 ? buttonFontWeightOverride : Font.Medium
+    readonly property int effIconSize: buttonIconSizeOverride >= 0 ? buttonIconSizeOverride : Style.iconSizeSmall
+    readonly property real effOpacity: buttonOpacityOverride >= 0 ? buttonOpacityOverride : 1.0
+
     signal clicked
 
-    width: Math.max(contentRow.implicitWidth + horizontalPadding * 2, 64)
-    height: buttonHeight
-    radius: Style.cornerRadius
-    color: backgroundColor
-    opacity: enabled ? 1 : 0.4
+    width: Math.max(contentRow.implicitWidth + effPaddingH * 2, 64)
+    height: effHeight
+    radius: effRadius
+    color: effBgColor
+    opacity: enabled ? effOpacity : 0.4
     scale: (enableScaleAnimation && pressed) ? 0.98 : 1.0
     activeFocusOnTab: enabled
 
@@ -48,6 +78,16 @@ Rectangle {
     }
 
     FocusRing {}
+
+    Rectangle {
+        id: borderRect
+        anchors.fill: parent
+        radius: effRadius
+        color: "transparent"
+        border.color: effBorderColor
+        border.width: buttonBorderColor !== "default" ? 1 : 0
+        z: 0
+    }
 
     Behavior on scale {
         enabled: enableScaleAnimation && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
@@ -88,21 +128,25 @@ Rectangle {
     Row {
         id: contentRow
         anchors.centerIn: parent
-        spacing: Style.spacingS
+        anchors.leftMargin: effPaddingH
+        anchors.rightMargin: effPaddingH
+        anchors.topMargin: effPaddingV
+        anchors.bottomMargin: effPaddingV
+        spacing: effIconSpacing
 
         DankIcon {
             name: root.iconName
-            size: root.iconSize
-            color: root.textColor
+            size: effIconSize
+            color: effIconColor
             visible: root.iconName !== ""
             anchors.verticalCenter: parent.verticalCenter
         }
 
         StyledText {
             text: root.text
-            font.pixelSize: Style.fontSizeMedium
-            font.weight: Font.Medium
-            color: root.textColor
+            font.pixelSize: effFontSize
+            font.weight: effFontWeight
+            color: effTextColor
             anchors.verticalCenter: parent.verticalCenter
         }
     }

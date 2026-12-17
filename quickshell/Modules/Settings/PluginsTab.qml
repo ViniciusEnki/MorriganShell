@@ -3,6 +3,7 @@ import Quickshell
 import qs.Common
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 FocusScope {
     id: pluginsTab
@@ -292,7 +293,7 @@ FocusScope {
                         width: parent.width
                         spacing: Theme.spacingM
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("Browse")
                             iconName: "store"
                             enabled: DMSService.dmsAvailable
@@ -301,7 +302,7 @@ FocusScope {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("Scan")
                             iconName: "refresh"
                             onClicked: {
@@ -314,7 +315,7 @@ FocusScope {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             text: PluginService.pluginDirectoryExists ? I18n.tr("Open Dir") : I18n.tr("Create Dir")
                             iconName: PluginService.pluginDirectoryExists ? "folder_open" : "create_new_folder"
                             onClicked: {
@@ -327,7 +328,7 @@ FocusScope {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("Update All")
                             iconName: "download"
                             enabled: DMSService.dmsAvailable && pluginsTab.pluginsWithUpdates.length > 0
@@ -499,7 +500,7 @@ FocusScope {
                             placeholderText: "https://github.com/user/registry.git"
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: addRegistryBtn
                             text: I18n.tr("Add")
                             enabled: registryNameField.text.trim() !== "" && registryUrlField.text.trim() !== ""

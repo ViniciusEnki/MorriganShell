@@ -39,12 +39,14 @@ Singleton {
             syncEffective();
     }
 
-    // Tracks settings-load changes; live toggles begin() first (ready false) so the latch holds
+    // Tracks settings-load changes; live toggles begin() first (ready false) so the latch holds.
+    // The enable/disable of the frame infrastructure must always propagate immediately,
+    // even if a layout transition is pending. The latch protects the compositor swap,
+    // not the on/off state.
     Connections {
         target: SettingsData
         function onFrameEnabledChanged() {
-            if (root.ready)
-                root.syncEffective();
+            root.syncEffective();
         }
         function onFrameModeChanged() {
             if (root.ready)

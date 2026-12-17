@@ -798,7 +798,7 @@ Item {
                                     height: 1
                                 }
 
-                                DankButton {
+                                SettingsButton {
                                     id: unmuteBtn
                                     text: I18n.tr("Unmute")
                                     backgroundColor: Theme.floatingWindowFieldColor

@@ -65,6 +65,19 @@ sleep 0.5
 notify-send -h string:desktop-entry:org.gnome.Nautilus -i folder-downloads "Files" "📁 **Download Complete**\n\n### File Details:\n- **Name:** \`document.pdf\`\n- **Size:** *2.4 MB*\n- **Location:** ~/Downloads/\n- **Type:** PDF Document\n\n> **Security:** Scanned ✅ (No threats detected)\n\n**Recent Downloads:**\n- presentation.pptx (1 hour ago)\n- backup.zip (yesterday)\n\n[Open File](file://document.pdf) | [Show in Folder](nautilus://downloads)"
 sleep 2
 
+# Test 8: Send app_icon and a 2x2 cyan RGBA image separately. Some versions
+# of notify-send replace the app icon when given an image hint.
+if command -v gdbus >/dev/null; then
+    echo "Test 8: Check the popup, notification center and history for a plain cyan thumbnail."
+    gdbus call --session --dest org.freedesktop.Notifications \
+        --object-path /org/freedesktop/Notifications \
+        --method org.freedesktop.Notifications.Notify \
+        Firefox 0 firefox "Image and app icon" "Only the cyan image should be visible." "[]" \
+        "{'image-data': <(2, 2, 8, true, 8, 4, [byte 0,255,255,255, 0,255,255,255, 0,255,255,255, 0,255,255,255])>}" 10000
+else
+    echo "Skipping the image and app icon test because gdbus is unavailable."
+fi
+
 # notify-send --hint=boolean:resident:true "Resident Test" "Click an action - I should stay visible!" --action="Test Action" --action="Close Me"
 
 echo ""

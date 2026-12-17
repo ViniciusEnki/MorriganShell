@@ -10,7 +10,7 @@ Item {
     required property var axis
     required property var barConfig
 
-    readonly property bool frameShapesBar: FrameTransitionState.effectiveFrameEnabled && barWindow.usesFrameBarChrome
+    readonly property bool frameShapesBar: barConfig?.layout === "frame" && barWindow.usesFrameBarChrome
 
     visible: !frameShapesBar
 

@@ -15,14 +15,26 @@ StyledRect {
     property string tooltipSide: "bottom"
     readonly property alias pressed: stateLayer.pressed
 
+    // Settings Interface scoped overrides. Sentinels ("default" / -1) keep the
+    // current Style value, so action buttons outside Settings are unaffected.
+    property string abBgColor: "default"
+    property string abIconColor: "default"
+    property int abSizeOverride: -1
+    property int abRadiusOverride: -1
+
+    readonly property color effAbBgColor: abBgColor !== "default" ? Qt.color(abBgColor) : backgroundColor
+    readonly property color effAbIconColor: abIconColor !== "default" ? Qt.color(abIconColor) : iconColor
+    readonly property int effAbSize: abSizeOverride >= 0 ? abSizeOverride : buttonSize
+    readonly property int effAbRadius: abRadiusOverride >= 0 ? abRadiusOverride : Style.cornerRadius
+
     signal clicked
     signal entered
     signal exited
 
-    width: buttonSize
-    height: buttonSize
-    radius: Style.cornerRadius
-    color: backgroundColor
+    width: effAbSize
+    height: effAbSize
+    radius: effAbRadius
+    color: effAbBgColor
     activeFocusOnTab: enabled
 
     Keys.onPressed: event => {
@@ -44,7 +56,7 @@ StyledRect {
         anchors.centerIn: parent
         name: root.iconName
         size: root.iconSize
-        color: root.iconColor
+        color: effAbIconColor
     }
 
     StateLayer {

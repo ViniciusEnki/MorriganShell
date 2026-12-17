@@ -25,7 +25,7 @@ Item {
 
     readonly property real connectedJoinInset: {
         if (usesConnectedFrameChrome)
-            return SettingsData.frameEdgeReservation(screen, edge);
+            return SettingsData.frameHostedEdgeReservation(screen, edge);
         if (frameExclusionActive)
             return SettingsData.frameEdgeInsetForSide(screen, edge);
         return 0;

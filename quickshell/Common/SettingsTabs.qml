@@ -157,7 +157,7 @@ Singleton {
                 },
                 {
                     "id": "settings_window",
-                    "text": I18n.tr("Settings Window"),
+                    "text": I18n.tr("Settings Interface"),
                     "icon": "tune",
                     "tabIndex": 67
                 }

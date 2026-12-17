@@ -3,6 +3,7 @@ import qs.Common
 import qs.Modals
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 import qs.Modules.Settings.DisplayConfig
 
 Item {
@@ -151,7 +152,7 @@ Item {
                     wrapMode: Text.WordWrap
                 }
 
-                DankButton {
+                SettingsButton {
                     text: I18n.tr("Discard draft and reload", "Discard unsaved Aqueous display settings and refresh the current display state")
                     enabled: !DisplayConfigState.validatingConfig
                     onClicked: DisplayConfigState.discardAqueousPreview()
@@ -264,7 +265,7 @@ Item {
                             value: SettingsData.displayProfileAutoSelect ? I18n.tr("Auto") : root.getProfileNameById(root.selectedProfileId)
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: newButton
                             iconName: "add"
                             text: ""
@@ -279,7 +280,7 @@ Item {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: editMonitorsButton
                             iconName: "edit"
                             text: ""
@@ -291,7 +292,7 @@ Item {
                             onClicked: root.openEditMonitorsDialog()
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: deleteButton
                             iconName: "delete"
                             text: ""
@@ -331,7 +332,7 @@ Item {
                                 Component.onCompleted: forceActiveFocus()
                             }
 
-                            DankButton {
+                            SettingsButton {
                                 id: createButton
                                 text: I18n.tr("Create")
                                 enabled: root.newProfileName.trim() !== ""
@@ -341,7 +342,7 @@ Item {
                                 }
                             }
 
-                            DankButton {
+                            SettingsButton {
                                 id: cancelNewButton
                                 text: I18n.tr("Cancel")
                                 backgroundColor: "transparent"
@@ -377,7 +378,7 @@ Item {
                                 spacing: Theme.spacingS
                                 anchors.right: parent.right
 
-                                DankButton {
+                                SettingsButton {
                                     text: I18n.tr("Delete")
                                     backgroundColor: Theme.error
                                     textColor: Theme.primaryText
@@ -387,7 +388,7 @@ Item {
                                     }
                                 }
 
-                                DankButton {
+                                SettingsButton {
                                     text: I18n.tr("Cancel")
                                     backgroundColor: "transparent"
                                     textColor: Theme.surfaceText
@@ -461,7 +462,7 @@ Item {
                                 spacing: Theme.spacingS
                                 anchors.right: parent.right
 
-                                DankButton {
+                                SettingsButton {
                                     text: I18n.tr("Save")
                                     enabled: Object.values(root.editMonitorSelection).some(v => v)
                                     onClicked: {
@@ -471,7 +472,7 @@ Item {
                                     }
                                 }
 
-                                DankButton {
+                                SettingsButton {
                                     text: I18n.tr("Cancel")
                                     backgroundColor: "transparent"
                                     textColor: Theme.surfaceText
@@ -664,13 +665,13 @@ Item {
                         visible: DisplayConfigState.hasPendingChanges
                         layoutDirection: Qt.RightToLeft
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("Apply Changes")
                             iconName: "check"
                             onClicked: DisplayConfigState.applyChanges()
                         }
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("Discard")
                             backgroundColor: "transparent"
                             textColor: Theme.surfaceText

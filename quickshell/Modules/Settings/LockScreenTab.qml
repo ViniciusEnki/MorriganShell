@@ -468,7 +468,7 @@ Item {
                         backgroundColor: Theme.floatingWindowFieldColor
                     }
 
-                    DankButton {
+                    SettingsButton {
                         id: validatePamButton
                         text: I18n.tr("Apply Changes", "validate and apply custom PAM authentication source")
                         enabled: !root.authValidateRunning && customPamField.text.trim() !== ""
@@ -584,7 +584,7 @@ Item {
                         }
                     }
 
-                    DankButton {
+                    SettingsButton {
                         id: securityKeyCapture
                         width: 200
                         anchors.verticalCenter: parent.verticalCenter
@@ -686,7 +686,7 @@ Item {
                         backgroundColor: Theme.floatingWindowFieldColor
                     }
 
-                    DankButton {
+                    SettingsButton {
                         id: validateU2fPamButton
                         text: I18n.tr("Apply Changes", "validate and apply custom U2F PAM authentication source")
                         enabled: !root.u2fValidateRunning && customU2fPamField.text.trim() !== ""
@@ -836,7 +836,7 @@ Item {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: browseVideoButton
                             text: I18n.tr("Browse")
                             onClicked: videoBrowserModal.open()

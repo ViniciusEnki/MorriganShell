@@ -433,7 +433,7 @@ Item {
                     width: parent.width
                     spacing: Theme.spacingS
 
-                    DankButton {
+                    SettingsButton {
                         visible: root.greeterActionAvailable
                         text: root.greeterActionLabel
                         iconName: root.greeterActionIcon
@@ -442,7 +442,7 @@ Item {
                         enabled: !root.greeterInstallActionRunning && !root.greeterSyncRunning
                     }
 
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Refresh")
                         iconName: "refresh"
                         horizontalPadding: Theme.spacingL
@@ -450,7 +450,7 @@ Item {
                         enabled: !root.greeterStatusRunning
                     }
 
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Sync")
                         iconName: "sync"
                         horizontalPadding: Theme.spacingL

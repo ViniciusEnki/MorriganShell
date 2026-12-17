@@ -4,6 +4,7 @@ import QtQuick
 import qs.Common
 import qs.Modals.FileBrowser
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 Column {
     id: root
@@ -52,7 +53,7 @@ Column {
             }
         }
 
-        DankButton {
+        SettingsButton {
             id: browseWallpaperButton
             text: I18n.tr("Browse")
             horizontalPadding: Theme.spacingL

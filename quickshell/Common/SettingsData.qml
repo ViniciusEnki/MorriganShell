@@ -170,6 +170,7 @@ Singleton {
     property bool _loading: false
     property bool _pluginSettingsLoading: false
     property bool _parseError: false
+    property bool _settingsFileMissing: false
     property bool _pluginParseError: false
     property bool _hasLoaded: false
     property bool _isReadOnly: false
@@ -266,13 +267,105 @@ Singleton {
     property bool floatingWindowForegroundLayers: true
     property real floatingWindowForegroundTransparency: 1.0
     property bool dmsWindowsFloating: true
-    property bool settingsShowScrollbar: true
-    property bool settingsShowSidebarScrollbar: true
-    property bool settingsShowMaximizeButton: false
+    readonly property var _legacyInterfaceSettings: interfaceStore.legacy
 
-    onSettingsShowScrollbarChanged: saveSettings()
-    onSettingsShowSidebarScrollbarChanged: saveSettings()
-    onSettingsShowMaximizeButtonChanged: saveSettings()
+    SettingsInterfaceStore {
+        id: interfaceStore
+        path: root.isGreeterMode ? "" : root._configDir + "/MorriganShell/settings-interface.json"
+        onStorageError: message => {
+            root.log.error(message);
+            Qt.callLater(() => ToastService.showError(I18n.tr("Settings Interface changes will not be saved"), message));
+        }
+    }
+
+    function interfaceValue(key) {
+        return interfaceStore.get(key);
+    }
+
+    // Existing widgets consume a resolved color string or the "default" sentinel.
+    function _interfaceColor(key) {
+        const value = interfaceStore.get(key);
+        if (value === "primary")
+            return Theme.primary.toString();
+        if (value === "secondary")
+            return Theme.secondary.toString();
+        return value;
+    }
+
+    readonly property bool settingsShowScrollbar: interfaceStore.get("settingsShowScrollbar")
+    readonly property bool settingsShowSidebarScrollbar: interfaceStore.get("settingsShowSidebarScrollbar")
+    readonly property bool settingsShowMaximizeButton: interfaceStore.get("settingsShowMaximizeButton")
+
+    // Settings Interface customization — Cards
+    readonly property string settingsCardBgColor: _interfaceColor("settingsCardBgColor")
+    readonly property string settingsCardBorderColor: _interfaceColor("settingsCardBorderColor")
+    readonly property real settingsCardBorderWidth: interfaceStore.get("settingsCardBorderWidth")
+    readonly property real settingsCardRadius: interfaceStore.get("settingsCardRadius")
+    readonly property real settingsCardPadding: interfaceStore.get("settingsCardPadding")
+    readonly property string settingsCardTitleColor: _interfaceColor("settingsCardTitleColor")
+    readonly property string settingsCardTextColor: _interfaceColor("settingsCardTextColor")
+    readonly property string settingsCardIconColor: _interfaceColor("settingsCardIconColor")
+    readonly property int settingsCardIconSize: interfaceStore.get("settingsCardIconSize")
+    readonly property real settingsCardOpacity: interfaceStore.get("settingsCardOpacity")
+    readonly property real settingsCardSpacing: interfaceStore.get("settingsCardSpacing")
+    readonly property real settingsCardTitleFontSize: interfaceStore.get("settingsCardTitleFontSize")
+    readonly property real settingsCardTextFontSize: interfaceStore.get("settingsCardTextFontSize")
+    readonly property real settingsCardIconTextSpacing: interfaceStore.get("settingsCardIconTextSpacing")
+
+    // Settings Interface customization — Cards nav states (SettingsNavCard)
+    readonly property string settingsNavCardHoverBg: _interfaceColor("settingsNavCardHoverBg")
+    readonly property string settingsNavCardPressedBg: _interfaceColor("settingsNavCardPressedBg")
+    readonly property string settingsNavCardSelectedBg: _interfaceColor("settingsNavCardSelectedBg")
+    readonly property real settingsNavCardDisabledOpacity: interfaceStore.get("settingsNavCardDisabledOpacity")
+
+    // Settings Interface customization — Buttons (Settings-scoped)
+    readonly property string settingsButtonBgColor: _interfaceColor("settingsButtonBgColor")
+    readonly property string settingsButtonTextColor: _interfaceColor("settingsButtonTextColor")
+    readonly property string settingsButtonIconColor: _interfaceColor("settingsButtonIconColor")
+    readonly property string settingsButtonBorderColor: _interfaceColor("settingsButtonBorderColor")
+    readonly property real settingsButtonRadius: interfaceStore.get("settingsButtonRadius")
+    readonly property int settingsButtonHeight: interfaceStore.get("settingsButtonHeight")
+    readonly property int settingsButtonPaddingH: interfaceStore.get("settingsButtonPaddingH")
+    readonly property int settingsButtonIconSpacing: interfaceStore.get("settingsButtonIconSpacing")
+    readonly property real settingsButtonFontSize: interfaceStore.get("settingsButtonFontSize")
+    readonly property int settingsButtonIconSize: interfaceStore.get("settingsButtonIconSize")
+    readonly property real settingsButtonOpacity: interfaceStore.get("settingsButtonOpacity")
+
+    // Settings Interface customization — Sidebar
+    readonly property string settingsSidebarBgColor: _interfaceColor("settingsSidebarBgColor")
+    readonly property real settingsSidebarRadius: interfaceStore.get("settingsSidebarRadius")
+    readonly property int settingsSidebarWidth: interfaceStore.get("settingsSidebarWidth")
+    readonly property real settingsSidebarPaddingH: interfaceStore.get("settingsSidebarPaddingH")
+    readonly property real settingsSidebarPaddingV: interfaceStore.get("settingsSidebarPaddingV")
+    readonly property real settingsSidebarItemHeightCat: interfaceStore.get("settingsSidebarItemHeightCat")
+    readonly property real settingsSidebarItemHeightChild: interfaceStore.get("settingsSidebarItemHeightChild")
+    readonly property real settingsSidebarSpacing: interfaceStore.get("settingsSidebarSpacing")
+    readonly property int settingsSidebarIconSizeCat: interfaceStore.get("settingsSidebarIconSizeCat")
+    readonly property int settingsSidebarIconSizeChild: interfaceStore.get("settingsSidebarIconSizeChild")
+    readonly property string settingsSidebarFontFamily: interfaceStore.get("settingsSidebarFontFamily")
+    readonly property int settingsSidebarFontWeight: interfaceStore.get("settingsSidebarFontWeight")
+    readonly property real settingsSidebarFontSize: interfaceStore.get("settingsSidebarFontSize")
+    property real settingsSidebarFontScale: -1.0
+    readonly property string settingsSidebarFontColor: _interfaceColor("settingsSidebarFontColor")
+    readonly property string settingsSidebarBorderColor: _interfaceColor("settingsSidebarBorderColor")
+    readonly property real settingsSidebarBorderWidth: interfaceStore.get("settingsSidebarBorderWidth")
+
+    // Settings Interface customization — Buttons (expanded)
+    readonly property int settingsButtonPaddingV: interfaceStore.get("settingsButtonPaddingV")
+    readonly property int settingsButtonFontWeight: interfaceStore.get("settingsButtonFontWeight")
+
+    // Settings Interface customization — Toggles (Settings-scoped)
+    readonly property string settingsToggleTrackColorOn: _interfaceColor("settingsToggleTrackColorOn")
+    readonly property string settingsToggleTrackColorOff: _interfaceColor("settingsToggleTrackColorOff")
+    readonly property string settingsToggleThumbColorOn: _interfaceColor("settingsToggleThumbColorOn")
+    readonly property string settingsToggleThumbColorOff: _interfaceColor("settingsToggleThumbColorOff")
+    readonly property string settingsToggleTextColor: _interfaceColor("settingsToggleTextColor")
+    readonly property string settingsToggleBorderColor: _interfaceColor("settingsToggleBorderColor")
+    readonly property int settingsToggleRadius: interfaceStore.get("settingsToggleRadius")
+    readonly property int settingsToggleWidth: interfaceStore.get("settingsToggleWidth")
+    readonly property int settingsToggleHeight: interfaceStore.get("settingsToggleHeight")
+    readonly property real settingsToggleOpacity: interfaceStore.get("settingsToggleOpacity")
+
     property string widgetBackgroundColor: "sch"
     property string widgetBackgroundCustomColor: "#6750A4"
     property real widgetBackgroundCustomStrength: 0.50
@@ -1039,7 +1132,7 @@ Singleton {
     // instead of a TopBar, and carries its own island* look settings.
     readonly property var islandBarConfigs: {
         barConfigs;
-        return (barConfigs || []).filter(cfg => cfg && cfg.island === true);
+        return (barConfigs || []).filter(cfg => cfg && SettingsData.getBarLayout(cfg) === "island");
     }
     readonly property bool dankIslandEnabled: islandBarConfigs.some(cfg => cfg.enabled ?? false)
     readonly property var islandDefaults: ({
@@ -1833,6 +1926,14 @@ Singleton {
 
                 // Apply frame config to candidate
                 Object.assign(candidate.frame, transaction.frameConfig);
+
+                // transaction.frameConfig.frameEnabled é aceito por compatibilidade, mas não é
+                // interpretado como uma preferência persistente. O campo keepEnabledWithoutDemand
+                // é a representação explícita da preferência do usuário.
+                if (transaction.frameConfig.frameEnabled !== undefined) {
+                    candidate.frame.keepEnabledWithoutDemand = transaction.frameConfig.frameEnabled;
+                }
+
                 frameChanged = true;
             }
 
@@ -1843,9 +1944,70 @@ Singleton {
             // existing bars array by id so no bar is ever dropped, replaced, or
             // structurally invalidated; only the matching bars are updated.
             let barsChanged = false;
+            let backupsChanged = false;
             if (transaction.barConfigs) {
                 if (Array.isArray(transaction.barConfigs)) {
-                    candidate.bars = deepClone(transaction.barConfigs);
+                    const incomingBars = deepClone(transaction.barConfigs);
+                    const incomingIds = {};
+                    for (const cfg of incomingBars) {
+                        if (cfg && cfg.id) incomingIds[cfg.id] = true;
+                    }
+                    // Remover backups órfãos de barras que não existem mais no array
+                    if (candidate.frameStyleBackups && Object.keys(candidate.frameStyleBackups).length > 0) {
+                        const nextBackups = {};
+                        for (const barId in candidate.frameStyleBackups) {
+                            if (incomingIds[barId]) {
+                                nextBackups[barId] = candidate.frameStyleBackups[barId];
+                            }
+                        }
+                        candidate.frameStyleBackups = nextBackups;
+                    }
+                    candidate.bars = incomingBars;
+
+                    // Reconciliar mudanças de elegibilidade de barras mantidas no array
+                    if (candidate.frame.enabled && candidate.frame.mode === "connected") {
+                        for (const cfg of incomingBars) {
+                            if (!cfg || !cfg.id) continue;
+                            const prevCfg = originalState.bars.find(c => c && c.id === cfg.id);
+                            if (!prevCfg) {
+                                // Barra nova: se é Frame-hospedada, capturar backup antes da sanitização
+                                if (_isFrameHostedBarEligible(cfg)) {
+                                    if (!candidate.frameStyleBackups) candidate.frameStyleBackups = {};
+                                    if (candidate.frameStyleBackups[cfg.id] === undefined) {
+                                        candidate.frameStyleBackups[cfg.id] = _connectedFrameBarStyleSnapshot(cfg);
+                                        backupsChanged = true;
+                                    }
+                                }
+                                continue;
+                            }
+                            const prevWasEligible = _isFrameHostedBarEligible(prevCfg);
+                            const nextIsEligible = _isFrameHostedBarEligible(cfg);
+                            if (!prevWasEligible && nextIsEligible) {
+                                // Tornou-se Frame-hospedada: capturar backup sem sobrescrever existente
+                                if (!candidate.frameStyleBackups) candidate.frameStyleBackups = {};
+                                if (candidate.frameStyleBackups[cfg.id] === undefined) {
+                                    candidate.frameStyleBackups[cfg.id] = _connectedFrameBarStyleSnapshot(cfg);
+                                    backupsChanged = true;
+                                }
+                            } else if (prevWasEligible && !nextIsEligible) {
+                                // Deixou de ser Frame-hospedada: restaurar backup, respeitando metadados explícitos
+                                const backup = candidate.frameStyleBackups?.[cfg.id];
+                                if (backup) {
+                                    const changedKeys = transaction.barConfigChangedKeys?.[cfg.id] || [];
+                                    const updates = {};
+                                    for (const k of changedKeys) {
+                                        if (cfg[k] !== undefined) updates[k] = cfg[k];
+                                    }
+                                    const restored = _restoreBarStyleBackup(cfg, backup, updates);
+                                    candidate.bars = candidate.bars.map(c => (c && c.id === cfg.id ? restored : c));
+                                }
+                                const nextBackups = JSON.parse(JSON.stringify(candidate.frameStyleBackups || {}));
+                                delete nextBackups[cfg.id];
+                                candidate.frameStyleBackups = nextBackups;
+                                backupsChanged = true;
+                            }
+                        }
+                    }
                     barsChanged = true;
                 } else if (transaction.barConfigs && typeof transaction.barConfigs === "object") {
                     const incoming = transaction.barConfigs;
@@ -1860,11 +2022,66 @@ Singleton {
                         return Object.assign({}, cfg, updateClone);
                     });
                     barsChanged = merged;
+
+                    // Capturar backup para barras que se tornaram Frame-hospedadas
+                    // durante connected mode já ativo, sem sobrescrever backups existentes.
+                    if (candidate.frame.enabled && candidate.frame.mode === "connected") {
+                        const backups = candidate.frameStyleBackups || {};
+                        let newBackups = false;
+                        for (const barId in incoming) {
+                            const cfg = candidate.bars.find(c => c && c.id === barId);
+                            if (!cfg || !_isFrameHostedBarEligible(cfg)) continue;
+                            if (backups[barId] !== undefined) continue;
+                            backups[barId] = {
+                                shadowIntensity: cfg.shadowIntensity ?? 0,
+                                squareCorners: cfg.squareCorners ?? false,
+                                attachToScreenEdge: cfg.attachToScreenEdge ?? false,
+                                gothCornersEnabled: cfg.gothCornersEnabled ?? false,
+                                borderEnabled: cfg.borderEnabled ?? false
+                            };
+                            newBackups = true;
+                        }
+                        if (newBackups) {
+                            candidate.frameStyleBackups = backups;
+                            backupsChanged = true;
+                        }
+                    }
+
+                    // Restaurar backup para barras que deixaram de ser Frame-hospedadas
+                    // durante connected mode já ativo.
+                    if (candidate.frame.enabled && candidate.frame.mode === "connected") {
+                        for (const barId in incoming) {
+                            const prevCfg = originalState.bars.find(c => c && c.id === barId);
+                            const nextCfg = candidate.bars.find(c => c && c.id === barId);
+                            if (!prevCfg || !nextCfg) continue;
+                            const prevWasEligible = _isFrameHostedBarEligible(prevCfg);
+                            const nextIsEligible = _isFrameHostedBarEligible(nextCfg);
+                            if (!prevWasEligible || nextIsEligible) continue;
+                            // Deixou de ser Frame-hospedada: restaurar valores originais,
+                            // respeitando alterações explícitas da transação, e remover backup.
+                            const backup = candidate.frameStyleBackups?.[barId];
+                            if (backup) {
+                                // Construir updates apenas com as chaves realmente modificadas
+                                // conforme contrato transacional (barConfigChangedKeys).
+                                const changedKeys = transaction.barConfigChangedKeys?.[barId] || [];
+                                const updates = {};
+                                for (const k of changedKeys) {
+                                    if (incoming[barId]?.[k] !== undefined)
+                                        updates[k] = incoming[barId][k];
+                                }
+                                const restored = _restoreBarStyleBackup(nextCfg, backup, updates);
+                                candidate.bars = candidate.bars.map(c => (c && c.id === barId ? restored : c));
+                            }
+                            const nextBackups = JSON.parse(JSON.stringify(candidate.frameStyleBackups || {}));
+                            delete nextBackups[barId];
+                            candidate.frameStyleBackups = nextBackups;
+                            backupsChanged = true;
+                        }
+                    }
                 }
             }
 
             // 5. Apply frame style backups if provided
-            let backupsChanged = false;
             if (transaction.frameStyleBackups) {
                 candidate.frameStyleBackups = deepClone(transaction.frameStyleBackups);
                 backupsChanged = true;
@@ -1875,7 +2092,7 @@ Singleton {
             const willBeConnectedMode = candidate.frame.enabled && candidate.frame.mode === "connected";
 
             if (!willBeConnectedMode) {
-                // Frame disabled or separate mode - restore backups to candidate bars
+                // Frame disabled or separate mode - restore backups for Frame-hosted bars
                 if (candidate.frameStyleBackups && Object.keys(candidate.frameStyleBackups).length > 0) {
                     candidate.bars = candidate.bars.map(cfg => {
                         if (!cfg || !cfg.id) return cfg;
@@ -1892,10 +2109,10 @@ Singleton {
                     barsChanged = true;
                 }
             } else if (willBeConnectedMode && !wasConnectedMode) {
-                // Transitioning INTO connected mode - capture backups from current bars
+                // Transitioning INTO connected mode - capture backups only for Frame-hosted bars
                 const backups = ({});
                 for (const cfg of candidate.bars) {
-                    if (cfg && cfg.id) {
+                    if (_isFrameHostedBarEligible(cfg) && cfg.id) {
                         backups[cfg.id] = {
                             shadowIntensity: cfg.shadowIntensity ?? 0,
                             squareCorners: cfg.squareCorners ?? false,
@@ -1917,6 +2134,12 @@ Singleton {
                     barsChanged = true;
                 }
             }
+
+            // Reconcilia o estado efetivo de frame.enabled com base na preferência do
+            // usuário (keepEnabledWithoutDemand) e na demanda estrutural. Isso garante
+            // que uma transação não deixe a infraestrutura ligada indevidamente nem a
+            // desligue enquanto houver demanda estrutural.
+            _reconcileFrameEnabled(candidate);
 
             // 7. COMPARE BEFORE PUBLISHING - detect what actually changed
             const changedKeys = [];
@@ -2215,6 +2438,9 @@ Singleton {
     ]
 
     function set(key, value) {
+        if (Spec.isInterfaceKey(key))
+            return interfaceStore.set(key, value);
+
         // Handle frame-related keys by mutating the aggregate state
         if (_frameKeys.indexOf(key) >= 0) {
             const candidate = deepClone(_appliedTopBarState);
@@ -2243,7 +2469,15 @@ Singleton {
 
             const frameProp = frameKeyMap[key];
             if (frameProp) {
-                candidate.frame[frameProp] = value;
+                if (key === "frameEnabled") {
+                    // frame.enabled é um estado efetivo derivado. A preferência
+                    // explícita do usuário é armazenada em keepEnabledWithoutDemand.
+                    // O estado efetivo é reconciliado abaixo, após aplicar todas as
+                    // alterações ao candidato.
+                    candidate.frame.keepEnabledWithoutDemand = value;
+                } else {
+                    candidate.frame[frameProp] = value;
+                }
 
                 // If enabling frame, clear islands
                 if (key === "frameEnabled" && value === true) {
@@ -2258,6 +2492,13 @@ Singleton {
                 }
 
                 _publishTopBarState(candidate);
+
+                // Reconcile frame style backups when frame enabling/mode changes
+                // affect connected-mode state (capture or restore as needed).
+                if (key === "frameEnabled" || key === "frameMode") {
+                    _reconcileFrameEnabled(candidate);
+                    _reconcileConnectedFrameBarStyles();
+                }
 
                 // Run hooks for compat (theme, compositor, etc.)
                 if (_applyHooksDuringLoad) {
@@ -2424,6 +2665,7 @@ Singleton {
 
             // Parse with hooks disabled during initial load
             _applyHooksDuringLoad = false;
+            interfaceStore.load(obj, settingsFile.loaded || _settingsFileMissing);
             Store.parse(root, obj);
 
             // Normalize special properties after parse
@@ -2438,6 +2680,7 @@ Singleton {
             _hasLoaded = true;
         } catch (e) {
             _parseError = true;
+            interfaceStore.load(null, false);
             const msg = e.message;
             log.error("Failed to parse settings.json - file will not be overwritten. Error:", msg);
             Qt.callLater(() => ToastService.showError(I18n.tr("Failed to parse %1").arg("settings.json"), msg));
@@ -2709,7 +2952,7 @@ Singleton {
     }
 
     function getCurrentSettingsJson() {
-        return JSON.stringify(Store.toJson(root), null, 2);
+        return JSON.stringify(Store.toJson(root, interfaceStore.values), null, 2);
     }
 
     function _resetPluginSettings() {
@@ -2801,6 +3044,24 @@ Singleton {
         };
     }
 
+    // Restaura as propriedades de estilo do backup na configuração candidata.
+    // Propriedades explicitamente informadas em `updates` prevalecem sobre o backup.
+    // Uma propriedade ausente no candidato É restaurada do backup (não é ignorada),
+    // pois consumidores usam `??` com padrão; ausência não é um valor válido.
+    function _restoreBarStyleBackup(barConfig, backup, updates) {
+        if (!backup) return barConfig;
+        const restored = Object.assign({}, barConfig);
+        for (const key in backup) {
+            if (restored[key] === backup[key])
+                continue;
+            // Um valor explicitamente informado na mesma operação prevalece sobre o backup antigo.
+            if (updates && updates[key] !== undefined)
+                continue;
+            restored[key] = backup[key];
+        }
+        return restored;
+    }
+
     function _hasConnectedFrameBarStyleBackups() {
         return _appliedTopBarState?.frameStyleBackups && Object.keys(_appliedTopBarState.frameStyleBackups).length > 0;
     }
@@ -2875,6 +3136,78 @@ Singleton {
         }
     }
 
+    // Indica se uma barra é efetivamente hospedada pelo Frame em connected mode.
+    // Condições: layout === "frame", habilitada e sem useOverlayLayer (que a mantém standalone).
+    // Esse predicado espelha frameHostsBarForConfig() (CompositorService) e
+    // getFrameHostedBarConfigsForEdge() (SettingsData), sem depender de tela específica.
+    function _isFrameHostedBarEligible(bc) {
+        return bc && bc.enabled && isFrameBarConfig(bc) && !(bc.useOverlayLayer ?? false);
+    }
+
+    // Indica se há alguma demanda legítima pela infraestrutura Frame, independente
+    // de qualquer barra específica. Consumidores válidos:
+    // 1. Pelo menos uma barra efetivamente hospedada pelo Frame (enabled + layout "frame" + !useOverlayLayer).
+    // 2. Dock configurado para ser hospedado pelo Frame (connected mode + showDock + !dockUseOverlayLayer).
+    // 3. Zona de hover do launcher (connected mode + frameLauncherEdgeHover + connected effect ativo).
+    // 4. Modo separate (FrameBorder/FrameExclusions existem como infraestrutura visual independente de barras).
+    //
+    // Esta função NÃO depende de frame.enabled — ela avalia apenas a demanda estrutural
+    // (configuração de barras, dock, hover zone e modo separate). O estado efetivo
+    // frame.enabled é determinado por _reconcileFrameEnabled(), que combina
+    // keepEnabledWithoutDemand com o resultado desta função.
+    //
+    // `candidate` é obrigatório e deve ser um estado completo (com frame e bars),
+    // como produzido por deepClone(_appliedTopBarState) em todos os caminhos de mutação.
+    function _hasActiveFrameDemand(candidate) {
+        const frame = candidate.frame;
+        const bars = candidate.bars;
+
+        // 1. Barras Frame-hosted ativas (no estado resultante da operação)
+        const hasFrameBars = bars.some(_isFrameHostedBarEligible);
+        if (hasFrameBars) return true;
+
+        // 4. Modo separate: infraestrutura visual independente de barras Frame.
+        // Modo separate é demanda estrutural independentemente de frame.enabled.
+        if (frame.mode !== "connected") {
+            return true;
+        }
+
+        // Apenas no modo connected existem consumidores independentes adicionais.
+        // (Se mode === "connected", seguimos para verificar dock e hover zone.)
+        // Se mode === "separate", já retornamos true acima.
+
+        // 2. Dock hospedado no Frame (consumidor independente de barras Frame).
+        // showDock e dockUseOverlayLayer são propriedades diretas de SettingsData,
+        // não alteradas por updateBarConfig/deleteBarConfig, então são lidas diretamente.
+        if (showDock && !dockUseOverlayLayer) {
+            return true;
+        }
+
+        // 3. Zona de hover do launcher (consumidor independente de barras Frame).
+        // frameLauncherEdgeHover é derivada de _appliedTopBarState.frame.launcherEdgeHover;
+        // não é campo de barConfig, portanto não é afetada por updateBarConfig/deleteBarConfig.
+        if (frameLauncherEdgeHover && typeof Theme !== "undefined" && Theme.isConnectedEffect) {
+            return true;
+        }
+
+        return false;
+    }
+
+    // Reconcilia o estado efetivo de frame.enabled com base na preferência do usuário
+    // (keepEnabledWithoutDemand) e na demanda estrutural (_hasActiveFrameDemand).
+    //
+    // frame.enabled = frame.keepEnabledWithoutDemand || _hasActiveFrameDemand(candidate)
+    //
+    // Esta função deve ser chamada antes de publicar o candidato em todos os caminhos
+    // de mutação que podem afetar frame.enabled. É idempotente: não altera
+    // keepEnabledWithoutDemand durante ativações ou desativações automáticas.
+    function _reconcileFrameEnabled(candidate) {
+        const frame = candidate.frame;
+        if (!frame) return;
+        const structuralDemand = _hasActiveFrameDemand(candidate);
+        frame.enabled = frame.keepEnabledWithoutDemand || structuralDemand;
+    }
+
     // Zeroes out connected-mode-hostile fields (shadow, square/goth corners, edge attach, border).
     // Returns { configs, changed } — `configs` is the same ref when no change.
     function _sanitizeBarConfigsForConnectedFrame(configs) {
@@ -2887,7 +3220,7 @@ Singleton {
 
         let anyChanged = false;
         const out = configs.map(cfg => {
-            if (!cfg)
+            if (!cfg || !_isFrameHostedBarEligible(cfg))
                 return cfg;
             let dirty = false;
             const s = Object.assign({}, cfg);
@@ -2931,7 +3264,7 @@ Singleton {
 
         let anyChanged = false;
         const out = candidate.bars.map(cfg => {
-            if (!cfg)
+            if (!cfg || !_isFrameHostedBarEligible(cfg))
                 return cfg;
             let dirty = false;
             const s = Object.assign({}, cfg);
@@ -2960,13 +3293,15 @@ Singleton {
             return dirty ? s : cfg;
         });
         return {
-            "configs": anyChanged ? candidate.bars.map((cfg, i) => anyChanged ? candidate.bars[i] : cfg) : candidate.bars,
+            "configs": anyChanged ? out : candidate.bars,
             "changed": anyChanged
         };
     }
 
     function effectiveBarConfigForRender(config, usesFrameBarChrome) {
         if (!config || !connectedFrameModeActive || usesFrameBarChrome)
+            return config;
+        if (config.layout !== "frame")
             return config;
         const backup = _appliedTopBarState?.frameStyleBackups?.[config.id];
         if (!backup)
@@ -2983,8 +3318,23 @@ Singleton {
             _restoreConnectedFrameBarStyleBackups();
             return;
         }
-        if (!_hasConnectedFrameBarStyleBackups())
-            _captureConnectedFrameBarStyleBackups(_appliedTopBarState.bars, true);
+        // Capture backups individually for Frame-hosted bars that lack one,
+        // even when the map already has entries for other bars.
+        const backups = JSON.parse(JSON.stringify(_appliedTopBarState.frameStyleBackups || {}));
+        let captureChanged = false;
+        const frameHostedBars = _appliedTopBarState.bars.filter(_isFrameHostedBarEligible);
+        for (const cfg of frameHostedBars) {
+            if (!cfg || !cfg.id) continue;
+            if (backups[cfg.id] !== undefined) continue;
+            backups[cfg.id] = _connectedFrameBarStyleSnapshot(cfg);
+            captureChanged = true;
+        }
+        if (captureChanged) {
+            const candidate = deepClone(_appliedTopBarState);
+            candidate.revision = (candidate.revision ?? 0) + 1;
+            candidate.frameStyleBackups = backups;
+            _publishTopBarState(candidate);
+        }
         const result = _sanitizeBarConfigsForConnectedFrame(_appliedTopBarState.bars);
         if (result.changed) {
             const candidate = deepClone(_appliedTopBarState);
@@ -3348,14 +3698,16 @@ Singleton {
 
     function setBarIsland(barId, on) {
         const config = getBarConfig(barId);
-        if (!config || (config.island === true) === (on === true))
+        if (!config || getBarLayout(config) === "island" === (on === true))
             return;
         const candidate = deepClone(_appliedTopBarState);
         candidate.revision = (candidate.revision ?? 0) + 1;
         const index = candidate.bars.findIndex(cfg => cfg.id === barId);
         if (index === -1) return;
         
-        const updates = { island: on === true };
+        const updates = on === true
+            ? { layout: "island", island: true }
+            : { layout: "standard", island: false };
         if (on === true) {
             if (!candidate.bars[index].enabled)
                 updates.enabled = true;
@@ -3411,20 +3763,18 @@ Singleton {
         
         // Reconcile connected frame styles
         if (candidate.frame.enabled && candidate.frame.mode === "connected") {
-            if (!candidate.frameStyleBackups || Object.keys(candidate.frameStyleBackups).length === 0) {
-                // Capture backups
-                const backups = ({});
-                for (const cfg of candidate.bars) {
-                    if (cfg && cfg.id) {
-                        backups[cfg.id] = {
-                            shadowIntensity: cfg.shadowIntensity ?? 0,
-                            squareCorners: cfg.squareCorners ?? false,
-                            attachToScreenEdge: cfg.attachToScreenEdge ?? false,
-                            gothCornersEnabled: cfg.gothCornersEnabled ?? false,
-                            borderEnabled: cfg.borderEnabled ?? false
-                        };
-                    }
-                }
+            // Capture backups only for Frame-hosted eligible bars that lack one.
+            // Preserve existing backups; never overwrite a valid backup with a sanitized snapshot.
+            const backups = candidate.frameStyleBackups ? JSON.parse(JSON.stringify(candidate.frameStyleBackups)) : {};
+            let newBackups = false;
+            const frameHostedBars = candidate.bars.filter(_isFrameHostedBarEligible);
+            for (const cfg of frameHostedBars) {
+                if (!cfg || !cfg.id) continue;
+                if (backups[cfg.id] !== undefined) continue;
+                backups[cfg.id] = _connectedFrameBarStyleSnapshot(cfg);
+                newBackups = true;
+            }
+            if (newBackups) {
                 candidate.frameStyleBackups = backups;
             }
             const sanitized = _sanitizeBarConfigsForConnectedFrameStatic({ frame: candidate.frame, bars: candidate.bars });
@@ -3445,9 +3795,36 @@ Singleton {
         if (updates.autoHide === false || updates.visible === false)
             setBarIpcReveal(barId, false);
 
+        const prevConfig = candidate.bars[index];
+        const prevWasFrameHosted = _isFrameHostedBarEligible(prevConfig);
         Object.assign(candidate.bars[index], updates);
-        
-        // Reconcile connected frame styles
+        const nextConfig = candidate.bars[index];
+        const nextIsFrameHosted = _isFrameHostedBarEligible(nextConfig);
+
+        // Quando uma barra deixa de ser hospedada pelo Frame, restaure suas propriedades originais
+        // e remova o backup individual. Quando se torna Frame-hospedada, capture o backup antes da sanitização.
+        if (prevWasFrameHosted && !nextIsFrameHosted) {
+            const backup = candidate.frameStyleBackups?.[barId];
+            if (backup) {
+                candidate.bars[index] = _restoreBarStyleBackup(nextConfig, backup, updates);
+            }
+            const nextBackups = JSON.parse(JSON.stringify(candidate.frameStyleBackups || {}));
+            delete nextBackups[barId];
+            candidate.frameStyleBackups = nextBackups;
+        } else if (!prevWasFrameHosted && nextIsFrameHosted) {
+            // Capture backup after applying the updates (so explicitly set values are preserved)
+            if (!candidate.frameStyleBackups)
+                candidate.frameStyleBackups = {};
+            candidate.frameStyleBackups[barId] = _connectedFrameBarStyleSnapshot(nextConfig);
+        }
+
+        // Reconcilia o estado efetivo de frame.enabled com base na preferência do
+        // usuário (keepEnabledWithoutDemand) e na demanda estrutural (_hasActiveFrameDemand).
+        // Isso centraliza a decisão de ligar/desligar a infraestrutura Frame em um único
+        // ponto, evitando que caminhos de mutação escrevam frame.enabled diretamente.
+        _reconcileFrameEnabled(candidate);
+
+        // Reconcile connected frame styles — sanitize apenas barras efetivamente hospedadas pelo Frame
         if (candidate.frame.enabled && candidate.frame.mode === "connected") {
             const sanitized = _sanitizeBarConfigsForConnectedFrameStatic({ frame: candidate.frame, bars: candidate.bars });
             candidate.bars = sanitized.configs;
@@ -3466,6 +3843,8 @@ Singleton {
             return;
         const candidate = deepClone(_appliedTopBarState);
         candidate.revision = (candidate.revision ?? 0) + 1;
+        const removedConfig = candidate.bars.find(cfg => cfg.id === barId);
+        const removedWasFrame = removedConfig && removedConfig.layout === "frame";
         candidate.bars = candidate.bars.filter(cfg => cfg.id !== barId);
         
         // Remove from frame style backups
@@ -3477,15 +3856,23 @@ Singleton {
         setBarIpcReveal(barId, false);
         _publishTopBarState(candidate);
         saveSettings();
+
+        // Reconcilia o estado efetivo de frame.enabled com base na preferência do
+        // usuário (keepEnabledWithoutDemand) e na demanda estrutural. Isso garante
+        // que a exclusão de uma barra Frame não deixe superfícies órfãs quando não
+        // houver mais demanda legítima pela infraestrutura.
+        _reconcileFrameEnabled(candidate);
     }
 
     // Bar-kind instances only. Islands reserve their own edges via dankIslandOwnsEdge.
+    // Frame-layout bars are hosted by FrameBarHost in connected mode and are not
+    // standalone bar-kind instances.
     function getEnabledBarConfigs() {
-        return barConfigs.filter(cfg => cfg.enabled && !isIslandBarConfig(cfg));
+        return barConfigs.filter(cfg => cfg.enabled && !isIslandBarConfig(cfg) && !isFrameBarConfig(cfg));
     }
 
     function getBarKindConfigs() {
-        return barConfigs.filter(cfg => !isIslandBarConfig(cfg));
+        return barConfigs.filter(cfg => !isIslandBarConfig(cfg) && !isFrameBarConfig(cfg));
     }
 
     // Style and popup fallbacks never treat the island as "the bar".
@@ -3648,7 +4035,25 @@ Singleton {
     }
 
     function isIslandBarConfig(bc) {
-        return !!bc && bc.island === true;
+        return !!bc && getBarLayout(bc) === "island";
+    }
+
+    function isFrameBarConfig(bc) {
+        return !!bc && bc.layout === "frame";
+    }
+
+    function isStandardBarConfig(bc) {
+        return !!bc && (bc.layout === "standard" || bc.layout === undefined);
+    }
+
+    function getBarLayout(bc) {
+        if (!bc)
+            return "standard";
+        if (bc.layout)
+            return bc.layout;
+        if (bc.island === true)
+            return "island";
+        return "standard";
     }
 
     function activeIslandConfigsForScreen(screen) {
@@ -3701,21 +4106,50 @@ Singleton {
         const sidePos = _sideToPosition(edge);
         if (sidePos < 0 || dankIslandOwnsEdge(screen, edge))
             return [];
-        return barConfigs.filter(bc => bc.enabled && (bc.position ?? SettingsData.Position.Top) === sidePos && !isIslandBarConfig(bc) && barConfigCoversScreen(bc, screen));
+        return barConfigs.filter(bc => bc.enabled && (bc.position ?? SettingsData.Position.Top) === sidePos && !isIslandBarConfig(bc) && !isFrameBarConfig(bc) && barConfigCoversScreen(bc, screen));
     }
 
     function getFrameHostedBarConfigsForEdge(screen, edge) {
-        return getActiveBarConfigsForEdge(screen, edge).filter(bc => !(bc.useOverlayLayer ?? false));
+        if (!screen)
+            return [];
+        const sidePos = _sideToPosition(edge);
+        if (sidePos < 0 || dankIslandOwnsEdge(screen, edge))
+            return [];
+        return barConfigs.filter(bc => bc.enabled && isFrameBarConfig(bc) && (bc.position ?? SettingsData.Position.Top) === sidePos && !(bc.useOverlayLayer ?? false) && barConfigCoversScreen(bc, screen));
     }
 
     // Connected mode hosts one row per non-overlay bar; an edge holding only overlay bars keeps one band.
+    // Both standalone (Standard/Island) bars and Frame-hosted bars contribute to the cutout reservation.
+    // This is the total edge reservation used by external consumers (dock, modals, popouts, notifications)
+    // that need to avoid overlapping any bar on the edge, whether hosted by the Frame or standalone.
     function frameEdgeReservation(screen, edge) {
         if (!screen)
             return 0;
         const active = getActiveBarConfigsForEdge(screen, edge);
-        if (active.length === 0)
+        const frameHosted = getFrameHostedBarConfigsForEdge(screen, edge);
+        const total = active.length + frameHosted.length;
+        if (total === 0)
             return frameThickness;
-        const rows = FrameTransitionState.effectiveConnectedFrameModeActive ? active.filter(bc => !(bc.useOverlayLayer ?? false)) : active;
+        const all = active.concat(frameHosted);
+        const rows = FrameTransitionState.effectiveConnectedFrameModeActive
+            ? all.filter(bc => !(bc.useOverlayLayer ?? false))
+            : all;
+        return frameBarSize * Math.max(1, rows.length);
+    }
+
+    // Reservation of the Frame's internal cutout band. Only bars effectively hosted inside the
+    // Frame surface (layout === "frame", enabled, not overlay) contribute here. Standalone Standard
+    // bars are rendered in their own TopBarWindow outside the Frame and must not reserve space
+    // inside the Frame's geometry.
+    function frameHostedEdgeReservation(screen, edge) {
+        if (!screen)
+            return 0;
+        const frameHosted = getFrameHostedBarConfigsForEdge(screen, edge);
+        if (frameHosted.length === 0)
+            return frameThickness;
+        const rows = FrameTransitionState.effectiveConnectedFrameModeActive
+            ? frameHosted.filter(bc => !(bc.useOverlayLayer ?? false))
+            : frameHosted;
         return frameBarSize * Math.max(1, rows.length);
     }
 
@@ -4389,6 +4823,7 @@ Singleton {
             }
         }
         onLoaded: {
+            root._settingsFileMissing = false;
             // Initial load is handled by loadSettings() in Component.onCompleted
             // This handler only processes external file changes (reloads)
             if (isGreeterMode)
@@ -4401,6 +4836,7 @@ Singleton {
         onLoadFailed: error => {
             if (isGreeterMode)
                 return;
+            root._settingsFileMissing = error === FileViewError.FileNotFound;
             applyStoredTheme();
         }
         onSaveFailed: error => {

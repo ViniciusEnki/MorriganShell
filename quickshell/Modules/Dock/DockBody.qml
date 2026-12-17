@@ -83,6 +83,8 @@ Item {
                 return false;
             if (SettingsData.isIslandBarConfig(bc))
                 return false;
+            if (SettingsData.isFrameBarConfig(bc))
+                return false;
             if (bc.position !== SettingsData.Position.Top && bc.position !== 0)
                 return false;
             return SettingsData.barConfigCoversScreen(bc, dock.modelData);
@@ -97,6 +99,8 @@ Item {
             if (!bc.enabled || bc.autoHide || !(bc.visible ?? true))
                 return false;
             if (SettingsData.isIslandBarConfig(bc))
+                return false;
+            if (SettingsData.isFrameBarConfig(bc))
                 return false;
             if (bc.position !== SettingsData.Position.Left && bc.position !== 2)
                 return false;

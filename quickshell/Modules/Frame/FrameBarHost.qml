@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.Common
 import qs.Modules.TopBar
 import qs.Services
@@ -43,6 +44,9 @@ Item {
 
             readonly property string edge: modelData.edge
             readonly property string barId: modelData.barId
+            // Reuse the real TopBar.qml context instance registered via
+            // BarWidgetService.registerTopBarItem() in TopBar.qml. This provides
+            // hyprlandOverviewLoader, systemTrayMenuOpen and the shared widget models.
             readonly property var topBarItem: BarWidgetService.topBarItems[modelData.barId] ?? null
             readonly property var slotBarConfig: topBarItem?.barConfig ?? SettingsData.getBarConfig(modelData.barId)
             readonly property int edgeInset: {
@@ -60,7 +64,9 @@ Item {
             readonly property int rowThickness: Math.floor(edgeInset / Math.max(1, modelData.rowCount))
             readonly property int rowOffset: modelData.row * rowThickness
 
-            // Slots span the full edge like standalone windows; TopBarContent applies the adjacency insets itself.
+            // Slots occupy the full edge like standalone windows. TopBarContent applies
+            // the adjacency insets internally, so there is no double offset between host
+            // and content. This matches the legacy FrameBarHost geometry.
             x: {
                 switch (edge) {
                 case "left":

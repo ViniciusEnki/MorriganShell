@@ -10,6 +10,7 @@ Item {
 
     property string colorMode: "primary"
     property color customColor: "#ffffff"
+    property string label: I18n.tr("Color")
     property string pickerTitle: I18n.tr("Choose Color")
 
     signal colorModeSelected(string mode)
@@ -26,7 +27,7 @@ Item {
         spacing: Theme.spacingM
 
         StyledText {
-            text: I18n.tr("Color")
+            text: root.label
             font.pixelSize: Theme.fontSizeMedium
             color: Theme.surfaceText
         }
@@ -55,14 +56,15 @@ Item {
                 ]
 
                 Rectangle {
+                    id: option
                     required property var modelData
                     required property int index
 
                     width: (parent.width - Theme.spacingS * 2) / 3
                     height: 60
                     radius: Theme.cornerRadius
-                    color: root.colorMode === modelData.id ? Theme.primarySelected : Theme.surfaceHover
-                    border.color: root.colorMode === modelData.id ? Theme.primary : Theme.withAlpha(Theme.primary, 0)
+                    color: root.colorMode === option.modelData.id ? Theme.primarySelected : Theme.surfaceHover
+                    border.color: root.colorMode === option.modelData.id ? Theme.primary : Theme.withAlpha(Theme.primary, 0)
                     border.width: 2
 
                     Column {
@@ -73,13 +75,13 @@ Item {
                             width: 24
                             height: 24
                             radius: 12
-                            color: modelData.color
+                            color: option.modelData.color
                             border.color: Theme.outline
                             border.width: 1
                             anchors.horizontalCenter: parent.horizontalCenter
 
                             DankIcon {
-                                visible: modelData.id === "custom"
+                                visible: option.modelData.id === "custom"
                                 anchors.centerIn: parent
                                 name: "colorize"
                                 size: 14
@@ -88,7 +90,7 @@ Item {
                         }
 
                         StyledText {
-                            text: modelData.label
+                            text: option.modelData.label
                             font.pixelSize: Theme.fontSizeSmall
                             color: Theme.surfaceText
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -99,8 +101,8 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (modelData.id !== "custom") {
-                                root.colorModeSelected(modelData.id);
+                            if (option.modelData.id !== "custom") {
+                                root.colorModeSelected(option.modelData.id);
                                 return;
                             }
                             PopoutService.colorPickerModal.selectedColor = root.customColor;

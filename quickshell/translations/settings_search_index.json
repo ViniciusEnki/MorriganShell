@@ -854,7 +854,7 @@
   {
     "section": "barConfigurations",
     "label": "Configurations",
-    "tabIndex": 3,
+    "tabIndex": 54,
     "category": "TopBar",
     "keywords": [
       "bar",

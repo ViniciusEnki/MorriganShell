@@ -104,34 +104,29 @@ Singleton {
         return safeSource + "_" + (timestamp || Date.now()) + "_" + historyEntryCounter;
     }
 
-    function getImageCachePath(wrapper) {
-        const ts = wrapper.time ? wrapper.time.getTime() : Date.now();
-        const id = wrapper.notification?.id?.toString() || "0";
-        return imageCacheDir + "/notif_" + ts + "_" + id + ".png";
-    }
-
-    function updateHistoryImage(wrapperId, imagePath) {
-        const idx = historyList.findIndex(n => n.sourceNotificationId === wrapperId || n.id === wrapperId);
-        if (idx < 0)
+    function saveHistoryImage(wrapper, imageItem) {
+        const entryId = wrapper?.pendingHistoryImageId;
+        if (!entryId || imageItem?.status !== Image.Ready)
             return;
-        const item = historyList[idx];
-        const updated = {
-            id: item.id,
-            sourceNotificationId: item.sourceNotificationId || item.id,
-            summary: item.summary,
-            body: item.body,
-            htmlBody: item.htmlBody,
-            appName: item.appName,
-            appIcon: item.appIcon,
-            image: "file://" + imagePath,
-            urgency: item.urgency,
-            timestamp: item.timestamp,
-            desktopEntry: item.desktopEntry
-        };
-        const newList = historyList.slice();
-        newList[idx] = updated;
-        historyList = newList;
-        saveHistory();
+
+        // Multiple monitors may display the same wrapper. Only one popup
+        // should capture it, and the entry can be removed during the grab.
+        const started = imageItem.grabToImage(result => {
+            const idx = historyList.findIndex(item => item.id === entryId);
+            if (idx < 0 || !result)
+                return;
+            const path = imageCacheDir + "/notif_" + entryId + ".png";
+            if (!result.saveToFile(path)) {
+                log.warn("save history image failed:", entryId);
+                return;
+            }
+            const updated = historyList.slice();
+            updated[idx] = Object.assign({}, updated[idx], { image: "file://" + path });
+            historyList = updated;
+            saveHistory();
+        });
+        if (started)
+            wrapper.pendingHistoryImageId = "";
     }
 
     function addToHistory(wrapper) {
@@ -139,12 +134,7 @@ Singleton {
             return;
         const urg = typeof wrapper.urgency === "number" ? wrapper.urgency : 1;
         const imageUrl = wrapper.image || "";
-        let persistableImage = "";
-        if (wrapper.persistedImagePath) {
-            persistableImage = "file://" + wrapper.persistedImagePath;
-        } else if (imageUrl && !imageUrl.startsWith("image://qsimage/")) {
-            persistableImage = imageUrl;
-        }
+        const isProviderImage = imageUrl.startsWith("image://qsimage/");
         const sourceNotificationId = wrapper.notification?.id?.toString() || "";
         const timestamp = wrapper.time.getTime();
         const data = {
@@ -155,14 +145,18 @@ Singleton {
             htmlBody: wrapper.htmlBody || wrapper.body || "",
             appName: wrapper.appName || "",
             appIcon: wrapper.appIcon || "",
-            image: persistableImage,
+            image: isProviderImage ? "" : imageUrl,
             urgency: urg,
             timestamp: timestamp,
             desktopEntry: wrapper.desktopEntry || ""
         };
-        let newList = [data, ...historyList];
-        if (newList.length > SettingsData.notificationHistoryMaxCount) {
-            newList = newList.slice(0, SettingsData.notificationHistoryMaxCount);
+        if (isProviderImage || notificationIconFromImage(imageUrl).startsWith("/"))
+            wrapper.pendingHistoryImageId = data.id;
+        const newList = [data, ...historyList];
+        const limit = SettingsData.notificationHistoryMaxCount;
+        if (newList.length > limit) {
+            for (const item of newList.splice(limit))
+                _deleteCachedImage(item.image);
         }
         historyList = newList;
         saveHistory();
@@ -191,8 +185,10 @@ Singleton {
             let needsRewrite = false;
 
             for (const item of historyAdapter.notifications || []) {
-                if (maxAgeMs > 0 && (now - item.timestamp) > maxAgeMs)
+                if (maxAgeMs > 0 && (now - item.timestamp) > maxAgeMs) {
+                    _deleteCachedImage(item.image);
                     continue;
+                }
                 const urg = typeof item.urgency === "number" ? item.urgency : 1;
                 const body = item.body || "";
                 let htmlBody = item.htmlBody || _resolveHtmlBody(body);
@@ -236,7 +232,8 @@ Singleton {
         if (!imagePath || !imagePath.startsWith("file://"))
             return;
         const filePath = imagePath.replace("file://", "");
-        if (filePath.startsWith(imageCacheDir)) {
+        const prefix = imageCacheDir + "/";
+        if (filePath.startsWith(prefix) && /^notif_[0-9_]+\.png$/.test(filePath.slice(prefix.length))) {
             Quickshell.execDetached(["rm", "-f", filePath]);
         }
     }
@@ -840,7 +837,7 @@ Singleton {
         property bool isPersistent: true
         property bool bypassDnd: false
         property int seq: 0
-        property string persistedImagePath: ""
+        property string pendingHistoryImageId: ""
 
         onPopupChanged: {
             if (!popup) {

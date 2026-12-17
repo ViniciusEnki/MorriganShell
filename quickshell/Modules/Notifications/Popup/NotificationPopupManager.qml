@@ -355,7 +355,7 @@ QtObject {
     function _frameEdgeInset(side) {
         if (!manager.modelData)
             return 0;
-        const raw = SettingsData.frameEdgeReservation(manager.modelData, side);
+        const raw = SettingsData.frameHostedEdgeReservation(manager.modelData, side);
         const dpr = CompositorService.getScreenScale(manager.modelData);
         return Math.max(0, Math.round(Theme.px(raw, dpr)));
     }

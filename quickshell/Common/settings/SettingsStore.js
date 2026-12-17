@@ -157,7 +157,7 @@ function parse(root, jsonObj) {
 
     // First, handle non-aggregate keys normally
     for (var k in SPEC) {
-        if (k === "pluginSettings") continue;
+        if (k === "pluginSettings" || SpecModule.isInterfaceKey(k)) continue;
         if (isAggregateKey(k)) continue; // Skip aggregate keys
         // Runtime-only keys are never in the JSON; resetting them here
         // would wipe values set by detection processes on every reload.
@@ -169,7 +169,7 @@ function parse(root, jsonObj) {
 
     for (var k in jsonObj) {
         if (!SPEC[k]) continue;
-        if (k === "pluginSettings") continue;
+        if (k === "pluginSettings" || SpecModule.isInterfaceKey(k)) continue;
         if (isAggregateKey(k)) continue; // Skip aggregate keys, handled below
         var raw = jsonObj[k];
         var spec = SPEC[k];
@@ -199,6 +199,7 @@ function parse(root, jsonObj) {
         var frame = {
             enabled: getValue("frameEnabled") ?? false,
             mode: getValue("frameMode") ?? "connected",
+            keepEnabledWithoutDemand: getValue("keepEnabledWithoutDemand") ?? false,
             rounding: getValue("frameRounding") ?? 23,
             thickness: getValue("frameThickness") ?? 16,
             barSize: getValue("frameBarSize") ?? 40,
@@ -267,6 +268,26 @@ function parse(root, jsonObj) {
             bars = cleanBars;
         }
 
+        // Migrate the new per-bar layout field for existing configurations.
+        // Bars without a layout inherit from island flag or global frameEnabled.
+        var frameEnabled = getValue("frameEnabled") === true;
+        for (var i = 0; i < bars.length; i++) {
+            var bar = bars[i];
+            if (bar && typeof bar === "object") {
+                if (bar.layout === undefined || bar.layout === null) {
+                    if (bar.island === true) {
+                        bar.layout = "island";
+                    } else if (frameEnabled) {
+                        bar.layout = "frame";
+                    } else {
+                        bar.layout = "standard";
+                    }
+                } else if (bar.layout !== "standard" && bar.layout !== "frame" && bar.layout !== "island") {
+                    bar.layout = "standard";
+                }
+            }
+        }
+
         root._appliedTopBarState = {
             frame: frame,
             bars: Array.isArray(bars) ? bars : [],
@@ -276,7 +297,7 @@ function parse(root, jsonObj) {
     }
 }
 
-function toJson(root) {
+function toJson(root, interfaceValues) {
     var SPEC = SpecModule.SPEC;
     var out = {};
     
@@ -291,6 +312,12 @@ function toJson(root) {
         if (k === "pluginSettings") continue;
         
         var value;
+        if (SpecModule.isInterfaceKey(k)) {
+            // Only explicit exports include the active Settings Interface overrides.
+            const saved = interfaceValues ?? root._legacyInterfaceSettings;
+            if (saved && k in saved) out[k] = saved[k];
+            continue;
+        }
         if (isAggregateKey(k) && aggregateState) {
             // Get value from aggregate state
             value = getAggregateValue(aggregateState, k);
@@ -317,6 +344,7 @@ function getAggregateValue(aggregateState, key) {
     
     switch (key) {
         case "frameEnabled": return frame.enabled;
+        case "keepEnabledWithoutDemand": return frame.keepEnabledWithoutDemand;
         case "frameMode": return frame.mode;
         case "frameRounding": return frame.rounding;
         case "frameThickness": return frame.thickness;

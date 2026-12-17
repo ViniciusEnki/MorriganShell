@@ -341,11 +341,13 @@ Rectangle {
     property real __maxTextWidth: Math.max(__m1.advanceWidth, __m2.advanceWidth, __m3.advanceWidth, __m4.advanceWidth, __m5.advanceWidth, __m6.advanceWidth)
     property real __calculatedWidth: Math.max(270, __maxTextWidth + Theme.iconSize * 2 + Theme.spacingM * 4 + Theme.spacingS * 2)
 
-    implicitWidth: __calculatedWidth
-    width: __calculatedWidth
+    implicitWidth: Math.max(SettingsData.settingsSidebarWidth, __calculatedWidth)
+    width: Math.max(SettingsData.settingsSidebarWidth, __calculatedWidth)
     height: parent.height
-    color: Theme.floatingWindowSurfaceHigh
-    radius: Theme.cornerRadius
+    color: SettingsData.settingsSidebarBgColor !== "default" ? Qt.color(SettingsData.settingsSidebarBgColor) : Theme.floatingWindowSurfaceHigh
+    radius: SettingsData.settingsSidebarRadius
+    border.color: SettingsData.settingsSidebarBorderColor !== "default" ? Qt.color(SettingsData.settingsSidebarBorderColor) : Theme.outlineMedium
+    border.width: SettingsData.settingsSidebarBorderWidth
 
     Component.onCompleted: {
         root._expandedIds = SessionData.settingsSidebarExpandedIds;
@@ -441,11 +443,11 @@ Rectangle {
         Column {
             id: sidebarColumn
             width: parent.width
-            leftPadding: Theme.spacingS
-            rightPadding: Theme.spacingS
-            bottomPadding: Theme.spacingL
-            topPadding: Theme.spacingM + 2
-            spacing: Theme.spacingXXS
+            leftPadding: SettingsData.settingsSidebarPaddingH
+            rightPadding: SettingsData.settingsSidebarPaddingH
+            bottomPadding: SettingsData.settingsSidebarPaddingV
+            topPadding: SettingsData.settingsSidebarPaddingV
+            spacing: SettingsData.settingsSidebarSpacing
 
             ProfileSection {
                 width: parent.width - parent.leftPadding - parent.rightPadding
@@ -597,8 +599,9 @@ Rectangle {
 
                                 StyledText {
                                     text: resultDelegate.modelData.label
-                                    font.pixelSize: Theme.fontSizeMedium
-                                    font.weight: Font.Medium
+                                    font.family: SettingsData.settingsSidebarFontFamily !== "default" ? SettingsData.settingsSidebarFontFamily : Theme.fontFamily
+                                    font.pixelSize: Math.max(0, SettingsData.settingsSidebarFontSize >= 0 ? SettingsData.settingsSidebarFontSize : Theme.fontSizeMedium) * (SettingsData.settingsSidebarFontScale >= 0 ? SettingsData.settingsSidebarFontScale : 1.0)
+                                    font.weight: SettingsData.settingsSidebarFontWeight >= 0 ? SettingsData.settingsSidebarFontWeight : Theme.fontWeight
                                     color: root.searchSelectedIndex === resultDelegate.index ? Theme.buttonText : Theme.surfaceText
                                     width: parent.width
                                     wrapMode: Text.Wrap
@@ -607,7 +610,9 @@ Rectangle {
 
                                 StyledText {
                                     text: resultDelegate.modelData.category
-                                    font.pixelSize: Theme.fontSizeSmall - 1
+                                    font.family: SettingsData.settingsSidebarFontFamily !== "default" ? SettingsData.settingsSidebarFontFamily : Theme.fontFamily
+                                    font.pixelSize: Math.max(0, Math.max(0, SettingsData.settingsSidebarFontSize >= 0 ? SettingsData.settingsSidebarFontSize : Theme.fontSizeSmall) - 1) * (SettingsData.settingsSidebarFontScale >= 0 ? SettingsData.settingsSidebarFontScale : 1.0)
+                                    font.weight: SettingsData.settingsSidebarFontWeight >= 0 ? SettingsData.settingsSidebarFontWeight : Theme.fontWeight
                                     color: root.searchSelectedIndex === resultDelegate.index ? Theme.withAlpha(Theme.buttonText, 0.7) : Theme.surfaceVariantText
                                     width: parent.width
                                     wrapMode: Text.Wrap
@@ -681,8 +686,8 @@ Rectangle {
                     Rectangle {
                         id: categoryRow
                         width: parent.width
-                        height: Math.max(Theme.iconSize, Theme.fontSizeMedium) + Theme.spacingS * 2
-                        radius: Theme.cornerRadius
+                        height: Math.max(SettingsData.settingsSidebarIconSizeCat, SettingsData.settingsCardTitleFontSize) + SettingsData.settingsSidebarSpacing * 2
+                        radius: SettingsData.settingsSidebarRadius
                         visible: categoryDelegate.modelData.separator !== true
 
                         readonly property bool hasTab: categoryDelegate.modelData.tabIndex !== undefined && (!categoryDelegate.modelData.children || categoryDelegate.modelData.hideChildrenInSidebar === true)
@@ -715,20 +720,22 @@ Rectangle {
                             anchors.left: parent.left
                             anchors.leftMargin: Theme.spacingM
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: Theme.spacingM
+                            spacing: SettingsData.settingsSidebarSpacing
 
                             SettingsSidebarIcon {
                                 svgSource: categoryDelegate.modelData.svgIcon || ""
                                 fallbackIcon: categoryDelegate.modelData.icon || ""
                                 isActive: categoryRow.isActive
                                 isChild: false
+                                size: SettingsData.settingsSidebarIconSizeCat
                             }
 
                             StyledText {
                                 text: categoryDelegate.modelData.text || ""
-                                font.pixelSize: Theme.fontSizeMedium
-                                font.weight: (categoryRow.isActive || root.isChildActive(categoryDelegate.modelData)) ? Font.Medium : Font.Normal
-                                color: categoryRow.isActive ? Theme.buttonText : Theme.surfaceText
+                                font.family: SettingsData.settingsSidebarFontFamily !== "default" ? SettingsData.settingsSidebarFontFamily : Theme.fontFamily
+                                font.pixelSize: Math.max(0, SettingsData.settingsSidebarFontSize >= 0 ? SettingsData.settingsSidebarFontSize : Theme.fontSizeMedium) * (SettingsData.settingsSidebarFontScale >= 0 ? SettingsData.settingsSidebarFontScale : 1.0)
+                                font.weight: SettingsData.settingsSidebarFontWeight >= 0 ? SettingsData.settingsSidebarFontWeight : Theme.fontWeight
+                                color: categoryRow.isActive ? Theme.buttonText : (SettingsData.settingsSidebarFontColor !== "default" ? Qt.color(SettingsData.settingsSidebarFontColor) : Theme.surfaceText)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -736,10 +743,10 @@ Rectangle {
                         DankIcon {
                             id: expandIcon
                             name: root.isCategoryExpanded(categoryDelegate.modelData.id) ? "expand_less" : "expand_more"
-                            size: Theme.iconSize - 4
-                            color: Theme.surfaceVariantText
+                            size: SettingsData.settingsSidebarIconSizeCat - 4
+                            color: SettingsData.settingsSidebarFontColor !== "default" ? Qt.color(SettingsData.settingsSidebarFontColor) : Theme.surfaceVariantText
                             anchors.right: parent.right
-                            anchors.rightMargin: Theme.spacingM
+                            anchors.rightMargin: SettingsData.settingsSidebarSpacing
                             anchors.verticalCenter: parent.verticalCenter
                             visible: categoryDelegate.modelData.children !== undefined && categoryDelegate.modelData.children.length > 0 && categoryDelegate.modelData.hideChildrenInSidebar !== true
                         }
@@ -793,8 +800,8 @@ Rectangle {
                                 }
 
                                 width: childrenColumn.width
-                                height: Math.max(Theme.iconSize - 4, Theme.fontSizeSmall + 1) + Theme.spacingS * 2
-                                radius: Theme.cornerRadius
+                                height: Math.max(SettingsData.settingsSidebarIconSizeChild - 4, SettingsData.settingsCardTextFontSize + 1) + SettingsData.settingsSidebarSpacing * 2
+                                radius: SettingsData.settingsSidebarRadius
                                 visible: root.isItemVisible(modelData)
                                 color: {
                                     if (isActive)
@@ -818,20 +825,22 @@ Rectangle {
                                     anchors.left: parent.left
                                     anchors.leftMargin: Theme.spacingL + Theme.spacingM
                                     anchors.verticalCenter: parent.verticalCenter
-                                    spacing: Theme.spacingM
+                                    spacing: SettingsData.settingsSidebarSpacing
 
                                     SettingsSidebarIcon {
                                         svgSource: childDelegate.modelData.svgIcon || ""
                                         fallbackIcon: childDelegate.modelData.icon || ""
                                         isActive: childDelegate.isActive
                                         isChild: true
+                                        size: SettingsData.settingsSidebarIconSizeChild
                                     }
 
                                     StyledText {
                                         text: childDelegate.modelData.text || ""
-                                        font.pixelSize: Theme.fontSizeSmall + 1
-                                        font.weight: childDelegate.isActive ? Font.Medium : Font.Normal
-                                        color: childDelegate.isActive ? Theme.buttonText : Theme.surfaceText
+                                        font.family: SettingsData.settingsSidebarFontFamily !== "default" ? SettingsData.settingsSidebarFontFamily : Theme.fontFamily
+                                        font.pixelSize: Math.max(0, SettingsData.settingsSidebarFontSize >= 0 ? SettingsData.settingsSidebarFontSize : Theme.fontSizeSmall) * (SettingsData.settingsSidebarFontScale >= 0 ? SettingsData.settingsSidebarFontScale : 1.0)
+                                        font.weight: SettingsData.settingsSidebarFontWeight >= 0 ? SettingsData.settingsSidebarFontWeight : Theme.fontWeight
+                                        color: childDelegate.isActive ? Theme.buttonText : (SettingsData.settingsSidebarFontColor !== "default" ? Qt.color(SettingsData.settingsSidebarFontColor) : Theme.surfaceText)
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                 }

@@ -6,6 +6,7 @@ import qs.Common
 import qs.Modals.Common
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 Item {
     id: printerTab
@@ -585,7 +586,7 @@ Item {
                                     height: 1
                                 }
 
-                                DankButton {
+                                SettingsButton {
                                     text: printerTab.testingConnection ? I18n.tr("Testing...", "Button state while testing printer connection") : I18n.tr("Test Connection", "Button to test connection to a printer by IP address")
                                     iconName: printerTab.testingConnection ? "sync" : "lan"
                                     buttonHeight: 36
@@ -816,7 +817,7 @@ Item {
                             spacing: Theme.spacingS
                             layoutDirection: Qt.RightToLeft
 
-                            DankButton {
+                            SettingsButton {
                                 text: CupsService.creatingPrinter ? I18n.tr("Creating...") : I18n.tr("Create Printer")
                                 iconName: CupsService.creatingPrinter ? "sync" : "add"
                                 buttonHeight: 36

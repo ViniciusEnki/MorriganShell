@@ -78,6 +78,22 @@ Item {
 
                     SettingsNavCard {
                         width: parent.width
+                        iconName: "language"
+                        title: I18n.tr("Locale")
+                        description: I18n.tr("Configure language, region, and format settings")
+                        onClicked: root.parentModal?.openGeneralSubPage("general_locale")
+                    }
+
+                    SettingsNavCard {
+                        width: parent.width
+                        iconName: "refresh"
+                        title: I18n.tr("System Updater")
+                        description: I18n.tr("Manage system updates and package sources")
+                        onClicked: root.parentModal?.openGeneralSubPage("general_updater")
+                    }
+
+                    SettingsNavCard {
+                        width: parent.width
                         iconName: "star"
                         title: I18n.tr("Default Apps")
                         description: I18n.tr("Configure default applications for common tasks")
@@ -102,18 +118,10 @@ Item {
 
                     SettingsNavCard {
                         width: parent.width
-                        iconName: "language"
-                        title: I18n.tr("Locale")
-                        description: I18n.tr("Configure language, region, and format settings")
-                        onClicked: root.parentModal?.openGeneralSubPage("general_locale")
-                    }
-
-                    SettingsNavCard {
-                        width: parent.width
-                        iconName: "refresh"
-                        title: I18n.tr("System Updater")
-                        description: I18n.tr("Manage system updates and package sources")
-                        onClicked: root.parentModal?.openGeneralSubPage("general_updater")
+                        iconName: "terminal"
+                        title: I18n.tr("Multiplexers")
+                        description: I18n.tr("Configure terminal multiplexer integration")
+                        onClicked: root.parentModal?.openGeneralSubPage("general_multiplexers")
                     }
 
                     SettingsNavCard {
@@ -130,14 +138,6 @@ Item {
                         title: I18n.tr("About")
                         description: I18n.tr("View system information and version details")
                         onClicked: root.parentModal?.openGeneralSubPage("general_about")
-                    }
-
-                    SettingsNavCard {
-                        width: parent.width
-                        iconName: "terminal"
-                        title: I18n.tr("Multiplexers")
-                        description: I18n.tr("Configure terminal multiplexer integration")
-                        onClicked: root.parentModal?.openGeneralSubPage("general_multiplexers")
                     }
                 }
             }

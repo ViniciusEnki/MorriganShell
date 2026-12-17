@@ -476,7 +476,7 @@ Item {
                     width: parent.width
                     spacing: Theme.spacingM
 
-                    DankButton {
+                    SettingsButton {
                         text: root.operationPending ? I18n.tr("Working...") : I18n.tr("Create User")
                         iconName: "person_add"
                         backgroundColor: Theme.primary

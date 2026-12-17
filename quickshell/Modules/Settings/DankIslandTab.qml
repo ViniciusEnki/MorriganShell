@@ -325,7 +325,7 @@ Item {
                     width: parent.width
                     spacing: Theme.spacingS
 
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Launcher", "island settings: button to launcher tab")
                         iconName: "grid_view"
                         onClicked: {
@@ -336,7 +336,7 @@ Item {
                         }
                     }
 
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Time & Weather", "island settings: button to weather tab")
                         iconName: "cloud"
                         onClicked: {

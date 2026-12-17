@@ -485,7 +485,7 @@ Item {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: browseButton
                             text: I18n.tr("Browse")
                             iconName: "search"
@@ -607,7 +607,7 @@ Item {
                     height: Theme.spacingM
                 }
 
-                DankButton {
+                SettingsButton {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: I18n.tr("Add to Autostart")
                     iconName: "add"
@@ -786,7 +786,7 @@ Item {
                         wrapMode: Text.WordWrap
                     }
 
-                    DankButton {
+                    SettingsButton {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: I18n.tr("Generate Override")
                         iconName: "build"

@@ -119,8 +119,8 @@ Item {
                     SettingsNavCard {
                         width: parent.width
                         iconName: "tune"
-                        title: I18n.tr("Settings Window")
-                        description: I18n.tr("Customize the appearance and behavior of the Settings window.")
+                        title: I18n.tr("Settings Interface")
+                        description: I18n.tr("Customize the appearance and behavior of the Settings interface.")
                         onClicked: root.parentModal?.openAppearanceSubPage("settings_window")
                     }
                 }

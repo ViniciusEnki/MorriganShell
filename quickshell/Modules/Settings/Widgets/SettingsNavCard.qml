@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.Common
-import qs.Services
 import qs.Widgets
 
 FocusScope {
@@ -12,6 +11,7 @@ FocusScope {
     property string iconName: ""
     property string title: ""
     property string description: ""
+    property bool isActive: false
     property bool disabled: false
     property bool showChevron: true
     property bool visualFocus: false
@@ -58,11 +58,15 @@ FocusScope {
 
         anchors.fill: parent
         implicitHeight: contentRow.implicitHeight + Theme.spacingL * 2
-        radius: Theme.cornerRadius
-        color: Theme.chipSurface
-        border.color: root.visualFocus ? Theme.primary : Theme.outlineMedium
-        border.width: root.visualFocus ? 2 : Theme.layerOutlineWidth
-        opacity: root.disabled ? 0.5 : 1.0
+        radius: SettingsData.settingsCardRadius
+        color: {
+            if (root.isActive)
+                return SettingsData.settingsNavCardSelectedBg !== "default" ? Qt.color(SettingsData.settingsNavCardSelectedBg) : Theme.buttonBg;
+            return SettingsData.settingsCardBgColor !== "default" ? Qt.color(SettingsData.settingsCardBgColor) : Theme.chipSurface;
+        }
+        border.color: root.visualFocus ? Theme.primary : (SettingsData.settingsCardBorderColor !== "default" ? Qt.color(SettingsData.settingsCardBorderColor) : Theme.outlineMedium)
+        border.width: root.visualFocus ? 2 : SettingsData.settingsCardBorderWidth
+        opacity: root.disabled ? SettingsData.settingsNavCardDisabledOpacity : 1.0
 
         Behavior on border.color {
             enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
@@ -76,7 +80,17 @@ FocusScope {
             id: stateLayer
             anchors.fill: parent
             radius: parent.radius
-            color: Theme.surfaceText
+            color: {
+                if (root.disabled)
+                    return "transparent";
+                if (mouseArea.pressed)
+                    return SettingsData.settingsNavCardPressedBg !== "default" ? Qt.color(SettingsData.settingsNavCardPressedBg) : Theme.surfaceText;
+                if (root.visualFocus)
+                    return Theme.primary;
+                if (mouseArea.containsMouse)
+                    return SettingsData.settingsNavCardHoverBg !== "default" ? Qt.color(SettingsData.settingsNavCardHoverBg) : Theme.surfaceText;
+                return "transparent";
+            }
             opacity: {
                 if (root.disabled)
                     return 0;
@@ -110,20 +124,20 @@ FocusScope {
 
             anchors.fill: parent
             anchors.margins: Theme.spacingL
-            spacing: Theme.spacingM
+            spacing: SettingsData.settingsCardIconTextSpacing
 
             Rectangle {
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 40
                 radius: 20
-                color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.12)
+                color: Theme.withAlpha(root.isActive ? Theme.buttonText : Theme.primary, 0.12)
                 visible: root.iconName !== ""
 
                 DankIcon {
                     anchors.centerIn: parent
                     name: root.iconName
-                    size: Theme.iconSize
-                    color: Theme.primary
+                    size: SettingsData.settingsCardIconSize
+                    color: root.isActive ? Theme.buttonText : SettingsData.settingsCardIconColor !== "default" ? Qt.color(SettingsData.settingsCardIconColor) : Theme.primary
                 }
             }
 
@@ -134,17 +148,17 @@ FocusScope {
                 StyledText {
                     width: parent.width
                     text: root.title
-                    font.pixelSize: Theme.fontSizeMedium
+                    font.pixelSize: SettingsData.settingsCardTitleFontSize
                     font.weight: Font.Medium
-                    color: Theme.surfaceText
+                    color: root.isActive ? Theme.buttonText : SettingsData.settingsCardTitleColor !== "default" ? Qt.color(SettingsData.settingsCardTitleColor) : Theme.surfaceText
                     wrapMode: Text.WordWrap
                 }
 
                 StyledText {
                     width: parent.width
                     text: root.description
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    font.pixelSize: SettingsData.settingsCardTextFontSize
+                    color: SettingsData.settingsCardTextColor !== "default" ? Qt.color(SettingsData.settingsCardTextColor) : Theme.surfaceVariantText
                     wrapMode: Text.WordWrap
                     visible: root.description !== ""
                 }
@@ -153,8 +167,8 @@ FocusScope {
             DankIcon {
                 Layout.alignment: Qt.AlignVCenter
                 name: I18n.isRtl ? "chevron_left" : "chevron_right"
-                size: Theme.iconSize
-                color: Theme.surfaceVariantText
+                size: SettingsData.settingsCardIconSize
+                color: SettingsData.settingsCardTextColor !== "default" ? Qt.color(SettingsData.settingsCardTextColor) : Theme.surfaceVariantText
                 visible: root.showChevron && !root.disabled
             }
         }

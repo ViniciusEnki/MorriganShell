@@ -28,19 +28,12 @@ StyledRect {
     readonly property bool isHighlighted: settingKey !== "" && SettingsSearchService.highlightSection === settingKey
 
     width: parent?.width ?? 0
-    height: {
-        var hasHeader = root.title !== "" || root.iconName !== "";
-        if (collapsed)
-            return headerRow.height + Theme.spacingL * 2;
-        var h = Theme.spacingL * 2 + contentColumn.height;
-        if (hasHeader)
-            h += headerRow.height + Theme.spacingM;
-        return h;
-    }
-    radius: Theme.cornerRadius
-    color: Theme.floatingWindowNestedSurface
-    border.color: Theme.outlineMedium
-    border.width: Theme.layerOutlineWidth
+    height: mainColumn.implicitHeight + SettingsData.settingsCardPadding * 2
+    radius: SettingsData.settingsCardRadius
+    color: SettingsData.settingsCardBgColor !== "default" ? Qt.color(SettingsData.settingsCardBgColor) : Theme.floatingWindowNestedSurface
+    border.color: SettingsData.settingsCardBorderColor !== "default" ? Qt.color(SettingsData.settingsCardBorderColor) : Theme.outlineMedium
+    border.width: SettingsData.settingsCardBorderWidth
+    opacity: SettingsData.settingsCardOpacity
 
     readonly property bool collapsed: collapsible && !expanded
     readonly property bool hasHeader: root.title !== "" || root.iconName !== ""
@@ -100,8 +93,8 @@ StyledRect {
     Column {
         id: mainColumn
         anchors.fill: parent
-        anchors.margins: Theme.spacingL
-        spacing: root.hasHeader ? Theme.spacingM : 0
+        anchors.margins: SettingsData.settingsCardPadding
+        spacing: root.hasHeader ? SettingsData.settingsCardSpacing : 0
         clip: true
 
         Item {
@@ -114,13 +107,13 @@ StyledRect {
                 anchors.left: parent.left
                 anchors.leftMargin: root.headerLeftPadding
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.spacingM
+                spacing: SettingsData.settingsCardIconTextSpacing
 
                 DankIcon {
                     id: headerIcon
                     name: root.iconName
-                    size: Theme.iconSize
-                    color: Theme.primary
+                    size: SettingsData.settingsCardIconSize
+                    color: SettingsData.settingsCardIconColor !== "default" ? Qt.color(SettingsData.settingsCardIconColor) : Theme.primary
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.iconName !== ""
                 }
@@ -128,9 +121,9 @@ StyledRect {
                 StyledText {
                     id: headerText
                     text: root.title
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: SettingsData.settingsCardTitleFontSize
                     font.weight: Font.Medium
-                    color: Theme.surfaceText
+                    color: SettingsData.settingsCardTitleColor !== "default" ? Qt.color(SettingsData.settingsCardTitleColor) : Theme.surfaceText
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.title !== ""
                     width: implicitWidth

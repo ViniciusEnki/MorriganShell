@@ -34,7 +34,7 @@ Scope {
     }
 
     function exclusionSizeForEdge(edge) {
-        return SettingsData.frameEdgeReservation(root.screen, edge);
+        return SettingsData.frameHostedEdgeReservation(root.screen, edge);
     }
 
     Loader {

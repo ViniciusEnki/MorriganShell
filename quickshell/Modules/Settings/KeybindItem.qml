@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.Common
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 import "../../Common/KeyUtils.js" as KeyUtils
 import "../../Common/KeybindActions.js" as Actions
 
@@ -2007,7 +2008,7 @@ Item {
                         onClicked: root.removeBind(root._originalKey)
                     }
 
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Reset to default")
                         buttonHeight: root._buttonHeight
                         backgroundColor: Theme.floatingWindowFieldColor
@@ -2027,7 +2028,7 @@ Item {
                         visible: !root.isNew
                     }
 
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Cancel")
                         buttonHeight: root._buttonHeight
                         backgroundColor: Theme.floatingWindowFieldColor
@@ -2043,7 +2044,7 @@ Item {
                         }
                     }
 
-                    DankButton {
+                    SettingsButton {
                         text: root.isNew ? I18n.tr("Add") : I18n.tr("Save")
                         buttonHeight: root._buttonHeight
                         enabled: root.canSave()

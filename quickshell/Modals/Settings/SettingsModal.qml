@@ -36,6 +36,7 @@ DankFloatingWindow {
     property string topBarSubPage: ""
     property string appearanceSubPage: ""
     property string generalSubPage: ""
+
     property bool shouldHaveFocus: visible
     property bool allowFocusOverride: false
     property alias shouldBeVisible: settingsModal.visible
@@ -69,7 +70,10 @@ DankFloatingWindow {
         "appearance_typography": { tabIndex: 14, title: I18n.tr("Typography & Motion") },
         "appearance_sounds": { tabIndex: 15, title: I18n.tr("Sounds") },
         "appearance_compositor_layout": { tabIndex: 37, title: I18n.tr("Compositor Layout") },
-        "settings_window": { tabIndex: 67, title: I18n.tr("Settings Window") }
+        "settings_window": { tabIndex: 67, title: I18n.tr("Settings Interface") },
+        "settings_interface_cards": { tabIndex: 67, title: I18n.tr("Cards") },
+        "settings_interface_buttons": { tabIndex: 67, title: I18n.tr("Buttons") },
+        "settings_interface_sidebar": { tabIndex: 67, title: I18n.tr("Sidebar") }
     })
 
     readonly property bool isGeneralHubActive: currentTabIndex === 56 && generalSubPage === ""
@@ -190,6 +194,11 @@ DankFloatingWindow {
         return tabIndex === 67;
     }
 
+    function goBackSettingsInterfaceHub() {
+        appearanceSubPage = "settings_window";
+        currentTabIndex = 67;
+    }
+
     function openGeneralSubPage(pageId: string) {
         if (!generalSubPages[pageId])
             return;
@@ -256,12 +265,12 @@ DankFloatingWindow {
             displaySubPage = "";
             topBarSubPage = "";
             generalSubPage = "";
-            for (var aKey in appearanceSubPages) {
-                if (appearanceSubPages[aKey].tabIndex === tabIndex) {
-                    appearanceSubPage = aKey;
-                    break;
-                }
-            }
+            // tabIndex 67 é compartilhado por Settings Interface Hub e suas
+            // subpáginas (Cards, Buttons, Sidebar). A entrada pela Sidebar
+            // deve sempre abrir o hub, nunca uma subpágina. Não depender da
+            // ordem de iteração de appearanceSubPages para resolver índices
+            // compartilhados.
+            appearanceSubPage = "settings_window";
         } else if (tabIndex === 56) {
             generalSubPage = "";
             displaySubPage = "";
@@ -447,6 +456,10 @@ DankFloatingWindow {
                         iconName: "menu"
                         iconSize: Theme.iconSize - 4
                         iconColor: Theme.surfaceText
+                        abBgColor: SettingsData.settingsButtonBgColor
+                        abIconColor: SettingsData.settingsButtonIconColor
+                        abSizeOverride: SettingsData.settingsButtonHeight
+                        abRadiusOverride: SettingsData.settingsButtonRadius
                         anchors.verticalCenter: parent.verticalCenter
                         onClicked: () => {
                             settingsModal.toggleMenu();
@@ -482,6 +495,10 @@ DankFloatingWindow {
                         iconName: settingsModal.maximized ? "fullscreen_exit" : "fullscreen"
                         iconSize: Theme.iconSize - 4
                         iconColor: Theme.surfaceText
+                        abBgColor: SettingsData.settingsButtonBgColor
+                        abIconColor: SettingsData.settingsButtonIconColor
+                        abSizeOverride: SettingsData.settingsButtonHeight
+                        abRadiusOverride: SettingsData.settingsButtonRadius
                         onClicked: windowControls.tryToggleMaximize()
                     }
 
@@ -490,6 +507,10 @@ DankFloatingWindow {
                         iconName: "close"
                         iconSize: Theme.iconSize - 4
                         iconColor: Theme.surfaceText
+                        abBgColor: SettingsData.settingsButtonBgColor
+                        abIconColor: SettingsData.settingsButtonIconColor
+                        abSizeOverride: SettingsData.settingsButtonHeight
+                        abRadiusOverride: SettingsData.settingsButtonRadius
                         onClicked: settingsModal.hide()
                     }
                 }

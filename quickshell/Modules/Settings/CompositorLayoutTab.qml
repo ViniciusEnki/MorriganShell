@@ -262,7 +262,7 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
                         }
                     }
 
-                    DankButton {
+                    SettingsButton {
                         id: fixButton
                         visible: !warningBox.showLegacy && warningBox.showSetup
                         text: root.fixingInclude ? I18n.tr("Setting up...") : I18n.tr("Setup")

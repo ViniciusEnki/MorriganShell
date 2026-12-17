@@ -6,6 +6,7 @@ import qs.Common
 import qs.Modals.Common
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 DankFloatingWindow {
     id: root
@@ -688,7 +689,7 @@ DankFloatingWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.spacingXS
 
-                    DankButton {
+                    SettingsButton {
                         text: SessionData.showThirdPartyPlugins ? I18n.tr("Hide 3rd Party") : I18n.tr("Show 3rd Party")
                         iconName: SessionData.showThirdPartyPlugins ? "visibility_off" : "visibility"
                         height: 28
@@ -1039,7 +1040,7 @@ DankFloatingWindow {
                         color: Theme.outline
                     }
 
-                    DankButton {
+                    SettingsButton {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: I18n.tr("Retry", "retry failed action button")
                         iconName: "refresh"
@@ -1646,13 +1647,13 @@ DankFloatingWindow {
                         anchors.right: parent.right
                         spacing: Theme.spacingM
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("Cancel")
                             iconName: "close"
                             onClicked: thirdPartyConfirmModal.hide()
                         }
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("I Understand")
                             iconName: "check"
                             onClicked: {

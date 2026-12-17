@@ -190,13 +190,13 @@ Item {
                     Row {
                         spacing: Theme.spacingM
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("Add Widget")
                             iconName: "add"
                             onClicked: root.showWidgetBrowser()
                         }
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("Browse Plugins")
                             iconName: "store"
                             onClicked: root.showDesktopPluginBrowser()
@@ -247,7 +247,7 @@ Item {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: addGroupBtn
                             iconName: "add"
                             text: I18n.tr("Add")

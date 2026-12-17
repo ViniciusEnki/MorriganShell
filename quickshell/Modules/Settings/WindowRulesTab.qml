@@ -8,6 +8,7 @@ import Quickshell.Wayland
 import qs.Common
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 import "../../Common/ConfigIncludeResolve.js" as ConfigIncludeResolve
 
 Item {
@@ -558,7 +559,7 @@ Item {
                         }
                     }
 
-                    DankButton {
+                    SettingsButton {
                         id: fixButton
                         visible: !warningBox.showLegacy && warningBox.showSetup
                         text: root.fixingInclude ? I18n.tr("Setting up...") : I18n.tr("Setup")

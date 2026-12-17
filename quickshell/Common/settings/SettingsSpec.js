@@ -42,6 +42,75 @@ var SPEC = {
     settingsShowSidebarScrollbar: { def: true },
     settingsShowMaximizeButton: { def: false },
 
+    // Settings Interface customization — Cards (shared SettingsCard / SettingsNavCard)
+    settingsCardBgColor: { def: "default", coerce: Util.coerceColor },
+    settingsCardBorderColor: { def: "default", coerce: Util.coerceColor },
+    settingsCardBorderWidth: { def: 1 },
+    settingsCardRadius: { def: 12 },
+    settingsCardPadding: { def: 16 },
+    settingsCardTitleColor: { def: "default", coerce: Util.coerceColor },
+    settingsCardTextColor: { def: "default", coerce: Util.coerceColor },
+    settingsCardIconColor: { def: "default", coerce: Util.coerceColor },
+    settingsCardIconSize: { def: 24 },
+    settingsCardOpacity: { def: 1.0 },
+    settingsCardSpacing: { def: 12 },
+    settingsCardTitleFontSize: { def: 16 },
+    settingsCardTextFontSize: { def: 12 },
+    settingsCardIconTextSpacing: { def: 12 },
+
+    // Settings Interface customization — Cards nav states (SettingsNavCard only)
+    settingsNavCardHoverBg: { def: "default", coerce: Util.coerceColor },
+    settingsNavCardPressedBg: { def: "default", coerce: Util.coerceColor },
+    settingsNavCardSelectedBg: { def: "default", coerce: Util.coerceColor },
+    settingsNavCardDisabledOpacity: { def: 0.5 },
+
+    // Settings Interface customization — Buttons (Settings-scoped only)
+    settingsButtonBgColor: { def: "default", coerce: Util.coerceColor },
+    settingsButtonTextColor: { def: "default", coerce: Util.coerceColor },
+    settingsButtonIconColor: { def: "default", coerce: Util.coerceColor },
+    settingsButtonBorderColor: { def: "default", coerce: Util.coerceColor },
+    settingsButtonRadius: { def: 12 },
+    settingsButtonHeight: { def: 40 },
+    settingsButtonPaddingH: { def: 16 },
+    settingsButtonIconSpacing: { def: 8 },
+    settingsButtonFontSize: { def: 14 },
+    settingsButtonIconSize: { def: 16 },
+    settingsButtonOpacity: { def: 1.0 },
+
+    // Settings Interface customization — Sidebar
+    settingsSidebarBgColor: { def: "default", coerce: Util.coerceColor },
+    settingsSidebarRadius: { def: 12 },
+    settingsSidebarWidth: { def: 270 },
+    settingsSidebarPaddingH: { def: 8 },
+    settingsSidebarPaddingV: { def: 12 },
+    settingsSidebarItemHeightCat: { def: 40 },
+    settingsSidebarItemHeightChild: { def: 32 },
+    settingsSidebarSpacing: { def: 2 },
+    settingsSidebarIconSizeCat: { def: 24 },
+    settingsSidebarIconSizeChild: { def: 20 },
+    settingsSidebarFontFamily: { def: "default" },
+    settingsSidebarFontWeight: { def: -1 },
+    settingsSidebarFontSize: { def: -1.0 },
+    settingsSidebarFontColor: { def: "default", coerce: Util.coerceColor },
+    settingsSidebarBorderColor: { def: "default", coerce: Util.coerceColor },
+    settingsSidebarBorderWidth: { def: 1 },
+
+    // Settings Interface customization — Buttons (expanded)
+    settingsButtonPaddingV: { def: 16 },
+    settingsButtonFontWeight: { def: 400 },
+
+    // Settings Interface customization — Toggles (Settings-scoped)
+    settingsToggleTrackColorOn: { def: "default", coerce: Util.coerceColor },
+    settingsToggleTrackColorOff: { def: "default", coerce: Util.coerceColor },
+    settingsToggleThumbColorOn: { def: "default", coerce: Util.coerceColor },
+    settingsToggleThumbColorOff: { def: "default", coerce: Util.coerceColor },
+    settingsToggleTextColor: { def: "default", coerce: Util.coerceColor },
+    settingsToggleBorderColor: { def: "default", coerce: Util.coerceColor },
+    settingsToggleRadius: { def: -1 },
+    settingsToggleWidth: { def: 52 },
+    settingsToggleHeight: { def: 30 },
+    settingsToggleOpacity: { def: 1.0 },
+
     // Corner radius
     cornerRadius: { def: 16, onChange: "updateCompositorLayoutAndTheme" },
 
@@ -492,6 +561,7 @@ var SPEC = {
         def: [{
             id: "default",
             name: "Main Bar",
+            layout: "standard",
             enabled: true,
             position: 0,
             screenPreferences: ["all"],
@@ -675,6 +745,12 @@ var SPEC = {
     syncModeWithPortal: { def: true },
     terminalsAlwaysDark: { def: false, onChange: "regenSystemThemes" }
 };
+
+var WINDOW_KEYS = ["settingsShowScrollbar", "settingsShowSidebarScrollbar", "settingsShowMaximizeButton"];
+
+function isInterfaceKey(key) {
+    return WINDOW_KEYS.includes(key) || (/^settings(Card|NavCard|Button|Toggle|Sidebar)/.test(key) && key in SPEC);
+}
 
 function getValidKeys() {
     return Object.keys(SPEC).filter(function (k) { return SPEC[k].persist !== false; }).concat(["configVersion"]);

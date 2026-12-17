@@ -850,14 +850,6 @@ PanelWindow {
                     id: iconContainer
                     cacheImages: false
 
-                    readonly property bool hasDisplayImage: notificationData?.hasDisplayImage ?? false
-                    readonly property bool needsImagePersist: {
-                        if (!hasDisplayImage || notificationData.persistedImagePath)
-                            return false;
-                        const image = notificationData.image || "";
-                        return image.startsWith("image://qsimage/") || NotificationService.notificationIconFromImage(image).startsWith("/");
-                    }
-
                     width: popupIconSize
                     height: popupIconSize
                     anchors.left: parent.left
@@ -873,39 +865,22 @@ PanelWindow {
                     }
 
                     imageSource: notificationData?.displayImage ?? ""
-                    hasImage: hasDisplayImage
+                    hasImage: notificationData?.hasDisplayImage ?? false
                     fallbackIcon: notificationData?.fallbackIconName ?? ""
                     fallbackText: {
                         const appName = notificationData?.appName || "?";
                         return appName.charAt(0).toUpperCase();
                     }
 
-                    Connections {
-                        target: iconContainer.probe
-                        function onStatusChanged() {
-                            if (iconContainer.probe.status === Image.Ready && needsImagePersist) {
-                                const cachePath = NotificationService.getImageCachePath(notificationData);
-                                saveImageToFile(cachePath);
-                            }
-                        }
-                    }
-                    Connections {
-                        target: iconContainer.staticImage
-                        function onStatusChanged() {
-                            if (iconContainer.staticImage.status === Image.Ready && needsImagePersist) {
-                                const cachePath = NotificationService.getImageCachePath(notificationData);
-                                saveImageToFile(cachePath);
-                            }
-                        }
+                    readonly property bool readyForCapture: imageStatus === Image.Ready && !!Window.window?.visible && !!notificationData?.pendingHistoryImageId
+                    onReadyForCaptureChanged: {
+                        if (readyForCapture)
+                            Qt.callLater(captureHistoryImage);
                     }
 
-                    onImageSaved: filePath => {
-                        if (!notificationData)
-                            return;
-                        notificationData.persistedImagePath = filePath;
-                        const wrapperId = notificationData.notification?.id?.toString() || "";
-                        if (wrapperId)
-                            NotificationService.updateHistoryImage(wrapperId, filePath);
+                    function captureHistoryImage() {
+                        if (readyForCapture)
+                            NotificationService.saveHistoryImage(notificationData, activeImage);
                     }
                 }
 

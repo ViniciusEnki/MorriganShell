@@ -755,8 +755,10 @@ Singleton {
 
     // A surface set to the overlay layer cannot live inside the frame's single top-layer window,
     // so it stays a standalone window (which resolves itself onto the overlay layer) even in connected mode.
+    // Only bars with layout === "frame" are hosted inside the frame surface; standard/island bars
+    // remain standalone windows.
     function frameHostsBarForConfig(screenOrName, barConfig) {
-        return frameHostsSurfacesForScreen(screenOrName) && !(barConfig?.useOverlayLayer ?? false);
+        return frameHostsSurfacesForScreen(screenOrName) && barConfig?.layout === "frame" && !(barConfig?.useOverlayLayer ?? false);
     }
 
     function frameHostsDockForScreen(screenOrName) {

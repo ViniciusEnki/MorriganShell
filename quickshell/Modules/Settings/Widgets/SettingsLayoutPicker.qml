@@ -21,37 +21,42 @@ Row {
             "label": I18n.tr("Island")
         }
     ]
-    // Frame is a shell-wide surface; standard vs island is per bar instance.
     readonly property var targetConfig: {
         SettingsData.barConfigs;
         SettingsUiState.selectedBarId;
         const configs = SettingsData.barConfigs || [];
         return SettingsData.getBarConfig(SettingsUiState.selectedBarId) ?? configs.find(cfg => cfg.enabled) ?? configs[0] ?? null;
     }
-    readonly property string activeBarMode: SettingsData.frameEnabled ? "frame" : (SettingsData.isIslandBarConfig(root.targetConfig) ? "island" : "standard")
+    readonly property string activeBarMode: root.targetConfig?.layout ?? "standard"
 
     function applyBarMode(mode) {
         const target = root.targetConfig;
-        switch (mode) {
-        case "frame":
-            if (SettingsData.frameEnabled)
-                return;
-            SettingsData.set("frameEnabled", true);
+        if (!target)
             return;
-        case "island":
-            if (!target)
-                return;
-            if (SettingsData.frameEnabled)
-                SettingsData.set("frameEnabled", false);
+        const previousLayout = target.layout;
+        // Não ativar a infraestrutura Frame apenas porque o layout foi configurado.
+        // A infraestrutura só é habilitada quando uma barra está efetivamente ativa
+        // com layout Frame (tratado em SettingsData.updateBarConfig). Selecionar o
+        // layout Frame em uma barra desativada deve persistir o layout sem ligar
+        // frameEnabled nem criar qualquer superfície ou slot.
+        // Use setBarIsland for island layout changes to keep layout and island flag in sync.
+        if (mode === "island") {
             SettingsData.setBarIsland(target.id, true);
             return;
-        default:
-            if (SettingsData.frameEnabled)
-                SettingsData.set("frameEnabled", false);
-            if (target)
-                SettingsData.setBarIsland(target.id, false);
-            return;
         }
+        // If switching away from island layout, clear the island flag.
+        if (SettingsData.isIslandBarConfig(target)) {
+            SettingsData.setBarIsland(target.id, false);
+        }
+        SettingsData.updateBarConfig(target.id, {
+            layout: mode
+        });
+        // A reconciliação da infraestrutura Frame é feita dentro de
+        // SettingsData.updateBarConfig(), que verifica se ainda há demanda
+        // legítima pelo Frame (barras Frame-hosted ativas, dock no Frame,
+        // hover zone do launcher, modo separate) antes de desligar
+        // frameEnabled. Isso evita gravações duplicadas e mantém a lógica
+        // centralizada em um único ponto.
     }
 
     width: parent?.width ?? 0

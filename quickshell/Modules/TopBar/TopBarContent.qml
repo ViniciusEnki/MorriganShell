@@ -27,7 +27,7 @@ Item {
     readonly property real outlineThickness: (barConfig?.widgetOutlineEnabled ?? false) ? (barConfig?.widgetOutlineThickness ?? 1) : 0
     readonly property real _edgeBaseMargin: Math.max(Theme.spacingXS, innerPadding * 0.8)
     readonly property bool _hasBarWindow: barWindow !== undefined && barWindow !== null
-    readonly property bool _usesFrameBarChrome: _hasBarWindow && (barWindow.usesFrameBarChrome ?? false)
+    readonly property bool _usesFrameBarChrome: _hasBarWindow && barConfig?.layout === "frame" && (barWindow.usesFrameBarChrome ?? false)
     readonly property bool _barIsVertical: _hasBarWindow ? barWindow.isVertical : false
     readonly property string _barScreenName: _hasBarWindow ? (barWindow.screenName || "") : ""
     readonly property bool hasAdjacentTopBarLive: _hasBarWindow && barWindow.hasAdjacentTopBar
@@ -69,14 +69,14 @@ Item {
         if (!_barIsVertical)
             return 0;
         if (_usesFrameBarChrome)
-            return hasAdjacentTopBarLive ? (_edgeBaseMargin + SettingsData.frameEdgeReservation(barWindow.screen, "top") + _frameInsetExtra) : _frameInsetResolved;
+            return hasAdjacentTopBarLive ? (_edgeBaseMargin + SettingsData.frameHostedEdgeReservation(barWindow.screen, "top") + _frameInsetExtra) : _frameInsetResolved;
         return Math.max(0, _barInsetPadding);
     }
     readonly property real _bottomMargin: {
         if (!_barIsVertical)
             return 0;
         if (_usesFrameBarChrome)
-            return hasAdjacentBottomBarLive ? (_edgeBaseMargin + SettingsData.frameEdgeReservation(barWindow.screen, "bottom") + _frameInsetExtra) : _frameInsetResolved;
+            return hasAdjacentBottomBarLive ? (_edgeBaseMargin + SettingsData.frameHostedEdgeReservation(barWindow.screen, "bottom") + _frameInsetExtra) : _frameInsetResolved;
         return Math.max(0, _barInsetPadding);
     }
 
@@ -573,8 +573,7 @@ Item {
         const onLoaded = function () {
             if (!loader.item)
                 return;
-            if (loader.loaded)
-                loader.loaded.disconnect(onLoaded);
+            loader.itemChanged.disconnect(onLoaded);
             const pending = topBarContent._pendingPopoutOpenSpec;
             if (!pending || pending.loader !== loader)
                 return;
@@ -587,8 +586,7 @@ Item {
             onLoaded();
             return;
         }
-        if (loader.loaded)
-            loader.loaded.connect(onLoaded);
+        loader.itemChanged.connect(onLoaded);
     }
 
     function _finishWidgetPopoutOpen(spec, popout) {

@@ -19,8 +19,6 @@ Item {
     onSelectedBarIdChanged: {
         if (SettingsUiState.selectedBarId !== selectedBarId)
             SettingsUiState.selectedBarId = selectedBarId;
-        if (TopBarEditingModel.initialized && TopBarEditingModel.isEditingPerInstance)
-            TopBarEditingModel.setBarId(selectedBarId);
     }
 
     Connections {
@@ -47,15 +45,13 @@ Item {
         return SettingsData.barConfigs[index].name || I18n.tr("Bar %1", "numbered name for an unnamed bar, %1 is its position").arg(index + 1);
     }
 
-    // Position of the currently selected bar, read from the TopBarEditingModel draft
-    // so the selector reflects the draft value (and Apply/Discard operate on it).
+    // Position of the currently selected bar, read from SettingsData so the selector
+    // reflects the selected bar's own configuration and shares the same source of
+    // truth as the other general and visual settings.
     readonly property int selectedBarPosition: {
         selectedBarId;
-        TopBarEditingModel.initialized;
-        TopBarEditingModel.editingBarId;
-        TopBarEditingModel.hasDraftChanges;
-        const drafted = TopBarEditingModel.read("barConfig.position");
-        return typeof drafted === "number" ? drafted : (selectedBarConfig?.position ?? SettingsData.Position.Top);
+        SettingsData.barConfigs;
+        return selectedBarConfig?.position ?? SettingsData.Position.Top;
     }
 
     property bool selectedBarIsVertical: {
@@ -194,13 +190,6 @@ Item {
         horizontalBarChangeDebounce.restart();
     }
 
-    Component.onCompleted: {
-        // Initialize the editing model from the real state so the position
-        // selector reads from (and writes to) the per-bar draft buffer.
-        if (!TopBarEditingModel.initialized)
-            TopBarEditingModel.initializeFromReal();
-    }
-
     function createNewBar() {
         if (SettingsData.barConfigs.length >= 4)
             return;
@@ -270,9 +259,10 @@ Item {
         const newBar = {
             id: newId,
             name: "Bar " + (SettingsData.barConfigs.length + 1),
+            layout: "standard",
             enabled: true,
             position: defaultBar.position ?? 0,
-            screenPreferences: [],
+            screenPreferences: ["all"],
             showOnLastDisplay: false,
             leftWidgets: defaultBar.leftWidgets || [],
             centerWidgets: defaultBar.centerWidgets || [],
@@ -339,8 +329,6 @@ Item {
     }
 
     function toggleBarEnabled(barId) {
-        if (barId === "default" && !SettingsData.isIslandBarConfig(SettingsData.getBarConfig(barId)))
-            return;
         const config = SettingsData.getBarConfig(barId);
         if (!config)
             return;
@@ -468,7 +456,7 @@ Item {
                         Layout.fillWidth: true
                     }
 
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Add Bar")
                         iconName: "add"
                         buttonHeight: 32
@@ -669,7 +657,7 @@ Item {
                 settingKey: "barEnable"
                 iconName: selectedBarConfig?.enabled ? "visibility" : "visibility_off"
                 title: topBarTab.selectedBarIsIsland ? I18n.tr("Enable Island") : I18n.tr("Enable Bar")
-                visible: !topBarTab.appearanceOnly && (selectedBarId !== "default" || topBarTab.selectedBarIsIsland)
+                visible: !topBarTab.appearanceOnly
 
                 SettingsToggleRow {
                     text: topBarTab.selectedBarIsIsland ? I18n.tr("Toggle the Island on this instance's displays") : I18n.tr("Toggle visibility of this bar configuration")
@@ -718,8 +706,9 @@ Item {
                         onSelectionChanged: (index, selected) => {
                             if (!selected || index < 0 || index >= topBarTab.positionChoices.length)
                                 return;
-                            TopBarEditingModel.write("barConfig.position", topBarTab.positionChoices[index]);
-                            TopBarEditingModel.apply();
+                            SettingsData.updateBarConfig(selectedBarId, {
+                                position: topBarTab.positionChoices[index]
+                            });
                             notifyHorizontalBarChange();
                         }
                     }

@@ -61,6 +61,7 @@ Item {
     property alias wheelEnabled: slider.wheelEnabled
     property alias thumbOutlineColor: slider.thumbOutlineColor
     property int defaultValue: -1
+    property bool showInlineValue: false
 
     signal sliderValueChanged(int newValue)
     signal sliderDragFinished(int finalValue)
@@ -89,10 +90,11 @@ Item {
                 id: labelColumn
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingXS
-                width: parent.width - resetButtonContainer.width - Theme.spacingS
+                width: Math.max(0, parent.width - resetButtonContainer.width - Theme.spacingS - (root.showInlineValue ? valueLabel.width + Theme.spacingS : 0))
 
                 StyledText {
                     text: root.text
+                    wrapMode: root.showInlineValue ? Text.WordWrap : Text.NoWrap
                     font.pixelSize: Theme.fontSizeMedium
                     font.weight: Font.Medium
                     color: Theme.surfaceText
@@ -110,6 +112,17 @@ Item {
                     visible: root.description !== ""
                     horizontalAlignment: Text.AlignLeft
                 }
+            }
+
+            StyledText {
+                id: valueLabel
+                visible: root.showInlineValue
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.showInlineValue ? slider.formatValue(slider.value) : ""
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Font.Medium
+                font.features: { "tnum": 1 }
+                color: Theme.surfaceVariantText
             }
 
             Item {
@@ -145,7 +158,7 @@ Item {
             id: slider
             width: parent.width
             height: 32
-            showValue: true
+            showValue: !root.showInlineValue
             wheelEnabled: false
             thumbOutlineColor: Theme.surfaceContainerHigh
             onSliderValueChanged: newValue => root.sliderValueChanged(newValue)

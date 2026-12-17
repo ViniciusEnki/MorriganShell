@@ -137,6 +137,8 @@ PanelWindow {
                 continue;
             if (SettingsData.isIslandBarConfig(bc))
                 continue;
+            if (SettingsData.isFrameBarConfig(bc))
+                continue;
             if (!SettingsData.barConfigCoversScreen(bc, screen))
                 continue;
             const innerPadding = bc.innerPadding ?? (defaultBar?.innerPadding ?? 4);

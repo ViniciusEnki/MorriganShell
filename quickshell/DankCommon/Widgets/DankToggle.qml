@@ -26,8 +26,31 @@ Item {
     readonly property int trackHeight: 30
     readonly property int insetCircle: 24
 
-    width: showText ? parent.width : trackWidth
-    height: showText ? Math.max(trackHeight, textColumn.implicitHeight + Style.spacingM * 2) : trackHeight
+    // Settings Interface scoped overrides (sentinels preserve default behavior)
+    property string toggleTrackColorOn: "default"
+    property string toggleTrackColorOff: "default"
+    property string toggleThumbColorOn: "default"
+    property string toggleThumbColorOff: "default"
+    property string toggleTextColor: "default"
+    property string toggleBorderColor: "default"
+    property int toggleRadius: -1
+    property int toggleWidth: 52
+    property int toggleHeight: 30
+    property real toggleOpacity: 1.0
+
+    readonly property color effToggleTrackColorOn: toggleTrackColorOn !== "default" ? Qt.color(toggleTrackColorOn) : Style.primary
+    readonly property color effToggleTrackColorOff: toggleTrackColorOff !== "default" ? Qt.color(toggleTrackColorOff) : Style.surfaceVariantAlpha
+    readonly property color effToggleThumbColorOn: toggleThumbColorOn !== "default" ? Qt.color(toggleThumbColorOn) : Style.surface
+    readonly property color effToggleThumbColorOff: toggleThumbColorOff !== "default" ? Qt.color(toggleThumbColorOff) : Style.outline
+    readonly property color effToggleTextColor: toggleTextColor !== "default" ? Qt.color(toggleTextColor) : Style.surfaceText
+    readonly property color effToggleBorderColor: toggleBorderColor !== "default" ? Qt.color(toggleBorderColor) : Style.outline
+    readonly property int effToggleRadius: toggleRadius >= 0 ? toggleRadius : Style.cornerRadius
+    readonly property int effToggleWidth: toggleWidth >= 0 ? toggleWidth : 52
+    readonly property int effToggleHeight: toggleHeight >= 0 ? toggleHeight : 30
+    readonly property real effToggleOpacity: toggleOpacity >= 0 ? toggleOpacity : 1.0
+
+    width: showText ? parent.width : effToggleWidth
+    height: showText ? Math.max(effToggleHeight, textColumn.implicitHeight + Style.spacingM * 2) : effToggleHeight
     activeFocusOnTab: enabled
 
     Keys.onPressed: event => {
@@ -51,7 +74,7 @@ Item {
     StyledRect {
         id: background
         anchors.fill: parent
-        radius: showText ? Style.cornerRadius : 0
+        radius: showText ? effToggleRadius : 0
         color: "transparent"
         visible: showText
 
@@ -83,6 +106,7 @@ Item {
                 text: toggle.text
                 font.pixelSize: Style.fontSizeMedium
                 font.weight: Font.Medium
+                color: toggleTextColor !== "default" ? Qt.color(toggleTextColor) : Style.surfaceText
                 opacity: toggle.enabled ? 1 : 0.4
                 width: parent.width
                 horizontalAlignment: Text.AlignLeft
@@ -91,7 +115,7 @@ Item {
             StyledText {
                 text: toggle.description
                 font.pixelSize: Style.fontSizeSmall
-                color: toggle.descriptionColor
+                color: toggleTextColor !== "default" ? Qt.color(toggleTextColor) : Style.surfaceVariantText
                 wrapMode: Text.WordWrap
                 width: parent.width
                 visible: toggle.description.length > 0
@@ -103,19 +127,19 @@ Item {
     StyledRect {
         id: toggleTrack
 
-        width: showText ? trackWidth : Math.max(parent.width, trackWidth)
-        height: showText ? trackHeight : Math.max(parent.height, trackHeight)
+        width: showText ? effToggleWidth : Math.max(parent.width, effToggleWidth)
+        height: showText ? effToggleHeight : Math.max(parent.height, effToggleHeight)
         anchors.right: parent.right
         anchors.rightMargin: showText ? Style.spacingM : 0
         anchors.verticalCenter: parent.verticalCenter
-        radius: Style.cornerRadius
+        radius: effToggleRadius
 
         // Distinguish disabled checked vs unchecked so unchecked disabled switches don't look enabled
-        color: !toggle.enabled ? (toggle.checked ? Qt.alpha(Style.surfaceText, 0.12) : Style.withAlpha(Qt.alpha(Style.surfaceText, 0.12), 0)) : (toggle.checked ? Style.primary : Style.surfaceVariantAlpha)
+        color: !toggle.enabled ? (toggle.checked ? Qt.alpha(Style.surfaceText, 0.12) : Style.withAlpha(Qt.alpha(Style.surfaceText, 0.12), 0)) : (toggle.checked ? effToggleTrackColorOn : effToggleTrackColorOff)
         opacity: toggle.toggling ? 0.6 : 1
 
         // M3 disabled unchecked border: on surface 12% opacity
-        border.color: toggle.checked ? Style.withAlpha(Style.outline, 0) : (!toggle.enabled ? Qt.alpha(Style.surfaceText, 0.12) : Style.outline)
+        border.color: toggle.checked ? Style.withAlpha(Style.outline, 0) : (!toggle.enabled ? Qt.alpha(Style.surfaceText, 0.12) : effToggleBorderColor)
 
         readonly property int pad: Math.round((height - thumb.width) / 2)
         readonly property int edgeLeft: pad
@@ -126,13 +150,13 @@ Item {
 
             width: toggle.checked ? insetCircle : insetCircle - 4
             height: toggle.checked ? insetCircle : insetCircle - 4
-            radius: Style.cornerRadius
+            radius: effToggleRadius
             anchors.verticalCenter: parent.verticalCenter
 
             // M3 disabled thumb:
-            // checked = solid surface | unchecked = outlined off-state thumb
-            color: !toggle.enabled ? (toggle.checked ? Style.surface : Style.withAlpha(Style.surface, 0)) : (toggle.checked ? Style.surface : Style.outline)
-            border.color: !toggle.enabled ? (toggle.checked ? Style.withAlpha(Qt.alpha(Style.surfaceText, 0.38), 0) : Qt.alpha(Style.surfaceText, 0.38)) : Style.outline
+// checked = solid surface | unchecked = outlined off-state thumb
+            color: !toggle.enabled ? (toggle.checked ? effToggleThumbColorOn : Style.withAlpha(effToggleThumbColorOff, 0)) : (toggle.checked ? effToggleThumbColorOn : effToggleThumbColorOff)
+            border.color: !toggle.enabled ? (toggle.checked ? Style.withAlpha(Qt.alpha(Style.surfaceText, 0.38), 0) : Qt.alpha(Style.surfaceText, 0.38)) : effToggleBorderColor
             border.width: (toggle.checked && toggle.enabled) ? 1 : 2
 
             x: toggle.checked ? toggleTrack.edgeRight : toggleTrack.edgeLeft
@@ -174,7 +198,7 @@ Item {
                 name: "check"
                 size: 20
                 // M3 disabled icon: on surface 38%
-                color: toggle.enabled ? Style.surfaceText : Qt.alpha(Style.surfaceText, 0.38)
+                color: toggle.enabled ? effToggleTextColor : Qt.alpha(effToggleTextColor, 0.38)
                 filled: true
                 opacity: (toggle.checked && toggle.enabled) ? 1 : 0
                 scale: (toggle.checked && toggle.enabled) ? 1 : 0.6

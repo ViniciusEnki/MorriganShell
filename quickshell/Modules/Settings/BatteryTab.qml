@@ -263,7 +263,7 @@ done
                         height: 1
                     }
 
-                    DankButton {
+                    SettingsButton {
                         id: applyButton
                         text: I18n.tr("Apply to Hardware")
                         iconName: "lock"

@@ -8,6 +8,7 @@ import Quickshell.Services.UPower
 import qs.Common
 import qs.Services
 import qs.Modules.Settings.DisplayConfig
+import "Common/settings/SettingsSpec.js" as Spec
 
 Item {
     id: root
@@ -1024,7 +1025,7 @@ Item {
         }
 
         function get(key: string): string {
-            return JSON.stringify(SettingsData?.[key]);
+            return JSON.stringify(Spec.isInterfaceKey(key) ? SettingsData.interfaceValue(key) : SettingsData?.[key]);
         }
 
         function dump(): string {
@@ -1071,6 +1072,8 @@ Item {
                 }
 
                 log.warn("Setting:", key, value);
+                if (Spec.isInterfaceKey(key))
+                    return SettingsData.set(key, value) ? "SETTINGS_SET_SUCCESS" : "SETTINGS_SET_FAILURE";
                 SettingsData[key] = value;
                 SettingsData.saveSettings();
                 return "SETTINGS_SET_SUCCESS";

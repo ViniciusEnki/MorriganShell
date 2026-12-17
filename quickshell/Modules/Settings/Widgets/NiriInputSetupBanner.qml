@@ -3,6 +3,7 @@ import QtQuick
 import qs.Common
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 import "../../../Common/ConfigIncludeResolve.js" as ConfigIncludeResolve
 
 StyledRect {
@@ -142,7 +143,7 @@ StyledRect {
             }
         }
 
-        DankButton {
+        SettingsButton {
             id: fixButton
             visible: root.showSetup
             text: root.fixing ? I18n.tr("Setting up...") : I18n.tr("Setup")

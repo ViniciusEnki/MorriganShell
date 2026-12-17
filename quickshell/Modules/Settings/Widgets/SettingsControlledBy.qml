@@ -4,6 +4,7 @@ import QtQuick
 import qs.Common
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 StyledRect {
     id: root
@@ -90,7 +91,7 @@ StyledRect {
             }
         }
 
-        DankButton {
+        SettingsButton {
             id: openButton
             anchors.verticalCenter: parent.verticalCenter
             text: root.buttonText

@@ -4,6 +4,7 @@ import qs.Common
 import qs.DankCommon.Common as DankCommon
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 Item {
     id: aboutTab
@@ -298,7 +299,7 @@ Item {
 
                         property bool compactMode: parent.width < 450
 
-                        DankButton {
+                        SettingsButton {
                             id: docsButton
                             text: resourceButtonsRow.compactMode ? "" : I18n.tr("Docs")
                             iconName: "menu_book"
@@ -314,7 +315,7 @@ Item {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: pluginsButton
                             text: resourceButtonsRow.compactMode ? "" : I18n.tr("Plugins")
                             iconName: "extension"
@@ -330,7 +331,7 @@ Item {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: githubButton
                             text: resourceButtonsRow.compactMode ? "" : I18n.tr("GitHub")
                             iconName: "code"
@@ -346,7 +347,7 @@ Item {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: kofiButton
                             text: resourceButtonsRow.compactMode ? "" : I18n.tr("Ko-fi")
                             iconName: "favorite"
@@ -835,7 +836,7 @@ Item {
                         anchors.left: parent.left
                         spacing: Theme.spacingS
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("Show Welcome")
                             iconName: "waving_hand"
                             backgroundColor: Theme.surfaceTextHover
@@ -843,7 +844,7 @@ Item {
                             onClicked: FirstLaunchService.showWelcome()
                         }
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("System Check")
                             iconName: "vital_signs"
                             backgroundColor: Theme.surfaceTextHover

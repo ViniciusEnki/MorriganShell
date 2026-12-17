@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Common
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 import qs.Services
 
 StyledRect {
@@ -242,7 +243,7 @@ StyledRect {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: Theme.spacingS
 
-                                DankButton {
+                                SettingsButton {
                                     text: I18n.tr("Diff")
                                     iconName: "open_in_new"
                                     visible: !!modelData.diffUrl || !!modelData.repo
@@ -253,7 +254,7 @@ StyledRect {
                                     }
                                 }
 
-                                DankButton {
+                                SettingsButton {
                                     text: I18n.tr("Update")
                                     iconName: "download"
                                     enabled: !root.isUpdating
@@ -282,7 +283,7 @@ StyledRect {
             spacing: Theme.spacingM
             visible: !isUpdating
 
-            DankButton {
+            SettingsButton {
                 text: I18n.tr("Cancel")
                 iconName: "close"
                 backgroundColor: Theme.floatingWindowFieldColor
@@ -290,7 +291,7 @@ StyledRect {
                 onClicked: root.hide()
             }
 
-            DankButton {
+            SettingsButton {
                 text: I18n.tr("Update All")
                 iconName: "download"
                 enabled: root.updatesList.length > 0

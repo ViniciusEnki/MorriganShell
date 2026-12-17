@@ -6,6 +6,7 @@ import qs.Common
 import qs.Modals.Common
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 Item {
     id: keybindsTab
@@ -629,7 +630,7 @@ Item {
                             }
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: fixButton
                             visible: !warningBox.showLegacy && warningBox.showSetup
                             text: KeybindsService.fixing ? I18n.tr("Setting up...") : I18n.tr("Setup")
@@ -747,23 +748,23 @@ Item {
                 Flow {
                     width: parent.width
                     spacing: Theme.spacingS
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Refresh")
                         enabled: !keybindsTab.editBusy && !keybindsTab.editInvalidated
                         onClicked: keybindsTab.reloadEdit()
                     }
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Accept reviewed changes", "Aqueous keyboard shortcut editor, retaining an unsaved edit while reviewing current bindings")
                         visible: keybindsTab.reviewingEdit && !!keybindsTab.reviewSnapshot
                         enabled: !keybindsTab.editBusy && !keybindsTab.editInvalidated
                         onClicked: keybindsTab.acceptReview()
                     }
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Discard")
                         enabled: !keybindsTab.editBusy && !KeybindsService.bindMutationBusy
                         onClicked: keybindsTab.discardEdit()
                     }
-                    DankButton {
+                    SettingsButton {
                         text: I18n.tr("Remove")
                         visible: keybindsTab.hasEditDraft && keybindsTab.editDraft.operation !== "set"
                         enabled: !keybindsTab.editBusy && !keybindsTab.reviewingEdit && !keybindsTab.editInvalidated

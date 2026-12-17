@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Common
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 StyledRect {
     id: root
@@ -73,7 +74,7 @@ StyledRect {
                 }
             }
 
-            DankButton {
+            SettingsButton {
                 id: fixButton
                 visible: !root.showLegacy && root.showSetup
                 text: DisplayConfigState.fixingInclude ? I18n.tr("Setting up...") : I18n.tr("Setup")

@@ -24,7 +24,16 @@ Item {
     property string _barLayoutStateJson: {
         if (!barSurfacesLoaded)
             return "[]";
-        const configs = SettingsData.getBarKindConfigs();
+        const configs = SettingsData.barConfigs.filter(c => {
+            // Islands use DankIsland, not TopBar; skip them.
+            if (SettingsData.isIslandBarConfig(c))
+                return false;
+            // Frame-layout bars get a TopBar.qml context instance for registration,
+            // models, hyprlandOverviewLoader and systemTrayMenuOpen. The standalone
+            // TopBarWindow is suppressed per-screen by TopBar.qml's barVariants when
+            // CompositorService.frameHostsBarForConfig() returns true (connected mode).
+            return true;
+        });
         const mapped = configs.map(c => ({
                     id: c.id,
                     position: c.position,
@@ -119,7 +128,11 @@ Item {
         property var hyprlandOverviewLoaderRef: hyprlandOverviewLoader
 
         // Horizontal bars must claim their exclusive zones first, so vertical bars wait for every enabled horizontal bar to load
-        readonly property int horizontalWanted: SettingsData.getBarKindConfigs().filter(c => (c.enabled ?? false) && c.position !== SettingsData.Position.Left && c.position !== SettingsData.Position.Right).length
+        readonly property int horizontalWanted: SettingsData.getBarKindConfigs().filter(c => {
+            if (SettingsData.connectedFrameModeActive && c.layout === "frame")
+                return false;
+            return (c.enabled ?? false) && c.position !== SettingsData.Position.Left && c.position !== SettingsData.Position.Right;
+        }).length
         property int horizontalReady: 0
         onHorizontalWantedChanged: recountHorizontalReady()
 

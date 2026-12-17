@@ -413,7 +413,7 @@ SettingsCard {
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: copyBtn
                             iconName: "content_copy"
                             backgroundColor: "transparent"

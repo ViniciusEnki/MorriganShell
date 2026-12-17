@@ -600,7 +600,7 @@ Item {
     function _frameEdgeInset(side) {
         if (!root.frameOwnsConnectedChrome)
             return 0;
-        return Math.max(0, SettingsData.frameEdgeReservation(root.screen, side));
+        return Math.max(0, SettingsData.frameHostedEdgeReservation(root.screen, side));
     }
 
     function _edgeGapFor(side, popupGap) {

@@ -502,7 +502,7 @@ Item {
                 }
             }
 
-            DankButton {
+            SettingsButton {
                 id: includeFixButton
                 visible: !includeWarningBox.showLegacy && includeWarningBox.showSetup
                 text: includeWarningBox.fixing ? I18n.tr("Setting up...") : I18n.tr("Setup")
@@ -1190,7 +1190,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                         }
 
-                        DankButton {
+                        SettingsButton {
                             text: I18n.tr("Browse Themes", "browse themes button")
                             iconName: "store"
                             anchors.horizontalCenter: parent.horizontalCenter

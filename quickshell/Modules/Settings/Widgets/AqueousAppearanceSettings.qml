@@ -4,6 +4,7 @@ import QtQuick
 import qs.Common
 import qs.Services
 import qs.Widgets
+import qs.Modules.Settings.Widgets
 
 SettingsCard {
     id: root
@@ -179,17 +180,17 @@ SettingsCard {
         Flow {
             width: parent.width
             spacing: Theme.spacingS
-            DankButton {
+            SettingsButton {
                 text: I18n.tr("Apply Changes")
                 enabled: root.supported && !root.busy && !AqueousConfigService.busy && Object.keys(root.changes).length > 0
                 onClicked: root.apply(false)
             }
-            DankButton {
+            SettingsButton {
                 text: I18n.tr("Retry")
                 enabled: root.supported && !root.busy && !AqueousConfigService.busy && root.partial
                 onClicked: root.apply(true)
             }
-            DankButton {
+            SettingsButton {
                 text: I18n.tr("Refresh")
                 enabled: !root.busy && !AqueousConfigService.busy
                 onClicked: root.reload()

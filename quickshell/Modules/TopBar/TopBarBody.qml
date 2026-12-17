@@ -452,7 +452,8 @@ Item {
     readonly property color _surfaceContainer: Theme.surfaceContainer
     readonly property string _barId: barConfig?.id ?? "default"
     property real _backgroundAlpha: barConfig?.transparency ?? 1.0
-    readonly property color _bgColor: (FrameTransitionState.effectiveFrameEnabled && usesFrameBarChrome) ? Theme.withAlpha(SettingsData.effectiveFrameColor, SettingsData.frameOpacity) : Theme.withAlpha(_surfaceContainer, _backgroundAlpha)
+    readonly property bool _usesFrameChrome: barConfig?.layout === "frame" && usesFrameBarChrome
+    readonly property color _bgColor: _usesFrameChrome ? Theme.withAlpha(SettingsData.effectiveFrameColor, SettingsData.frameOpacity) : Theme.withAlpha(_surfaceContainer, _backgroundAlpha)
 
     function _updateBackgroundAlpha() {
         const live = SettingsData.barConfigs.find(c => c.id === _barId);
@@ -485,7 +486,7 @@ Item {
     }
 
     // Flatten/spacing collapse for maximized windows only applies to frame-integrated layout
-    readonly property bool flattenForMaximizedWindow: !FrameTransitionState.effectiveFrameEnabled || usesFrameBarChrome
+    readonly property bool flattenForMaximizedWindow: _usesFrameChrome || barConfig?.layout !== "frame" || !SettingsData.frameEnabled
 
     property bool hasMaximizedToplevel: false
     property bool shouldHideForWindows: false
@@ -607,8 +608,8 @@ Item {
         shouldHideForWindows = filtered.length > 0;
     }
 
-    readonly property bool edgeAttached: (barConfig?.attachToScreenEdge ?? false) && !(FrameTransitionState.effectiveFrameEnabled && usesFrameBarChrome)
-    property real effectiveSpacing: (FrameTransitionState.effectiveFrameEnabled && usesFrameBarChrome) ? 0 : ((edgeAttached || (flattenForMaximizedWindow && hasMaximizedToplevel)) ? 0 : (barConfig?.spacing ?? 4))
+    readonly property bool edgeAttached: (barConfig?.attachToScreenEdge ?? false) && !_usesFrameChrome
+    property real effectiveSpacing: _usesFrameChrome ? 0 : ((edgeAttached || (flattenForMaximizedWindow && hasMaximizedToplevel)) ? 0 : (barConfig?.spacing ?? 4))
 
     Behavior on effectiveSpacing {
         enabled: barWindow.hostWindow?.visible ?? false
@@ -619,15 +620,15 @@ Item {
     }
 
     readonly property int notificationCount: NotificationService.notifications.length
-    readonly property real effectiveBarThickness: (FrameTransitionState.effectiveFrameEnabled && usesFrameBarChrome) ? SettingsData.frameBarSize : Theme.barThickness(barConfig?.innerPadding ?? 4, _dpr)
+    readonly property real effectiveBarThickness: _usesFrameChrome ? SettingsData.frameBarSize : Theme.barThickness(barConfig?.innerPadding ?? 4, _dpr)
     readonly property real effectiveBarLengthPadding: {
-        if ((FrameTransitionState.effectiveFrameEnabled && usesFrameBarChrome) || (flattenForMaximizedWindow && hasMaximizedToplevel))
+        if (_usesFrameChrome || (flattenForMaximizedWindow && hasMaximizedToplevel))
             return 0;
         const pad = Math.max(0, barConfig?.barLengthPadding ?? 0);
         const length = isVertical ? height : width;
         return length > 0 ? Math.min(pad, Math.max(0, length / 2 - effectiveSpacing)) : pad;
     }
-    readonly property bool effectiveOpenOnOverview: (FrameTransitionState.effectiveFrameEnabled && usesFrameBarChrome) ? SettingsData.frameShowOnOverview : (barConfig?.openOnOverview ?? false)
+    readonly property bool effectiveOpenOnOverview: _usesFrameChrome ? SettingsData.frameShowOnOverview : (barConfig?.openOnOverview ?? false)
     readonly property real widgetThickness: Theme.barWidgetThickness(barConfig?.innerPadding ?? 4, _dpr)
 
     readonly property bool hasAdjacentTopBar: {
@@ -639,6 +640,8 @@ Item {
             if (!bc.enabled || bc.id === barConfig?.id)
                 return false;
             if (SettingsData.isIslandBarConfig(bc))
+                return false;
+            if (SettingsData.isFrameBarConfig(bc))
                 return false;
             if (bc.autoHide)
                 return false;
@@ -659,6 +662,8 @@ Item {
             if (!bc.enabled || bc.id === barConfig?.id)
                 return false;
             if (SettingsData.isIslandBarConfig(bc))
+                return false;
+            if (SettingsData.isFrameBarConfig(bc))
                 return false;
             if (bc.autoHide)
                 return false;
@@ -681,6 +686,8 @@ Item {
                 return false;
             if (SettingsData.isIslandBarConfig(bc))
                 return false;
+            if (SettingsData.isFrameBarConfig(bc))
+                return false;
             if (bc.autoHide)
                 return false;
             if (!(bc.visible ?? true))
@@ -701,6 +708,8 @@ Item {
             if (!bc.enabled || bc.id === barConfig?.id)
                 return false;
             if (SettingsData.isIslandBarConfig(bc))
+                return false;
+            if (SettingsData.isFrameBarConfig(bc))
                 return false;
             if (bc.autoHide)
                 return false;

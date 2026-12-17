@@ -179,7 +179,7 @@ Item {
                                 }
                             }
 
-                            DankButton {
+                            SettingsButton {
                                 width: 24
                                 height: 24
                                 iconName: "check"
@@ -279,7 +279,7 @@ Item {
                                 }
                             }
 
-                            DankButton {
+                            SettingsButton {
                                 width: 24
                                 height: 24
                                 iconName: "check"

@@ -1567,7 +1567,7 @@ Item {
                             height: 1
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: cancelButton
                             visible: hotspotCard.editing
                             text: I18n.tr("Cancel", "cancel hotspot editing action")
@@ -1577,7 +1577,7 @@ Item {
                             onClicked: hotspotCard.stopEditing()
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: editButton
                             visible: !hotspotCard.showForm
                             text: I18n.tr("Edit", "edit hotspot action")
@@ -1589,7 +1589,7 @@ Item {
                             onClicked: hotspotCard.beginEditing()
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: saveButton
                             visible: hotspotCard.showForm
                             text: hotspotCard.passwordLoading ? I18n.tr("Loading...", "hotspot password loading status") : (NetworkService.hotspotBusy ? I18n.tr("Saving...", "hotspot configuration saving status") : I18n.tr("Save", "save hotspot configuration action"))
@@ -1601,7 +1601,7 @@ Item {
                             onClicked: hotspotCard.saveOnly()
                         }
 
-                        DankButton {
+                        SettingsButton {
                             id: startStopButton
                             text: {
                                 if (NetworkService.hotspotEnabled)

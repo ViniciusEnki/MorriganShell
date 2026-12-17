@@ -78,6 +78,17 @@ Singleton {
     property var _originalEditingLayout: "standard"
     property var _originalEditingBarId: ""
 
+    // Visual properties that are sanitized when a bar becomes Frame-hosted in connected mode.
+    // Used to report exactly which of these were explicitly modified by the editor,
+    // so SettingsData can distinguish "user changed this" from "copied from state".
+    readonly property var _visualPropertyKeys: [
+        "shadowIntensity",
+        "squareCorners",
+        "attachToScreenEdge",
+        "gothCornersEnabled",
+        "borderEnabled"
+    ]
+
     // ========================================================================
     // Computed State
     // ========================================================================
@@ -113,6 +124,7 @@ Singleton {
     readonly property var _barDefaults: ({
         "id": "default",
         "name": "Main Bar",
+        "layout": "standard",
         "enabled": true,
         "position": 0,
         "screenPreferences": ["all"],
@@ -351,6 +363,7 @@ Singleton {
         config.screenPreferences = ["all"];
         if (makeIsland) {
             config.island = true;
+            config.layout = "island";
             for (const key in root._islandDefaults) {
                 config[key] = root._islandDefaults[key];
             }
@@ -674,6 +687,23 @@ Singleton {
         return _originalFrameConfig || _deepCloneFrameConfig();
     }
 
+    // Retorna as chaves das cinco propriedades visuais que foram alteradas no buffer
+    // de edição em relação ao estado original (baseline da edição).
+    // A comparação é feita contra originalConfig (estado no início da edição),
+    // não contra o estado persistido, que pode estar sanitizado.
+    function _getChangedVisualKeys(barId) {
+        const entry = barConfigs[barId];
+        if (!entry || !entry.originalConfig) return [];
+        const changed = [];
+        for (let i = 0; i < _visualPropertyKeys.length; i++) {
+            const key = _visualPropertyKeys[i];
+            if (entry.config[key] !== entry.originalConfig[key]) {
+                changed.push(key);
+            }
+        }
+        return changed;
+    }
+
     function syncFromReal() {
         if (!initialized)
             return;
@@ -734,6 +764,14 @@ Singleton {
                 }
                 return configs;
             })() : undefined,
+            barConfigChangedKeys: isEditingPerInstance ? (function() {
+                const keys = {};
+                for (const barId in barConfigs) {
+                    const changed = _getChangedVisualKeys(barId);
+                    if (changed.length > 0) keys[barId] = changed;
+                }
+                return keys;
+            })() : undefined,
             frameStyleBackups: isEditingFrame ? undefined : undefined, // Frame style backups managed by SettingsData
         };
 
@@ -741,6 +779,7 @@ Singleton {
         const result = SettingsData.transactionAPI.applyTransaction({
             frameConfig: transaction.frameConfig,
             barConfigs: transaction.barConfigs,
+            barConfigChangedKeys: transaction.barConfigChangedKeys,
             frameStyleBackups: transaction.frameStyleBackups,
         });
 
@@ -813,10 +852,10 @@ Singleton {
             return { success: false, message: "No bar instance selected for island" };
         }
 
-        if (SettingsData.frameEnabled) {
-            SettingsData.set("frameEnabled", false);
-        }
-
+        // Não desligar frameEnabled diretamente. A reconciliação da infraestrutura
+        // Frame é feita por SettingsData.updateBarConfig() via _hasActiveFrameDemand(),
+        // que preserva consumidores independentes (dock no Frame, hover zone do
+        // launcher, modo separate) quando a barra deixa de ser Frame-hosted.
         const existingConfig = SettingsData.getBarConfig(editingBarId);
         if (!existingConfig) {
             const newConfig = _deepClone(barConfig);
@@ -875,10 +914,10 @@ Singleton {
             return { success: false, message: "No bar instance selected for standard layout" };
         }
 
-        if (SettingsData.frameEnabled) {
-            SettingsData.set("frameEnabled", false);
-        }
-
+        // Não desligar frameEnabled diretamente. A reconciliação da infraestrutura
+        // Frame é feita por SettingsData.updateBarConfig() via _hasActiveFrameDemand(),
+        // que preserva consumidores independentes (dock no Frame, hover zone do
+        // launcher, modo separate) quando a barra deixa de ser Frame-hosted.
         SettingsData.updateBarConfig(editingBarId, {
             island: false
         });

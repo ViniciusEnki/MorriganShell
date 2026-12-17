@@ -42,19 +42,86 @@ Item {
         return SettingsData.isIslandBarConfig(root.selectedBarConfig);
     }
 
+    // True when no bar configuration is enabled (zero enabled bars).
+    // Includes an empty barConfigs collection consistently with the zero-enabled condition.
+    readonly property bool allBarsDisabled: {
+        SettingsData.barConfigs;
+        !(SettingsData.barConfigs || []).some(cfg => cfg && cfg.enabled);
+    }
+
     function createNewBar() {
         if (SettingsData.barConfigs.length >= 4)
             return;
-        const defaultBar = SettingsData.getBarConfig("default");
-        if (!defaultBar)
-            return;
+        let defaultBar = SettingsData.getBarConfig("default");
+        if (!defaultBar) {
+            // No "default" bar exists yet (e.g. the first bar created from an empty
+            // barConfigs list). Use neutral fallback defaults so the user can still
+            // add the first bar through the UI instead of being stuck at zero bars.
+            // This does not auto-create a bar; it only enables the user's explicit
+            // Add Bar action.
+            defaultBar = {
+                position: SettingsData.Position.Top,
+                screenPreferences: [],
+                showOnLastDisplay: false,
+                leftWidgets: [],
+                centerWidgets: [],
+                rightWidgets: [],
+                spacing: 4,
+                innerPadding: 4,
+                barLengthPadding: 0,
+                bottomGap: 0,
+                attachToScreenEdge: false,
+                transparency: 1.0,
+                widgetTransparency: 1.0,
+                squareCorners: false,
+                noBackground: false,
+                gothCornersEnabled: false,
+                gothCornerRadiusValue: 12,
+                borderEnabled: false,
+                borderColor: "surfaceText",
+                borderOpacity: 1.0,
+                borderThickness: 1,
+                widgetOutlineEnabled: false,
+                widgetOutlineColor: "primary",
+                widgetOutlineOpacity: 1.0,
+                widgetOutlineThickness: 1,
+                widgetPadding: 8,
+                maximizeWidgetIcons: false,
+                maximizeWidgetText: false,
+                removeWidgetPadding: false,
+                fontScale: 1.0,
+                iconScale: 1.0,
+                autoHide: false,
+                autoHideStrict: false,
+                autoHideDelay: 250,
+                showOnWindowsOpen: false,
+                openOnOverview: false,
+                visible: true,
+                popupGapsAuto: true,
+                popupGapsManual: 4,
+                maximizeDetection: true,
+                useOverlayLayer: false,
+                scrollEnabled: true,
+                scrollXBehavior: "column",
+                scrollYBehavior: "workspace",
+                hoverPopouts: false,
+                hoverPopoutDelay: 150,
+                shadowIntensity: 0,
+                shadowOpacity: 60,
+                shadowDirectionMode: "inherit",
+                shadowDirection: "top",
+                shadowColorMode: "default",
+                shadowCustomColor: "#000000"
+            };
+        }
         const newId = "bar" + Date.now();
         const newBar = {
             id: newId,
             name: "Bar " + (SettingsData.barConfigs.length + 1),
+            layout: "standard",
             enabled: true,
             position: defaultBar.position ?? SettingsData.Position.Top,
-            screenPreferences: [],
+            screenPreferences: ["all"],
             showOnLastDisplay: false,
             leftWidgets: defaultBar.leftWidgets || [],
             centerWidgets: defaultBar.centerWidgets || [],
@@ -121,8 +188,6 @@ Item {
     }
 
     function toggleBarEnabled(barId) {
-        if (barId === "default" && !SettingsData.isIslandBarConfig(SettingsData.getBarConfig(barId)))
-            return;
         const config = SettingsData.getBarConfig(barId);
         if (!config)
             return;
@@ -184,6 +249,161 @@ Item {
                         opacity: 0.15
                     }
 
+                    // Disclaimer shown when every bar configuration is disabled.
+                    StyledRect {
+                        width: parent.width
+                        height: disclaimerContent.implicitHeight + Theme.spacingL * 2
+                    
+                        radius: Theme.cornerRadius
+                        color: Theme.withAlpha(Theme.warning, 0.10)
+                        border.color: Theme.withAlpha(Theme.warning, 0.25)
+                        border.width: 1
+                    
+                        visible: root.allBarsDisabled
+                    
+                        Column {
+                            id: disclaimerContent
+                    
+                            anchors.top: parent.top
+                            anchors.topMargin: Theme.spacingL
+                            anchors.left: parent.left
+                            anchors.leftMargin: Theme.spacingL
+                            anchors.right: parent.right
+                            anchors.rightMargin: Theme.spacingL
+                    
+                            spacing: Theme.spacingM
+                    
+                            // Warning message
+                            RowLayout {
+                                width: parent.width
+                                spacing: Theme.spacingM
+                    
+                                // Eye icon with subtle circular background
+                                Rectangle {
+                                    Layout.preferredWidth: 40
+                                    Layout.preferredHeight: 40
+                                    Layout.minimumWidth: 40
+                                    Layout.maximumWidth: 40
+                                    Layout.alignment: Qt.AlignVCenter
+                    
+                                    radius: Theme.cornerRadius
+                                    color: Theme.withAlpha(Theme.warning, 0.13)
+                    
+                                    DankIcon {
+                                        anchors.centerIn: parent
+                                        name: "visibility_off"
+                                        size: Theme.iconSize
+                                        color: Theme.warning
+                                    }
+                                }
+                    
+                                // Warning text
+                                Column {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                    
+                                    spacing: Theme.spacingS
+                    
+                                    StyledText {
+                                        text: I18n.tr("No bars are enabled")
+                                        width: parent.width
+                    
+                                        font.pixelSize: Theme.fontSizeMedium
+                                        font.weight: Font.Medium
+                                        color: Theme.warning
+                    
+                                        horizontalAlignment: Text.AlignLeft
+                                        wrapMode: Text.WordWrap
+                                    }
+                    
+                                    StyledText {
+                                        text: I18n.tr("With all bars disabled, on-screen controls and settings are harder to reach. Run the command below in a terminal to reopen TopBar settings.")
+                    
+                                        width: parent.width
+                    
+                                        font.pixelSize: Theme.fontSizeSmall
+                                        color: Theme.surfaceVariantText
+                    
+                                        horizontalAlignment: Text.AlignLeft
+                                        wrapMode: Text.WordWrap
+                                    }
+                                }
+                            }
+                    
+                            // Recovery command field — aligned with the outer card padding
+                            Rectangle {
+                                width: parent.width
+                                height: commandFieldContent.implicitHeight + Theme.spacingS * 2
+                    
+                                radius: Theme.cornerRadius
+                                color: Theme.withAlpha(Theme.surfaceText, 0.06)
+                                border.color: Theme.withAlpha(Theme.surfaceText, 0.12)
+                                border.width: 1
+                    
+                                Column {
+                                    id: commandFieldContent
+                    
+                                    anchors.top: parent.top
+                                    anchors.topMargin: Theme.spacingS
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: Theme.spacingS
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: Theme.spacingS
+                    
+                                    RowLayout {
+                                        width: parent.width
+                                        spacing: Theme.spacingS
+                    
+                                        DankIcon {
+                                            name: "terminal"
+                                            size: Theme.iconSize
+                                            color: Theme.surfaceVariantText
+                    
+                                            Layout.alignment: Qt.AlignVCenter
+                                        }
+                    
+                                        StyledText {
+                                            text: "dms ipc call settings openWith topbar"
+                    
+                                            font.pixelSize: Theme.fontSizeSmall
+                                            font.family: Theme.monoFontFamily
+                                            color: Theme.surfaceText
+                    
+                                            wrapMode: Text.WordWrap
+                                            horizontalAlignment: Text.AlignLeft
+                    
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
+                                        }
+                    
+                                        SettingsButton {
+                                            iconName: "content_copy"
+                                            backgroundColor: "transparent"
+                                            textColor: Theme.surfaceVariantText
+                                            buttonHeight: 28
+                                            horizontalPadding: 4
+                    
+                                            Layout.alignment: Qt.AlignVCenter
+                    
+                                            onClicked: {
+                                                Quickshell.execDetached([
+                                                    "dms",
+                                                    "cl",
+                                                    "copy",
+                                                    "dms ipc call settings openWith topbar"
+                                                ]);
+                    
+                                                ToastService.showInfo(
+                                                    I18n.tr("Copied to clipboard")
+                                                );
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
                     // Pill 1: Configurations
                     SettingsCard {
                         width: parent.width
@@ -362,7 +582,6 @@ Item {
                                             checked: barCard.modelData.enabled
                                             Layout.alignment: Qt.AlignVCenter
                                             onToggled: checked => root.toggleBarEnabled(barCard.modelData.id)
-                                            enabled: barCard.modelData.id !== "default" || barCard.modelData.island === true
                                         }
 
                                         DankActionButton {

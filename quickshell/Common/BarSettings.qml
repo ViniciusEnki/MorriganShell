@@ -413,11 +413,11 @@ Singleton {
     }
 
     function getEnabledBarConfigs() {
-        return barConfigs.filter(cfg => cfg.enabled && !isIslandBarConfig(cfg));
+        return barConfigs.filter(cfg => cfg.enabled && !isIslandBarConfig(cfg) && !isFrameBarConfig(cfg));
     }
 
     function getBarKindConfigs() {
-        return barConfigs.filter(cfg => !isIslandBarConfig(cfg));
+        return barConfigs.filter(cfg => !isIslandBarConfig(cfg) && !isFrameBarConfig(cfg));
     }
 
     function getPrimaryBarConfig() {
@@ -429,6 +429,24 @@ Singleton {
     }
 
     function isIslandBarConfig(cfg) {
-        return cfg && cfg.island === true;
+        return cfg && getBarLayout(cfg) === "island";
+    }
+
+    function isFrameBarConfig(cfg) {
+        return cfg && cfg.layout === "frame";
+    }
+
+    function isStandardBarConfig(cfg) {
+        return cfg && (cfg.layout === "standard" || cfg.layout === undefined);
+    }
+
+    function getBarLayout(bc) {
+        if (!bc)
+            return "standard";
+        if (bc.layout)
+            return bc.layout;
+        if (bc.island === true)
+            return "island";
+        return "standard";
     }
 }
