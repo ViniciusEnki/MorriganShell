@@ -14,7 +14,7 @@ Rectangle {
 
     width: parent ? ((parent.width - parent.spacing * 3) / 4) : 48
     height: 48
-    radius: Theme.cornerRadius === 0 ? 0 : Theme.cornerRadius
+    radius: Theme.ccRadius
 
     color: Theme.primary
     border.color: Theme.ccTileRing
