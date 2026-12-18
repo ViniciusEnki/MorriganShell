@@ -332,6 +332,13 @@ Singleton {
     readonly property real settingsButtonOpacity: interfaceStore.get("settingsButtonOpacity")
 
     // Settings Interface customization — Sidebar
+    readonly property bool settingsSidebarShowAvatar: interfaceStore.get("settingsSidebarShowAvatar")
+    readonly property string settingsSidebarAvatarPath: interfaceStore.get("settingsSidebarAvatarPath")
+    readonly property int settingsSidebarAvatarSize: interfaceStore.get("settingsSidebarAvatarSize")
+    readonly property bool settingsSidebarShowName: interfaceStore.get("settingsSidebarShowName")
+    readonly property string settingsSidebarDisplayName: interfaceStore.get("settingsSidebarDisplayName")
+    readonly property bool settingsSidebarShowUsername: interfaceStore.get("settingsSidebarShowUsername")
+    readonly property bool settingsSidebarShowHostname: interfaceStore.get("settingsSidebarShowHostname")
     readonly property string settingsSidebarBgColor: _interfaceColor("settingsSidebarBgColor")
     readonly property real settingsSidebarRadius: interfaceStore.get("settingsSidebarRadius")
     readonly property int settingsSidebarWidth: interfaceStore.get("settingsSidebarWidth")

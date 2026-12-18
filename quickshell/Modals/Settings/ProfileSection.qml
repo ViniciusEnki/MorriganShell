@@ -1,144 +1,88 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import qs.Common
+import qs.Modules.Settings.Widgets
 import qs.Services
 import qs.Widgets
 
 Rectangle {
     id: root
 
-    property var parentModal: null
+    property bool selected: false
+    property bool highlighted: false
+    readonly property color foreground: selected ? Theme.buttonText : Theme.surfaceText
+    readonly property string displayName: SettingsData.settingsSidebarDisplayName.trim() || UserInfoService.fullName || UserInfoService.username || I18n.tr("User")
+    readonly property string username: SettingsData.settingsSidebarShowUsername && UserInfoService.username ? "@" + UserInfoService.username : ""
+    readonly property string hostname: SettingsData.settingsSidebarShowHostname ? (DgopService.hostname || UserInfoService.hostname) : ""
+    readonly property string details: [username, hostname].filter(Boolean).join(" · ")
+    signal clicked
 
-    width: parent.width - Theme.spacingS * 2
-    height: 110
-    radius: Theme.cornerRadius
-    color: "transparent"
-    border.width: 0
+    height: Math.max(Theme.iconSize, avatar.visible ? avatar.height : 0, labels.implicitHeight) + Theme.spacingS * 2
+    radius: SettingsData.settingsSidebarRadius
+    color: selected ? Theme.buttonBg : highlighted || activeFocus ? Theme.buttonHover : "transparent"
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: SettingsTabs.profile.text
+    Accessible.onPressAction: clicked()
+    Keys.onReturnPressed: clicked()
+    Keys.onEnterPressed: clicked()
+    Keys.onSpacePressed: clicked()
 
     Row {
         anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Theme.spacingM
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: Theme.spacingM
-        anchors.rightMargin: Theme.spacingM
         spacing: Theme.spacingM
 
-        Item {
-            id: profileImageContainer
-
-            width: 80
-            height: 80
+        SettingsProfileAvatar {
+            id: avatar
             anchors.verticalCenter: parent.verticalCenter
-
-            DankCircularImage {
-                id: profileImage
-
-                anchors.fill: parent
-                imageSource: {
-                    if (PortalService.profileImage === "") {
-                        return "";
-                    }
-                    if (PortalService.profileImage.startsWith("/")) {
-                        return "file://" + PortalService.profileImage;
-                    }
-                    return PortalService.profileImage;
-                }
-                fallbackIcon: "person"
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                color: Qt.rgba(0, 0, 0, 0.7)
-                visible: profileMouseArea.containsMouse
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: Theme.spacingXS
-
-                    Rectangle {
-                        width: 28
-                        height: 28
-                        radius: 14
-                        color: Qt.rgba(255, 255, 255, 0.9)
-
-                        DankIcon {
-                            anchors.centerIn: parent
-                            name: "edit"
-                            size: 16
-                            color: "black"
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: () => {
-                                if (root.parentModal) {
-                                    root.parentModal.allowFocusOverride = true;
-                                    root.parentModal.shouldHaveFocus = false;
-                                    root.parentModal.openProfileBrowser();
-                                }
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        width: 28
-                        height: 28
-                        radius: 14
-                        color: Qt.rgba(255, 255, 255, 0.9)
-                        visible: profileImage.hasImage
-
-                        DankIcon {
-                            anchors.centerIn: parent
-                            name: "close"
-                            size: 16
-                            color: "black"
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: () => {
-                                return PortalService.setProfileImage("");
-                            }
-                        }
-                    }
-                }
-            }
-
-            MouseArea {
-                id: profileMouseArea
-
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                propagateComposedEvents: true
-                acceptedButtons: Qt.NoButton
-            }
+            visible: SettingsData.settingsSidebarShowAvatar
+            width: Math.max(32, Math.min(80, SettingsData.settingsSidebarAvatarSize))
         }
 
         Column {
-            width: 120
+            id: labels
+            width: Math.max(0, parent.width - arrow.width - parent.spacing - (avatar.visible ? avatar.width + parent.spacing : 0))
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.spacingXS
+            spacing: Theme.spacingXXS
 
             StyledText {
-                text: UserInfoService.fullName || "User"
-                font.pixelSize: Theme.fontSizeLarge
-                font.weight: Font.Medium
-                color: Theme.surfaceText
-                elide: Text.ElideRight
                 width: parent.width
-                horizontalAlignment: Text.AlignLeft
+                visible: SettingsData.settingsSidebarShowName || !root.details
+                text: SettingsData.settingsSidebarShowName ? root.displayName : SettingsTabs.profile.text
+                wrapMode: Text.NoWrap
+                font.styleName: ""
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Font.DemiBold
+                color: root.foreground
+                elide: Text.ElideRight
             }
 
             StyledText {
-                text: DgopService.hostname || "DMS"
-                font.pixelSize: Theme.fontSizeMedium
-                color: Theme.surfaceVariantText
-                elide: Text.ElideRight
                 width: parent.width
-                horizontalAlignment: Text.AlignLeft
+                visible: root.details.length > 0
+                text: root.details
+                wrapMode: Text.NoWrap
+                font.pixelSize: SettingsData.settingsSidebarShowName ? Theme.fontSizeSmall : Theme.fontSizeMedium
+                color: root.selected ? Theme.withAlpha(root.foreground, 0.8) : Theme.surfaceVariantText
+                elide: Text.ElideRight
             }
         }
+
+        DankIcon {
+            id: arrow
+            anchors.verticalCenter: parent.verticalCenter
+            name: I18n.isRtl ? "chevron_left" : "chevron_right"
+            size: Theme.iconSizeSmall
+            color: Theme.withAlpha(root.foreground, 0.65)
+        }
+    }
+
+    StateLayer {
+        stateColor: root.foreground
+        onClicked: root.clicked()
     }
 }

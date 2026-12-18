@@ -78,6 +78,13 @@ var SPEC = {
     settingsButtonOpacity: { def: 1.0 },
 
     // Settings Interface customization — Sidebar
+    settingsSidebarShowAvatar: { def: true },
+    settingsSidebarAvatarPath: { def: "" },
+    settingsSidebarAvatarSize: { def: 48 },
+    settingsSidebarShowName: { def: true },
+    settingsSidebarDisplayName: { def: "" },
+    settingsSidebarShowUsername: { def: false },
+    settingsSidebarShowHostname: { def: true },
     settingsSidebarBgColor: { def: "default", coerce: Util.coerceColor },
     settingsSidebarRadius: { def: 12 },
     settingsSidebarWidth: { def: 270 },

@@ -13,6 +13,8 @@ FocusScope {
 
     property int currentIndex: 0
     property var parentModal: null
+    property real leftInset: Theme.spacingS
+    property real rightInset: Theme.spacingS
     property string pendingPluginId: ""
 
     focus: true
@@ -37,11 +39,23 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        anchors.leftMargin: Theme.spacingS
-        anchors.rightMargin: (parentModal && parentModal.isCompactMode) ? Theme.spacingS : (32 + Theme.spacingS)
-        anchors.bottomMargin: 0
-        anchors.topMargin: 0
+        anchors.leftMargin: root.leftInset
+        anchors.rightMargin: root.rightInset
+        anchors.topMargin: Theme.spacingL
         color: "transparent"
+
+        Loader {
+            anchors.fill: parent
+            active: root.currentIndex === SettingsTabs.profile.tabIndex
+            visible: active
+            focus: active
+
+            sourceComponent: SettingsPageContainer {
+                pageComponent: UserProfileTab {
+                    parentModal: root.parentModal
+                }
+            }
+        }
 
         Loader {
             id: wallpaperLoader

@@ -13,6 +13,10 @@ Rectangle {
     LayoutMirroring.childrenInherit: true
 
     property int currentIndex: 0
+    property real searchLeftInset: 0
+    property real searchRightInset: 0
+    property real searchControlsHeight: 0
+    readonly property real searchVerticalInset: Math.max(0, (searchControlsHeight - searchField.height) / 2)
     property var parentModal: null
 
     signal tabChangeRequested(int tabIndex)
@@ -355,40 +359,36 @@ Rectangle {
         GreeterService.refresh();
     }
 
-    StyledTextMetrics {
+    // An inherited style name such as "Regular" takes precedence over the selected weight.
+    component SidebarMetrics: StyledTextMetrics {
+        font.family: SettingsData.settingsSidebarFontFamily !== "default" ? SettingsData.settingsSidebarFontFamily : Theme.fontFamily
+        font.styleName: ""
+        font.pixelSize: (SettingsData.settingsSidebarFontSize >= 0 ? SettingsData.settingsSidebarFontSize : Theme.fontSizeMedium) * (SettingsData.settingsSidebarFontScale >= 0 ? SettingsData.settingsSidebarFontScale : 1)
+        font.weight: SettingsData.settingsSidebarFontWeight >= 0 ? SettingsData.settingsSidebarFontWeight : Theme.fontWeight
+    }
+
+    SidebarMetrics {
         id: __m1
-        font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
         text: I18n.tr("Widgets & Notifications")
     }
-    StyledTextMetrics {
+    SidebarMetrics {
         id: __m2
-        font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
         text: I18n.tr("Typography & Motion")
     }
-    StyledTextMetrics {
+    SidebarMetrics {
         id: __m3
-        font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
         text: I18n.tr("Keyboard Shortcuts")
     }
-    StyledTextMetrics {
+    SidebarMetrics {
         id: __m4
-        font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
         text: I18n.tr("Power & Security")
     }
-    StyledTextMetrics {
+    SidebarMetrics {
         id: __m5
-        font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
         text: I18n.tr("Dock & Launcher")
     }
-    StyledTextMetrics {
+    SidebarMetrics {
         id: __m6
-        font.pixelSize: Theme.fontSizeMedium
-        font.weight: Font.Medium
         text: I18n.tr("Personalization")
     }
 
@@ -433,9 +433,106 @@ Rectangle {
         }
     }
 
+    DankTextField {
+        id: searchField
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.leftMargin: Math.max(Theme.spacingM, SettingsData.settingsSidebarPaddingH) + root.searchLeftInset
+        anchors.rightMargin: Math.max(Theme.spacingM, SettingsData.settingsSidebarPaddingH) + root.searchRightInset
+        anchors.topMargin: Math.max(Theme.spacingM, SettingsData.settingsSidebarPaddingV, Theme.spacingS + root.searchVerticalInset)
+        height: Math.max(36, Theme.fontSizeMedium + 22)
+        cornerRadius: height / 2
+        topPadding: Theme.spacingXS
+        bottomPadding: Theme.spacingXS
+        backgroundColor: Theme.withAlpha(Theme.surfaceText, Theme.isLightMode ? 0.06 : 0.09)
+        normalBorderColor: Theme.withAlpha(Theme.surfaceText, 0.1)
+        focusedBorderColor: Theme.withAlpha(Theme.primary, 0.75)
+        focusedBorderWidth: 1
+        placeholderColor: Theme.surfaceVariantText
+        placeholderText: I18n.tr("Search")
+        hidePlaceholderOnFocus: false
+        leftIconName: "search"
+        leftIconSize: Theme.iconSize - 4
+        showClearButton: text.length > 0
+        onTextChanged: {
+            root.keyboardHighlightIndex = -1;
+            SettingsSearchService.search(text);
+            root.searchSelectedIndex = 0;
+            sidebarFlickable.contentY = 0;
+            Qt.callLater(root.ensureSearchResultVisible);
+        }
+        keyForwardTargets: [keyHandler]
+
+        MouseArea {
+            anchors.fill: parent
+            z: -1
+            cursorShape: Qt.IBeamCursor
+            onClicked: root.focusSearch()
+        }
+
+        Item {
+            id: keyHandler
+            function navNext() {
+                if (root.searchActive) {
+                    root.navigateSearchResults(1);
+                } else {
+                    root.highlightNext();
+                }
+            }
+            function navPrev() {
+                if (root.searchActive) {
+                    root.navigateSearchResults(-1);
+                } else {
+                    root.highlightPrevious();
+                }
+            }
+            function navSelect() {
+                if (root.searchActive && SettingsSearchService.results.length > 0) {
+                    root.selectSearchResult(SettingsSearchService.results[root.searchSelectedIndex]);
+                } else if (root.keyboardHighlightIndex >= 0) {
+                    root.selectHighlighted();
+                }
+            }
+            Keys.onDownPressed: event => {
+                navNext();
+                event.accepted = true;
+            }
+            Keys.onUpPressed: event => {
+                navPrev();
+                event.accepted = true;
+            }
+            Keys.onTabPressed: event => {
+                navNext();
+                event.accepted = true;
+            }
+            Keys.onBacktabPressed: event => {
+                navPrev();
+                event.accepted = true;
+            }
+            Keys.onReturnPressed: event => {
+                navSelect();
+                event.accepted = true;
+            }
+            Keys.onEscapePressed: event => {
+                if (root.searchActive) {
+                    searchField.text = "";
+                    SettingsSearchService.clear();
+                } else {
+                    root.keyboardHighlightIndex = -1;
+                }
+                event.accepted = true;
+            }
+        }
+    }
+
     DankFlickable {
         id: sidebarFlickable
-        anchors.fill: parent
+        anchors.top: searchField.bottom
+        anchors.topMargin: Theme.spacingS + root.searchVerticalInset
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
         clip: true
         contentHeight: sidebarColumn.height
         scrollbarEnabled: SettingsData.settingsShowSidebarScrollbar
@@ -446,93 +543,21 @@ Rectangle {
             leftPadding: SettingsData.settingsSidebarPaddingH
             rightPadding: SettingsData.settingsSidebarPaddingH
             bottomPadding: SettingsData.settingsSidebarPaddingV
-            topPadding: SettingsData.settingsSidebarPaddingV
             spacing: SettingsData.settingsSidebarSpacing
 
             ProfileSection {
+                id: profile
                 width: parent.width - parent.leftPadding - parent.rightPadding
-                parentModal: root.parentModal
-            }
-
-            Rectangle {
-                width: parent.width - parent.leftPadding - parent.rightPadding
-                height: 1
-                color: Theme.outline
-                opacity: 0.2
-            }
-
-            Item {
-                width: parent.width - parent.leftPadding - parent.rightPadding
-                height: Theme.spacingXS
-            }
-
-            DankTextField {
-                id: searchField
-                width: parent.width - parent.leftPadding - parent.rightPadding
-                placeholderText: I18n.tr("Search...")
-                leftIconName: "search"
-                leftIconSize: Theme.iconSize - 4
-                showClearButton: text.length > 0
-                onTextChanged: {
-                    SettingsSearchService.search(text);
-                    root.searchSelectedIndex = 0;
-                    sidebarFlickable.contentY = 0;
-                    Qt.callLater(root.ensureSearchResultVisible);
+                visible: !root.searchActive
+                selected: root.currentIndex === SettingsTabs.profile.tabIndex
+                highlighted: root.keyboardHighlightIndex === SettingsTabs.profile.tabIndex
+                onHighlightedChanged: {
+                    if (highlighted)
+                        Qt.callLater(root.ensureRowVisible, profile);
                 }
-                keyForwardTargets: [keyHandler]
-
-                Item {
-                    id: keyHandler
-                    function navNext() {
-                        if (root.searchActive) {
-                            root.navigateSearchResults(1);
-                        } else {
-                            root.highlightNext();
-                        }
-                    }
-                    function navPrev() {
-                        if (root.searchActive) {
-                            root.navigateSearchResults(-1);
-                        } else {
-                            root.highlightPrevious();
-                        }
-                    }
-                    function navSelect() {
-                        if (root.searchActive && SettingsSearchService.results.length > 0) {
-                            root.selectSearchResult(SettingsSearchService.results[root.searchSelectedIndex]);
-                        } else if (root.keyboardHighlightIndex >= 0) {
-                            root.selectHighlighted();
-                        }
-                    }
-                    Keys.onDownPressed: event => {
-                        navNext();
-                        event.accepted = true;
-                    }
-                    Keys.onUpPressed: event => {
-                        navPrev();
-                        event.accepted = true;
-                    }
-                    Keys.onTabPressed: event => {
-                        navNext();
-                        event.accepted = true;
-                    }
-                    Keys.onBacktabPressed: event => {
-                        navPrev();
-                        event.accepted = true;
-                    }
-                    Keys.onReturnPressed: event => {
-                        navSelect();
-                        event.accepted = true;
-                    }
-                    Keys.onEscapePressed: event => {
-                        if (root.searchActive) {
-                            searchField.text = "";
-                            SettingsSearchService.clear();
-                        } else {
-                            root.keyboardHighlightIndex = -1;
-                        }
-                        event.accepted = true;
-                    }
+                onClicked: {
+                    root.keyboardHighlightIndex = SettingsTabs.profile.tabIndex;
+                    root.selectHighlighted();
                 }
             }
 
@@ -600,6 +625,7 @@ Rectangle {
                                 StyledText {
                                     text: resultDelegate.modelData.label
                                     font.family: SettingsData.settingsSidebarFontFamily !== "default" ? SettingsData.settingsSidebarFontFamily : Theme.fontFamily
+                                    font.styleName: ""
                                     font.pixelSize: Math.max(0, SettingsData.settingsSidebarFontSize >= 0 ? SettingsData.settingsSidebarFontSize : Theme.fontSizeMedium) * (SettingsData.settingsSidebarFontScale >= 0 ? SettingsData.settingsSidebarFontScale : 1.0)
                                     font.weight: SettingsData.settingsSidebarFontWeight >= 0 ? SettingsData.settingsSidebarFontWeight : Theme.fontWeight
                                     color: root.searchSelectedIndex === resultDelegate.index ? Theme.buttonText : Theme.surfaceText
@@ -611,6 +637,7 @@ Rectangle {
                                 StyledText {
                                     text: resultDelegate.modelData.category
                                     font.family: SettingsData.settingsSidebarFontFamily !== "default" ? SettingsData.settingsSidebarFontFamily : Theme.fontFamily
+                                    font.styleName: ""
                                     font.pixelSize: Math.max(0, Math.max(0, SettingsData.settingsSidebarFontSize >= 0 ? SettingsData.settingsSidebarFontSize : Theme.fontSizeSmall) - 1) * (SettingsData.settingsSidebarFontScale >= 0 ? SettingsData.settingsSidebarFontScale : 1.0)
                                     font.weight: SettingsData.settingsSidebarFontWeight >= 0 ? SettingsData.settingsSidebarFontWeight : Theme.fontWeight
                                     color: root.searchSelectedIndex === resultDelegate.index ? Theme.withAlpha(Theme.buttonText, 0.7) : Theme.surfaceVariantText
@@ -658,7 +685,7 @@ Rectangle {
             }
 
             Repeater {
-                model: root.categoryStructure
+                model: root.categoryStructure.filter(category => category.id !== SettingsTabs.profile.id)
 
                 delegate: Column {
                     id: categoryDelegate
@@ -733,6 +760,7 @@ Rectangle {
                             StyledText {
                                 text: categoryDelegate.modelData.text || ""
                                 font.family: SettingsData.settingsSidebarFontFamily !== "default" ? SettingsData.settingsSidebarFontFamily : Theme.fontFamily
+                                font.styleName: ""
                                 font.pixelSize: Math.max(0, SettingsData.settingsSidebarFontSize >= 0 ? SettingsData.settingsSidebarFontSize : Theme.fontSizeMedium) * (SettingsData.settingsSidebarFontScale >= 0 ? SettingsData.settingsSidebarFontScale : 1.0)
                                 font.weight: SettingsData.settingsSidebarFontWeight >= 0 ? SettingsData.settingsSidebarFontWeight : Theme.fontWeight
                                 color: categoryRow.isActive ? Theme.buttonText : (SettingsData.settingsSidebarFontColor !== "default" ? Qt.color(SettingsData.settingsSidebarFontColor) : Theme.surfaceText)
@@ -838,6 +866,7 @@ Rectangle {
                                     StyledText {
                                         text: childDelegate.modelData.text || ""
                                         font.family: SettingsData.settingsSidebarFontFamily !== "default" ? SettingsData.settingsSidebarFontFamily : Theme.fontFamily
+                                        font.styleName: ""
                                         font.pixelSize: Math.max(0, SettingsData.settingsSidebarFontSize >= 0 ? SettingsData.settingsSidebarFontSize : Theme.fontSizeSmall) * (SettingsData.settingsSidebarFontScale >= 0 ? SettingsData.settingsSidebarFontScale : 1.0)
                                         font.weight: SettingsData.settingsSidebarFontWeight >= 0 ? SettingsData.settingsSidebarFontWeight : Theme.fontWeight
                                         color: childDelegate.isActive ? Theme.buttonText : (SettingsData.settingsSidebarFontColor !== "default" ? Qt.color(SettingsData.settingsSidebarFontColor) : Theme.surfaceText)

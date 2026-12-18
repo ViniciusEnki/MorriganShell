@@ -6,7 +6,15 @@ import qs.Services
 import qs.Common
 
 Singleton {
+    readonly property var profile: ({
+        "id": "profile",
+        "text": I18n.tr("User profile"),
+        "icon": "person",
+        "tabIndex": 69
+    })
+
     readonly property var structure: [
+        profile,
         {
             "id": "wifi",
             "text": I18n.tr("Wifi"),

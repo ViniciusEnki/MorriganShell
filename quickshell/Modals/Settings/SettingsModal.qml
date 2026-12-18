@@ -13,12 +13,13 @@ DankFloatingWindow {
 
     Component.onCompleted: MultimediaService.ensureProbed()
 
-    function openProfileBrowser(allowStacking) {
+    function openProfileBrowser(allowStacking, sidebarOnly = false) {
         profileBrowserLoader.active = true;
         if (!profileBrowserLoader.item)
             return;
         if (allowStacking !== undefined)
             profileBrowserLoader.item.allowStacking = allowStacking;
+        profileBrowserLoader.item.sidebarOnly = sidebarOnly;
         profileBrowserLoader.item.open();
     }
 
@@ -270,7 +271,7 @@ DankFloatingWindow {
             // deve sempre abrir o hub, nunca uma subpágina. Não depender da
             // ordem de iteração de appearanceSubPages para resolver índices
             // compartilhados.
-            appearanceSubPage = "settings_window";
+            appearanceSubPage = tabIndex === 67 ? "settings_window" : Object.keys(appearanceSubPages).find(key => appearanceSubPages[key].tabIndex === tabIndex);
         } else if (tabIndex === 56) {
             generalSubPage = "";
             displaySubPage = "";
@@ -374,6 +375,7 @@ DankFloatingWindow {
 
         FileBrowserModal {
             id: profileBrowserItem
+            property bool sidebarOnly: false
 
             allowStacking: true
             parentModal: settingsModal
@@ -383,7 +385,10 @@ DankFloatingWindow {
             showHiddenFiles: true
             fileExtensions: ["*.jpg", "*.jpeg", "*.png", "*.bmp", "*.gif", "*.webp", "*.jxl", "*.avif", "*.heif", "*.exr"]
             onFileSelected: path => {
-                PortalService.setProfileImage(path);
+                if (sidebarOnly)
+                    SettingsData.set("settingsSidebarAvatarPath", path);
+                else
+                    PortalService.setProfileImage(path);
                 close();
             }
             onDialogClosed: () => {
@@ -429,92 +434,17 @@ DankFloatingWindow {
         anchors.fill: parent
         focus: true
 
+        component WindowButton: DankActionButton {
+            iconSize: Theme.iconSize - 4
+            backgroundColor: Theme.withAlpha(Theme.surfaceText, 0.07)
+            abBgColor: SettingsData.settingsButtonBgColor
+            abIconColor: SettingsData.settingsButtonIconColor
+            abSizeOverride: SettingsData.settingsButtonHeight
+            abRadiusOverride: SettingsData.settingsButtonRadius
+        }
+
         Column {
             anchors.fill: parent
-            spacing: 0
-
-            Item {
-                width: parent.width
-                height: 48
-                z: 10
-
-                MouseArea {
-                    anchors.fill: parent
-                    onPressed: windowControls.tryStartMove()
-                    onDoubleClicked: windowControls.tryToggleMaximize()
-                }
-
-                Row {
-                    anchors.left: parent.left
-                    anchors.leftMargin: Theme.spacingL
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theme.spacingM
-
-                    DankActionButton {
-                        visible: settingsModal.isCompactMode
-                        circular: false
-                        iconName: "menu"
-                        iconSize: Theme.iconSize - 4
-                        iconColor: Theme.surfaceText
-                        abBgColor: SettingsData.settingsButtonBgColor
-                        abIconColor: SettingsData.settingsButtonIconColor
-                        abSizeOverride: SettingsData.settingsButtonHeight
-                        abRadiusOverride: SettingsData.settingsButtonRadius
-                        anchors.verticalCenter: parent.verticalCenter
-                        onClicked: () => {
-                            settingsModal.toggleMenu();
-                        }
-                    }
-
-                    DankIcon {
-                        name: "settings"
-                        size: Theme.iconSize
-                        color: Theme.primary
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    StyledText {
-                        text: I18n.tr("Settings")
-                        font.pixelSize: Theme.fontSizeXLarge
-                        color: Theme.surfaceText
-                        font.weight: Font.Medium
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                Row {
-                    anchors.right: parent.right
-                    anchors.rightMargin: Theme.spacingM
-                    anchors.top: parent.top
-                    anchors.topMargin: Theme.spacingM
-                    spacing: Theme.spacingXS
-
-                    DankActionButton {
-                        visible: windowControls.canMaximize && SettingsData.settingsShowMaximizeButton
-                        circular: false
-                        iconName: settingsModal.maximized ? "fullscreen_exit" : "fullscreen"
-                        iconSize: Theme.iconSize - 4
-                        iconColor: Theme.surfaceText
-                        abBgColor: SettingsData.settingsButtonBgColor
-                        abIconColor: SettingsData.settingsButtonIconColor
-                        abSizeOverride: SettingsData.settingsButtonHeight
-                        abRadiusOverride: SettingsData.settingsButtonRadius
-                        onClicked: windowControls.tryToggleMaximize()
-                    }
-
-                    DankActionButton {
-                        circular: false
-                        iconName: "close"
-                        iconSize: Theme.iconSize - 4
-                        iconColor: Theme.surfaceText
-                        abBgColor: SettingsData.settingsButtonBgColor
-                        abIconColor: SettingsData.settingsButtonIconColor
-                        abSizeOverride: SettingsData.settingsButtonHeight
-                        abRadiusOverride: SettingsData.settingsButtonRadius
-                        onClicked: settingsModal.hide()
-                    }
-                }
-            }
 
             Rectangle {
                 id: readOnlyBanner
@@ -600,8 +530,15 @@ DankFloatingWindow {
 
             Item {
                 width: parent.width
-                height: parent.height - 48 - readOnlyBanner.height
+                height: parent.height - readOnlyBanner.height
                 clip: true
+
+                // Exposed margins allow moving the window without intercepting page controls.
+                MouseArea {
+                    anchors.fill: parent
+                    onPressed: windowControls.tryStartMove()
+                    onDoubleClicked: windowControls.tryToggleMaximize()
+                }
 
                 SettingsSidebar {
                     id: sidebar
@@ -611,6 +548,9 @@ DankFloatingWindow {
                     visible: settingsModal.isCompactMode ? settingsModal.menuVisible : true
                     parentModal: settingsModal
                     currentIndex: settingsModal.currentTabIndex
+                    searchControlsHeight: menuButton.visible ? menuButton.height : 0
+                    searchLeftInset: menuButton.visible ? menuButton.width + Theme.spacingM : 0
+                    searchRightInset: settingsModal.isCompactMode ? windowActions.width + Theme.spacingM : 0
                     onTabChangeRequested: tabIndex => {
                         settingsModal.setTabIndex(tabIndex);
                         if (settingsModal.isCompactMode) {
@@ -621,17 +561,55 @@ DankFloatingWindow {
                 }
 
                 Item {
-                    anchors.left: settingsModal.isCompactMode ? (settingsModal.menuVisible ? sidebar.right : parent.left) : sidebar.right
+                    anchors.left: settingsModal.isCompactMode ? parent.left : sidebar.right
                     anchors.right: parent.right
                     height: parent.height
+                    visible: !settingsModal.isCompactMode || !settingsModal.menuVisible
                     clip: true
 
                     SettingsContent {
                         id: content
 
                         anchors.fill: parent
+                        leftInset: menuButton.visible ? menuButton.width + Theme.spacingS : Theme.spacingS
+                        rightInset: windowActions.width + Theme.spacingS
                         parentModal: settingsModal
                         currentIndex: settingsModal.currentTabIndex
+                    }
+                }
+
+                WindowButton {
+                    id: menuButton
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.margins: Theme.spacingS
+                    visible: settingsModal.isCompactMode
+                    iconName: "menu"
+                    onClicked: {
+                        settingsModal.toggleMenu();
+                        if (settingsModal.menuVisible)
+                            sidebar.focusSearch();
+                    }
+                }
+
+                Row {
+                    id: windowActions
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: Theme.spacingS
+                    spacing: Theme.spacingXS
+
+                    WindowButton {
+                        visible: windowControls.canMaximize && SettingsData.settingsShowMaximizeButton
+                        iconName: settingsModal.maximized ? "fullscreen_exit" : "fullscreen"
+                        tooltipText: settingsModal.maximized ? I18n.tr("Restore") : I18n.tr("Maximize")
+                        onClicked: windowControls.tryToggleMaximize()
+                    }
+
+                    WindowButton {
+                        iconName: "close"
+                        tooltipText: I18n.tr("Close")
+                        onClicked: settingsModal.hide()
                     }
                 }
             }

@@ -48,6 +48,7 @@ Rectangle {
                 Layout.minimumWidth: 0
                 text: entry.label
                 font.family: SettingsData.settingsSidebarFontFamily !== "default" ? SettingsData.settingsSidebarFontFamily : Theme.fontFamily
+                font.styleName: ""
                 font.pixelSize: (SettingsData.settingsSidebarFontSize >= 0 ? SettingsData.settingsSidebarFontSize : entry.defaultSize) * (SettingsData.settingsSidebarFontScale >= 0 ? SettingsData.settingsSidebarFontScale : 1)
                 font.weight: SettingsData.settingsSidebarFontWeight >= 0 ? SettingsData.settingsSidebarFontWeight : Theme.fontWeight
                 color: entry.foreground
