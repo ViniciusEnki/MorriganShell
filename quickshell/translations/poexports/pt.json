@@ -1,4 +1,454 @@
 {
+  "Show background": {
+    "Show background": "Mostrar fundo"
+  },
+  "Profile photo": {
+    "Profile photo": "Foto de perfil"
+  },
+  "User name": {
+    "User name": "Nome de usuário"
+  },
+  "Lock screen": {
+    "Lock screen": "Bloquear tela"
+  },
+  "Power menu": {
+    "Power menu": "Menu de energia"
+  },
+  "Artist": {
+    "Artist": "Artista"
+  },
+  "Do Not Disturb button": {
+    "Do Not Disturb button": "Botão Não Perturbe"
+  },
+  "Label": {
+    "Label": "Rótulo"
+  },
+  "Tab counts": {
+    "Tab counts": "Contadores nas abas"
+  },
+  "Unread indicator": {
+    "Unread indicator": "Indicador de não lidas"
+  },
+  "Duration button": {
+    "Duration button": "Botão de duração"
+  },
+  "History tab": {
+    "History tab": "Aba de histórico"
+  },
+  "Settings button": {
+    "Settings button": "Botão de ajustes"
+  },
+  "Clear button": {
+    "Clear button": "Botão de limpeza"
+  },
+  "Hide when empty": {
+    "Hide when empty": "Ocultar quando vazia"
+  },
+  "Leave blank to follow the device.": {
+    "Leave blank to follow the device.": "Em branco, usa o nome do dispositivo."
+  },
+  "Prioritize this player while it is playing.": {
+    "Prioritize this player while it is playing.": "Prioriza este player durante a reprodução."
+  },
+  "Percentage of available space.": {
+    "Percentage of available space.": "Porcentagem do espaço disponível."
+  },
+  "Only affects the artwork behind the track.": {
+    "Only affects the artwork behind the track.": "Afeta só a capa ao fundo do cartão."
+  },
+  "Height of the audio wave.": {
+    "Height of the audio wave.": "Altura da onda de áudio."
+  },
+  "Brightness device": {
+    "Brightness device": "Dispositivo de brilho"
+  },
+  "Choose the screen controlled by this slider.": {
+    "Choose the screen controlled by this slider.": "Escolha a tela que este controle ajusta."
+  },
+  "Narrowest panel when resizing.": {
+    "Narrowest panel when resizing.": "Menor largura ao redimensionar."
+  },
+  "Widest panel on this screen.": {
+    "Widest panel on this screen.": "Maior largura nesta tela."
+  },
+  "Space kept even with few widgets.": {
+    "Space kept even with few widgets.": "Espaço reservado com poucos widgets."
+  },
+  "Scroll beyond this height.": {
+    "Scroll beyond this height.": "Acima disso, o painel rola."
+  },
+  "Width of this settings area.": {
+    "Width of this settings area.": "Largura desta área de ajustes."
+  },
+  "Automatic uses the free side.": {
+    "Automatic uses the free side.": "Automático usa o lado livre."
+  },
+  "Drag either edge to resize.": {
+    "Drag either edge to resize.": "Arraste as laterais para ajustar a largura."
+  },
+  "Height of one grid row.": {
+    "Height of one grid row.": "Altura de uma linha da grade."
+  },
+  "Narrow tiles show only an icon.": {
+    "Narrow tiles show only an icon.": "Controles menores mostram só o ícone."
+  },
+  "Smooth transitions when rearranging.": {
+    "Smooth transitions when rearranging.": "Suaviza a reorganização da grade."
+  },
+  "Shrink rows with sliders only.": {
+    "Shrink rows with sliders only.": "Reduz linhas só com controles deslizantes."
+  },
+  "Height of compact rows.": {
+    "Height of compact rows.": "Altura das linhas compactas."
+  },
+  "Turn off to customize this profile.": {
+    "Turn off to customize this profile.": "Desative para personalizar este perfil."
+  },
+  "Color of active controls.": {
+    "Color of active controls.": "Cor dos controles ativos."
+  },
+  "Fill behind the widgets.": {
+    "Fill behind the widgets.": "Cor atrás dos widgets."
+  },
+  "Off removes fill, shadow and blur.": {
+    "Off removes fill, shadow and blur.": "Desligado remove fundo, sombra e desfoque."
+  },
+  "Allow system blur behind the panel.": {
+    "Allow system blur behind the panel.": "Permite o desfoque do sistema atrás do painel."
+  },
+  "Allow the system shadow around the popup.": {
+    "Allow the system shadow around the popup.": "Permite a sombra do sistema ao redor da janela."
+  },
+  "Outline around the entire panel.": {
+    "Outline around the entire panel.": "Contorno do painel inteiro."
+  },
+  "Thickness of the outer line.": {
+    "Thickness of the outer line.": "Espessura da linha externa."
+  },
+  "Visibility of the outer line.": {
+    "Visibility of the outer line.": "Visibilidade do contorno externo."
+  },
+  "Zero also removes blur and shadow.": {
+    "Zero also removes blur and shadow.": "Zero também remove desfoque e sombra."
+  },
+  "Includes widget text and icons.": {
+    "Includes widget text and icons.": "Inclui textos e ícones dos widgets."
+  },
+  "Fill behind these settings.": {
+    "Fill behind these settings.": "Fundo desta área de ajustes."
+  },
+  "Distance between widgets.": {
+    "Distance between widgets.": "Distância entre widgets."
+  },
+  "Space around the grid.": {
+    "Space around the grid.": "Espaço ao redor da grade."
+  },
+  "Rounding of widget cards.": {
+    "Rounding of widget cards.": "Arredondamento dos cartões."
+  },
+  "Rounding of the panel itself.": {
+    "Rounding of the panel itself.": "Arredondamento do painel inteiro."
+  },
+  "Icon tiles and album artwork.": {
+    "Icon tiles and album artwork.": "Blocos de ícones e capa do álbum."
+  },
+  "Side margins inside wide controls.": {
+    "Side margins inside wide controls.": "Margens laterais dentro dos controles largos."
+  },
+  "Space between icons and labels.": {
+    "Space between icons and labels.": "Distância entre ícones e textos."
+  },
+  "Hide the indicator and keep scrolling.": {
+    "Hide the indicator and keep scrolling.": "Ocultar mantém a rolagem ativa."
+  },
+  "Settings and widget library.": {
+    "Settings and widget library.": "Ajustes e biblioteca de widgets."
+  },
+  "Expanded controls and groups.": {
+    "Expanded controls and groups.": "Detalhes expandidos e grupos."
+  },
+  "Distance per mouse wheel notch.": {
+    "Distance per mouse wheel notch.": "Distância por passo da roda."
+  },
+  "Move labels that do not fit.": {
+    "Move labels that do not fit.": "Move textos que não cabem."
+  },
+  "Track, artist and player name.": {
+    "Track, artist and player name.": "Faixa, artista e nome do player."
+  },
+  "How fast long text moves.": {
+    "How fast long text moves.": "Velocidade do texto longo."
+  },
+  "Space before the next copy.": {
+    "Space before the next copy.": "Espaço antes da próxima cópia."
+  },
+  "Wait before scrolling starts.": {
+    "Wait before scrolling starts.": "Pausa antes de começar a rolar."
+  },
+  "Panel background enabled": {
+    "Panel background enabled": "Exibir fundo do painel"
+  },
+  "Allow background blur": {
+    "Allow background blur": "Permitir desfoque"
+  },
+  "Panel shadow": {
+    "Panel shadow": "Sombra do painel"
+  },
+  "Show panel border": {
+    "Show panel border": "Mostrar borda"
+  },
+  "Border thickness": {
+    "Border thickness": "Espessura da borda"
+  },
+  "Border opacity": {
+    "Border opacity": "Opacidade da borda"
+  },
+  "Panel radius": {
+    "Panel radius": "Raio do painel"
+  },
+  "Inner radius": {
+    "Inner radius": "Raio interno"
+  },
+  "Control padding": {
+    "Control padding": "Margem dos controles"
+  },
+  "Control spacing": {
+    "Control spacing": "Espaço interno"
+  },
+  "Hidden widgets stay in the editor.": {
+    "Hidden widgets stay in the editor.": "Ocultos continuam disponíveis na edição."
+  },
+  "Restore default": {
+    "Restore default": "Restaurar padrão"
+  },
+  "Search": {
+    "Search": "Buscar"
+  },
+  "User profile": {
+    "User profile": "Perfil do usuário"
+  },
+  "Avatar": {
+    "Avatar": "Avatar"
+  },
+  "Choose image": {
+    "Choose image": "Escolher imagem"
+  },
+  "This changes your account photo.": {
+    "This changes your account photo.": "Essa alteração muda a foto da sua conta."
+  },
+  "This photo is only used in the sidebar.": {
+    "This photo is only used in the sidebar.": "Esta foto é usada apenas na barra lateral."
+  },
+  "Show avatar in sidebar": {
+    "Show avatar in sidebar": "Mostrar avatar na barra lateral"
+  },
+  "Avatar size": {
+    "Avatar size": "Tamanho do avatar"
+  },
+  "Sidebar details": {
+    "Sidebar details": "Dados na barra lateral"
+  },
+  "Show name": {
+    "Show name": "Mostrar nome"
+  },
+  "Show username": {
+    "Show username": "Mostrar nome de usuário"
+  },
+  "Show computer name": {
+    "Show computer name": "Mostrar nome do computador"
+  },
+  "Panel size": {
+    "Panel size": "Tamanho do painel"
+  },
+  "Widget layout": {
+    "Widget layout": "Layout dos widgets"
+  },
+  "Scrolling text": {
+    "Scrolling text": "Carrossel de texto"
+  },
+  "%1 columns": {
+    "%1 columns": "%1 colunas"
+  },
+  "Save": {
+    "Save": "Salvar"
+  },
+  "Cancel": {
+    "Cancel": "Cancelar"
+  },
+  "Reset panel preferences": {
+    "Reset panel preferences": "Restaurar ajustes"
+  },
+  "Reset appearance and behavior? Widgets and columns will be kept.": {
+    "Reset appearance and behavior? Widgets and columns will be kept.": "Restaurar aparência e comportamento? Os widgets e as colunas serão mantidos."
+  },
+  "Minimum width": {
+    "Minimum width": "Largura mínima"
+  },
+  "Maximum width": {
+    "Maximum width": "Largura máxima"
+  },
+  "Minimum height": {
+    "Minimum height": "Altura mínima"
+  },
+  "Maximum height": {
+    "Maximum height": "Altura máxima"
+  },
+  "Settings width": {
+    "Settings width": "Largura dos ajustes"
+  },
+  "Settings side": {
+    "Settings side": "Lado dos ajustes"
+  },
+  "Automatic": {
+    "Automatic": "Automático"
+  },
+  "Panel resize handles": {
+    "Panel resize handles": "Alças de largura do painel"
+  },
+  "Row height": {
+    "Row height": "Altura da linha"
+  },
+  "Compact below": {
+    "Compact below": "Compactar abaixo de"
+  },
+  "Animate widget movement": {
+    "Animate widget movement": "Animar movimento dos widgets"
+  },
+  "Compact slider rows": {
+    "Compact slider rows": "Compactar linhas de controles deslizantes"
+  },
+  "Slider height": {
+    "Slider height": "Altura do controle deslizante"
+  },
+  "Visible widgets": {
+    "Visible widgets": "Widgets visíveis"
+  },
+  "Panel opacity": {
+    "Panel opacity": "Opacidade do painel"
+  },
+  "Widget opacity": {
+    "Widget opacity": "Opacidade dos widgets"
+  },
+  "Settings opacity": {
+    "Settings opacity": "Opacidade dos ajustes"
+  },
+  "Panel scrollbar": {
+    "Panel scrollbar": "Barra de rolagem do painel"
+  },
+  "Editor scrollbars": {
+    "Editor scrollbars": "Barras de rolagem do editor"
+  },
+  "Detail scrollbars": {
+    "Detail scrollbars": "Barras de rolagem dos detalhes"
+  },
+  "Mouse wheel step": {
+    "Mouse wheel step": "Passo da roda do mouse"
+  },
+  "Scroll long widget labels": {
+    "Scroll long widget labels": "Rolar textos longos dos widgets"
+  },
+  "Scroll long media titles and names": {
+    "Scroll long media titles and names": "Rolar títulos e nomes longos na mídia"
+  },
+  "Gap between repeats": {
+    "Gap between repeats": "Espaço entre repetições"
+  },
+  "Initial delay": {
+    "Initial delay": "Espera inicial"
+  },
+  "Player name": {
+    "Player name": "Nome do player"
+  },
+  "Progress bar": {
+    "Progress bar": "Barra de progresso"
+  },
+  "Visualizer scale": {
+    "Visualizer scale": "Escala do visualizador"
+  },
+  "Audio visualizer": {
+    "Audio visualizer": "Visualizador de áudio"
+  },
+  "Playback times": {
+    "Playback times": "Tempos de reprodução"
+  },
+  "Audio controls": {
+    "Audio controls": "Controles de áudio"
+  },
+  "Background blur": {
+    "Background blur": "Desfoque do fundo"
+  },
+  "Preferred player": {
+    "Preferred player": "Player preferido"
+  },
+  "Artwork background": {
+    "Artwork background": "Capa no fundo"
+  },
+  "Album art": {
+    "Album art": "Capa do álbum"
+  },
+  "Configure widget": {
+    "Configure widget": "Configurar widget"
+  },
+  "Corner radius": {
+    "Corner radius": "Raio dos cantos"
+  },
+  "Panel background": {
+    "Panel background": "Fundo do painel"
+  },
+  "Tile color": {
+    "Tile color": "Cor dos controles"
+  },
+  "Sync to global settings": {
+    "Sync to global settings": "Sincronizar com os ajustes globais"
+  },
+  "Delete this profile?": {
+    "Delete this profile?": "Excluir este perfil?"
+  },
+  "Delete profile": {
+    "Delete profile": "Excluir perfil"
+  },
+  "Rename profile": {
+    "Rename profile": "Renomear perfil"
+  },
+  "Duplicate profile": {
+    "Duplicate profile": "Duplicar perfil"
+  },
+  "New profile": {
+    "New profile": "Novo perfil"
+  },
+  "Profiles": {
+    "Profiles": "Perfis"
+  },
+  "Control Center settings": {
+    "Control Center settings": "Configurações da central de controle"
+  },
+  "Display name": {
+    "Display name": "Nome de exibição"
+  },
+  "Album art size": {
+    "Album art size": "Tamanho da capa"
+  },
+  "Show scrollbar": {
+    "Show scrollbar": "Exibir barra de rolagem"
+  },
+  "Show the scrollbar in notifications and history": {
+    "Show the scrollbar in notifications and history": "Mostrar a barra de rolagem nas notificações e no histórico"
+  },
+  "Show notification scrollbar": {
+    "Show notification scrollbar": "Mostrar barra de rolagem das notificações"
+  },
+  "Customize normal and critical notifications in popups, the center and history": {
+    "Customize normal and critical notifications in popups, the center and history": "Personalizar notificações normais e críticas nos pop-ups, na central e no histórico"
+  },
+  "Hide when no media is available": {
+    "Hide when no media is available": "Ocultar quando não houver mídia"
+  },
+  "Widget settings": {
+    "Widget settings": "Configurações do widget"
+  },
+  "Nothing is playing": {
+    "Nothing is playing": "Nada está tocando"
+  },
   "%1 (+%2 more)": {
     "%1 (+%2 more)": "%1 (+%2 mais)"
   },

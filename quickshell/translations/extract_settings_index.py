@@ -105,7 +105,7 @@ CATEGORY_KEYWORDS = {
     "Users": ["accounts", "user", "profile"],
     "Autostart": ["startup", "launch", "boot"],
     "Appearance": ["customize", "custom", "personal", "look", "style", "theme"],
-    "Desktop & Dock": ["dock", "taskbar", "panel", "launcher bar"],
+    "Dock": ["dock", "taskbar", "panel", "launcher bar"],
     "Display": ["monitor", "screen", "resolution"],
     "Spotlight": ["start", "menu", "drawer", "launcher", "search"],
     "Notification": ["alerts", "messages", "toast", "notifications"],
@@ -173,6 +173,13 @@ TAB_INDEX_MAP = {
     "FocusTab.qml": 50,
     "LockScreenNewTab.qml": 51,
     "PrivacySecurityTab.qml": 52,
+    "DisplayHubTab.qml": 53,
+    "TopBarHubTab.qml": 54,
+    "AppearanceHubTab.qml": 55,
+    "GeneralHubTab.qml": 56,
+    "SettingsWindowTab.qml": 67,
+    "NotificationAppearanceTab.qml": 68,
+    "UserProfileTab.qml": 69,
 }
 
 FILE_CONDITION_MAP = {
@@ -197,7 +204,7 @@ TAB_CATEGORY_MAP = {
     2: "Keyboard Shortcuts",
     3: "TopBar",
     4: "TopBar",
-    5: "Desktop & Dock",
+    5: "Dock",
     6: "TopBar",
     7: "Network",
     8: "System",
@@ -245,6 +252,13 @@ TAB_CATEGORY_MAP = {
     50: "Focus",
     51: "Lock Screen",
     52: "Privacy & Security",
+    53: "Display",
+    54: "TopBar",
+    55: "Appearance",
+    56: "General",
+    67: "Appearance",
+    68: "Notification",
+    69: "User profile",
 }
 
 SEARCHABLE_COMPONENTS = [

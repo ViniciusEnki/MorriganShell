@@ -827,6 +827,24 @@
     "description": "Reduce the visible bar length from both ends"
   },
   {
+    "section": "barEnable",
+    "label": "Bar settings",
+    "tabIndex": 3,
+    "category": "TopBar",
+    "keywords": [
+      "bar",
+      "ipc",
+      "name",
+      "panel",
+      "rename",
+      "settings",
+      "statusbar",
+      "taskbar",
+      "toggle",
+      "topbar"
+    ]
+  },
+  {
     "section": "barClickThrough",
     "label": "Click Through",
     "tabIndex": 3,
@@ -850,23 +868,6 @@
       "windows"
     ],
     "description": "Mouse clicks pass through the bar to windows behind it"
-  },
-  {
-    "section": "barConfigurations",
-    "label": "Configurations",
-    "tabIndex": 54,
-    "category": "TopBar",
-    "keywords": [
-      "bar",
-      "config",
-      "configurations",
-      "configure",
-      "panel",
-      "setup",
-      "statusbar",
-      "topbar"
-    ],
-    "icon": "dashboard"
   },
   {
     "section": "barCornerStyle",
@@ -912,20 +913,6 @@
       "topbar"
     ],
     "icon": "display_settings"
-  },
-  {
-    "section": "barEnable",
-    "label": "Enable Island",
-    "tabIndex": 3,
-    "category": "TopBar",
-    "keywords": [
-      "bar",
-      "enable",
-      "island",
-      "panel",
-      "statusbar",
-      "topbar"
-    ]
   },
   {
     "section": "barExclusiveZone",
@@ -1038,24 +1025,6 @@
     ],
     "icon": "touch_app",
     "description": "Open widget popouts by hovering over the bar. Moving to another widget switches the popout."
-  },
-  {
-    "section": "barLayout",
-    "label": "Layout",
-    "tabIndex": 54,
-    "category": "TopBar",
-    "keywords": [
-      "bar",
-      "frame",
-      "island",
-      "layout",
-      "mode",
-      "panel",
-      "standard",
-      "statusbar",
-      "topbar"
-    ],
-    "icon": "toolbar"
   },
   {
     "section": "barManualVisibility",
@@ -1372,6 +1341,35 @@
     "description": "Show an outline ring around the focused workspace indicator"
   },
   {
+    "section": "showWorkspaceApps",
+    "label": "Application icons",
+    "tabIndex": 4,
+    "category": "TopBar",
+    "keywords": [
+      "app",
+      "application",
+      "applications",
+      "apps",
+      "bar",
+      "desktop",
+      "display",
+      "icons",
+      "indicators",
+      "monitor",
+      "output",
+      "panel",
+      "program",
+      "screen",
+      "statusbar",
+      "topbar",
+      "virtual",
+      "workspace"
+    ],
+    "icon": "apps",
+    "description": "Display application icons in workspace indicators",
+    "conditionKey": "smartDockCapable"
+  },
+  {
     "section": "workspaceDragReorder",
     "label": "Drag to Reorder",
     "tabIndex": 4,
@@ -1449,61 +1447,6 @@
       "workspace"
     ],
     "description": "Show an outline ring around the focused workspace indicator"
-  },
-  {
-    "section": "workspaceFollowFocus",
-    "label": "Follow Monitor Focus",
-    "tabIndex": 4,
-    "category": "TopBar",
-    "keywords": [
-      "bar",
-      "currently",
-      "desktop",
-      "desktops",
-      "dnd",
-      "do not disturb",
-      "focus",
-      "focused",
-      "follow",
-      "monitor",
-      "panel",
-      "quiet",
-      "show",
-      "silence",
-      "statusbar",
-      "topbar",
-      "virtual",
-      "workspace",
-      "workspaces"
-    ],
-    "description": "Show workspaces of the currently focused monitor",
-    "conditionKey": "workspaceFollowFocusCapable"
-  },
-  {
-    "section": "workspaceSettings",
-    "label": "General",
-    "tabIndex": 4,
-    "category": "TopBar",
-    "keywords": [
-      "bar",
-      "basic",
-      "common",
-      "desktop",
-      "general",
-      "index",
-      "labels",
-      "numbers",
-      "panel",
-      "show",
-      "statusbar",
-      "switcher",
-      "taskbar",
-      "topbar",
-      "virtual",
-      "workspace"
-    ],
-    "icon": "view_module",
-    "description": "Show workspace index numbers in the top bar workspace switcher"
   },
   {
     "section": "groupActiveWorkspaceApps",
@@ -1595,6 +1538,39 @@
     "description": "Highlight the currently focused app inside workspace indicators"
   },
   {
+    "section": "maxWorkspaceIcons",
+    "label": "Max apps to show",
+    "tabIndex": 4,
+    "category": "TopBar",
+    "keywords": [
+      "apps",
+      "bar",
+      "max",
+      "panel",
+      "show",
+      "statusbar",
+      "topbar"
+    ]
+  },
+  {
+    "section": "workspacePaddingCount",
+    "label": "Minimum workspaces",
+    "tabIndex": 4,
+    "category": "TopBar",
+    "keywords": [
+      "bar",
+      "desktop",
+      "desktops",
+      "minimum",
+      "panel",
+      "statusbar",
+      "topbar",
+      "virtual",
+      "workspace",
+      "workspaces"
+    ]
+  },
+  {
     "section": "workspaceIcons",
     "label": "Named Workspace Icons",
     "tabIndex": 4,
@@ -1611,6 +1587,43 @@
       "workspace"
     ],
     "icon": "label"
+  },
+  {
+    "section": "workspaceFollowFocus",
+    "label": "Navigation and displays",
+    "tabIndex": 4,
+    "category": "TopBar",
+    "keywords": [
+      "bar",
+      "currently",
+      "desktop",
+      "desktops",
+      "displays",
+      "dnd",
+      "do not disturb",
+      "focus",
+      "focused",
+      "follow",
+      "monitor",
+      "monitors",
+      "navigation",
+      "output",
+      "outputs",
+      "panel",
+      "quiet",
+      "screen",
+      "screens",
+      "show",
+      "silence",
+      "statusbar",
+      "topbar",
+      "virtual",
+      "workspace",
+      "workspaces"
+    ],
+    "icon": "swap_horiz",
+    "description": "Show workspaces of the currently focused monitor",
+    "conditionKey": "workspaceFollowFocusCapable"
   },
   {
     "section": "workspacePreservePositions",
@@ -1738,15 +1751,10 @@
     "keywords": [
       "active",
       "bar",
-      "contain",
       "desktop",
       "desktops",
-      "display",
-      "monitor",
       "occupied",
-      "output",
       "panel",
-      "screen",
       "show",
       "statusbar",
       "topbar",
@@ -1755,36 +1763,7 @@
       "workspace",
       "workspaces"
     ],
-    "description": "Display only workspaces that contain windows",
-    "conditionKey": "smartDockCapable"
-  },
-  {
-    "section": "showWorkspaceApps",
-    "label": "Show Workspace Apps",
-    "tabIndex": 4,
-    "category": "TopBar",
-    "keywords": [
-      "app",
-      "application",
-      "applications",
-      "apps",
-      "bar",
-      "desktop",
-      "display",
-      "icons",
-      "indicators",
-      "monitor",
-      "output",
-      "panel",
-      "program",
-      "screen",
-      "show",
-      "statusbar",
-      "topbar",
-      "virtual",
-      "workspace"
-    ],
-    "description": "Display application icons in workspace indicators",
+    "description": "Show the active workspace and workspaces with windows",
     "conditionKey": "smartDockCapable"
   },
   {
@@ -1911,6 +1890,30 @@
     "description": "Choose between pill or dot style for workspace indicators"
   },
   {
+    "section": "workspaceSettings",
+    "label": "Workspace indicators",
+    "tabIndex": 4,
+    "category": "TopBar",
+    "keywords": [
+      "bar",
+      "desktop",
+      "index",
+      "indicators",
+      "labels",
+      "numbers",
+      "panel",
+      "show",
+      "statusbar",
+      "switcher",
+      "taskbar",
+      "topbar",
+      "virtual",
+      "workspace"
+    ],
+    "icon": "view_module",
+    "description": "Show workspace index numbers in the top bar workspace switcher"
+  },
+  {
     "section": "_tab_4",
     "label": "Workspaces",
     "tabIndex": 4,
@@ -1932,13 +1935,12 @@
     "section": "dockAutoHide",
     "label": "Auto-hide Dock",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "always",
       "area",
       "auto",
       "autohide",
-      "desktop",
       "dock",
       "hide",
       "hover",
@@ -1955,11 +1957,10 @@
     "section": "dockBehavior",
     "label": "Behavior",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "behavior",
       "current",
-      "desktop",
       "dock",
       "isolate",
       "launcher bar",
@@ -1978,11 +1979,10 @@
     "section": "dockBorder",
     "label": "Border",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "around",
       "border",
-      "desktop",
       "dock",
       "launcher bar",
       "panel",
@@ -1995,13 +1995,12 @@
     "section": "dockLauncherLogoBrightness",
     "label": "Brightness",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "backlight",
       "bright",
       "brightness",
       "color",
-      "desktop",
       "dim",
       "dock",
       "launcher",
@@ -2015,11 +2014,10 @@
     "section": "dockLauncherLogoContrast",
     "label": "Contrast",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "color",
       "contrast",
-      "desktop",
       "dock",
       "launcher",
       "launcher bar",
@@ -2034,9 +2032,7 @@
     "tabIndex": 5,
     "category": "Dock",
     "keywords": [
-      "desktop",
       "dock",
-      "desktop dock",
       "launcher bar",
       "panel",
       "taskbar"
@@ -2047,9 +2043,8 @@
     "section": "dockExclusiveZone",
     "label": "Exclusive Zone Offset",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
-      "desktop",
       "dock",
       "exclusive",
       "launcher bar",
@@ -2064,11 +2059,10 @@
     "section": "dockGroupByApp",
     "label": "Group by App",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "app",
       "count",
-      "desktop",
       "dock",
       "group",
       "indicator",
@@ -2087,9 +2081,8 @@
     "section": "dockIconSize",
     "label": "Icon Size",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
-      "desktop",
       "dock",
       "icon",
       "launcher bar",
@@ -2103,10 +2096,9 @@
     "section": "dockIndicatorStyle",
     "label": "Indicator Style",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "circle",
-      "desktop",
       "dock",
       "indicator",
       "launcher bar",
@@ -2120,11 +2112,10 @@
     "section": "dockSmartAutoHide",
     "label": "Intelligent Auto-hide",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "auto",
       "autohide",
-      "desktop",
       "dock",
       "floating",
       "hide",
@@ -2144,10 +2135,9 @@
     "section": "dockIsolateDisplays",
     "label": "Isolate Displays",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "current",
-      "desktop",
       "displays",
       "dock",
       "isolate",
@@ -2170,14 +2160,13 @@
     "section": "dockLauncher",
     "label": "Launcher Button",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "app drawer",
       "app menu",
       "applications",
       "apps",
       "button",
-      "desktop",
       "dock",
       "launcher",
       "launcher bar",
@@ -2191,10 +2180,9 @@
     "section": "dockMaxVisibleApps",
     "label": "Max Pinned Apps (0 = Unlimited)",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "apps",
-      "desktop",
       "dock",
       "launcher bar",
       "limit",
@@ -2210,11 +2198,10 @@
     "section": "dockMaxVisibleRunningApps",
     "label": "Max Running Apps (0 = Unlimited)",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "active",
       "apps",
-      "desktop",
       "dock",
       "launcher bar",
       "limit",
@@ -2232,9 +2219,8 @@
     "section": "dockTransparency",
     "label": "Opacity",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
-      "desktop",
       "dock",
       "launcher bar",
       "opacity",
@@ -2247,10 +2233,9 @@
     "section": "dockTrashFileManager",
     "label": "Open Trash With",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "custom",
-      "desktop",
       "dock",
       "dolphin",
       "file",
@@ -2270,9 +2255,8 @@
     "section": "dockPosition",
     "label": "Position",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
-      "desktop",
       "dock",
       "launcher bar",
       "panel",
@@ -2285,7 +2269,7 @@
     "section": "dockRestoreSpecialWorkspaceOnClick",
     "label": "Restore Special Workspace Windows",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "back",
       "before",
@@ -2316,14 +2300,13 @@
     "section": "dockSeparatePinnedAndRunningApps",
     "label": "Separate Pinned and Running Apps",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "active",
       "app drawer",
       "app menu",
       "applications",
       "apps",
-      "desktop",
       "dock",
       "keep",
       "launcher",
@@ -2346,12 +2329,11 @@
     "section": "showDock",
     "label": "Show Dock",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "app",
       "applications",
       "apps",
-      "desktop",
       "display",
       "dock",
       "enable",
@@ -2373,13 +2355,12 @@
     "section": "dockShowOnFullscreen",
     "label": "Show Dock Over Fullscreen",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "above",
       "app",
       "applications",
       "apps",
-      "desktop",
       "dock",
       "fullscreen",
       "keep",
@@ -2400,14 +2381,13 @@
     "section": "dockLauncherEnabled",
     "label": "Show Launcher Button",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "app drawer",
       "app menu",
       "applications",
       "apps",
       "button",
-      "desktop",
       "dock",
       "launcher",
       "launcher bar",
@@ -2421,11 +2401,10 @@
     "section": "dockShowOverflowBadge",
     "label": "Show Overflow Badge Count",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "badge",
       "count",
-      "desktop",
       "dock",
       "indicator",
       "launcher bar",
@@ -2439,10 +2418,9 @@
     "section": "dockShowTrash",
     "label": "Show Trash in Dock",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "bin",
-      "desktop",
       "dock",
       "launcher bar",
       "panel",
@@ -2458,9 +2436,8 @@
     "section": "dockOpenOnOverview",
     "label": "Show on Overview",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
-      "desktop",
       "dock",
       "launcher bar",
       "niri",
@@ -2476,9 +2453,8 @@
     "section": "dockLauncherLogoSizeOffset",
     "label": "Size Offset",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
-      "desktop",
       "dock",
       "launcher",
       "launcher bar",
@@ -2494,9 +2470,8 @@
     "section": "dockSizing",
     "label": "Sizing",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
-      "desktop",
       "dock",
       "icon",
       "launcher bar",
@@ -2512,9 +2487,8 @@
     "section": "dockSpacing",
     "label": "Spacing",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
-      "desktop",
       "dock",
       "exclusive",
       "gap",
@@ -2536,10 +2510,9 @@
     "section": "dockTrash",
     "label": "Trash",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "bin",
-      "desktop",
       "dock",
       "launcher bar",
       "panel",
@@ -2555,9 +2528,8 @@
     "section": "dockUseOverlayLayer",
     "label": "Use Overlay Layer",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
-      "desktop",
       "dock",
       "fullscreen",
       "launcher bar",
@@ -2574,14 +2546,13 @@
     "section": "dockVisibility",
     "label": "Visibility",
     "tabIndex": 5,
-    "category": "Desktop & Dock",
+    "category": "Dock",
     "keywords": [
       "app",
       "applications",
       "apps",
       "auto-hide",
       "autohide",
-      "desktop",
       "display",
       "dock",
       "enable",
@@ -2603,6 +2574,26 @@
     ],
     "icon": "dock_to_bottom",
     "description": "Display a dock with pinned and running applications"
+  },
+  {
+    "section": "_tab_6",
+    "label": "Appearance",
+    "tabIndex": 6,
+    "category": "TopBar",
+    "keywords": [
+      "appearance",
+      "bar",
+      "custom",
+      "customize",
+      "look",
+      "panel",
+      "personal",
+      "statusbar",
+      "style",
+      "theme",
+      "topbar"
+    ],
+    "icon": "palette"
   },
   {
     "section": "batteryColorMode",
@@ -2689,21 +2680,6 @@
     ],
     "icon": "rounded_corner",
     "description": "Make the bar background fully transparent"
-  },
-  {
-    "section": "barAppearance",
-    "label": "Dank Bar",
-    "tabIndex": 6,
-    "category": "TopBar",
-    "keywords": [
-      "bar",
-      "dank",
-      "panel",
-      "statusbar",
-      "taskbar",
-      "topbar"
-    ],
-    "icon": "toolbar"
   },
   {
     "section": "barShadowDirectionSource",
@@ -2868,20 +2844,6 @@
     ],
     "icon": "filter_b_and_w",
     "description": "Controls how much original icon color is removed before applying tint"
-  },
-  {
-    "section": "_tab_6",
-    "label": "TopBar",
-    "tabIndex": 6,
-    "category": "TopBar",
-    "keywords": [
-      "bar",
-      "panel",
-      "statusbar",
-      "taskbar",
-      "topbar"
-    ],
-    "icon": "toolbar"
   },
   {
     "section": "barWidgetOutline",
@@ -3886,22 +3848,6 @@
       "terminal",
       "theme"
     ]
-  },
-  {
-    "section": "_tab_10",
-    "label": "Appearance",
-    "tabIndex": 10,
-    "category": "Appearance",
-    "keywords": [
-      "appearance",
-      "custom",
-      "customize",
-      "look",
-      "personal",
-      "style",
-      "theme"
-    ],
-    "icon": "palette"
   },
   {
     "section": "applications",
@@ -5436,6 +5382,28 @@
     "description": "Force terminal applications to always use dark color schemes"
   },
   {
+    "section": "_tab_10",
+    "label": "Theme & Colors",
+    "tabIndex": 10,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "colors",
+      "colour",
+      "colours",
+      "custom",
+      "customize",
+      "hue",
+      "look",
+      "palette",
+      "personal",
+      "style",
+      "theme",
+      "tint"
+    ],
+    "icon": "format_paint"
+  },
+  {
     "section": "themeColor",
     "label": "Theme Color",
     "tabIndex": 10,
@@ -6544,7 +6512,7 @@
     "section": "_tab_12",
     "label": "Plugins",
     "tabIndex": 12,
-    "category": "General",
+    "category": "Plugins",
     "keywords": [
       "addon",
       "addons",
@@ -6559,7 +6527,7 @@
     "section": "_tab_13",
     "label": "About",
     "tabIndex": 13,
-    "category": "General",
+    "category": "About",
     "keywords": [
       "about",
       "credits",
@@ -7541,6 +7509,25 @@
     "description": "Use animated wave progress bars for media playback"
   },
   {
+    "section": "_tab_16",
+    "label": "Media Player",
+    "tabIndex": 16,
+    "category": "Widgets & Notifications",
+    "keywords": [
+      "audio",
+      "dashboard",
+      "media",
+      "mpris",
+      "music",
+      "notifications",
+      "osd",
+      "playback",
+      "player",
+      "widgets"
+    ],
+    "icon": "music_note"
+  },
+  {
     "section": "audioScrollMode",
     "label": "Scroll Wheel",
     "tabIndex": 16,
@@ -7661,22 +7648,6 @@
     "description": "Use animated wave progress bars for media playback"
   },
   {
-    "section": "_tab_16",
-    "label": "Media Player",
-    "tabIndex": 16,
-    "category": "Media Player",
-    "keywords": [
-      "media",
-      "music",
-      "player",
-      "playback",
-      "audio",
-      "video",
-      "mpris"
-    ],
-    "icon": "music_note"
-  },
-  {
     "section": "notificationAnimationSpeed",
     "label": "Animation Speed",
     "tabIndex": 17,
@@ -7734,19 +7705,27 @@
     "tabIndex": 17,
     "category": "Notification",
     "keywords": [
-      "alert",
       "alerts",
+      "appearance",
       "body",
+      "custom",
+      "customize",
+      "default",
       "font",
+      "look",
       "messages",
-      "notif",
       "notification",
       "notifications",
+      "overridden",
+      "personal",
+      "popup",
       "size",
-      "text",
-      "toast"
+      "style",
+      "theme",
+      "toast",
+      "unless"
     ],
-    "description": "Set the font size for notification body text (htmlBody)"
+    "description": "Default size unless overridden in Popup Appearance"
   },
   {
     "section": "notificationCompactMode",
@@ -7983,21 +7962,24 @@
     "keywords": [
       "alert",
       "alerts",
-      "disable",
-      "dismissed",
-      "enable",
       "history",
       "messages",
       "notif",
       "notification",
       "notifications",
       "notifs",
-      "save",
+      "panel",
+      "scroll",
+      "scrollbar",
       "settings",
-      "toast"
+      "show",
+      "statusbar",
+      "taskbar",
+      "toast",
+      "topbar"
     ],
     "icon": "history",
-    "description": "Save dismissed notifications to history"
+    "description": "Show the scrollbar in notifications and history"
   },
   {
     "section": "notificationIgnoreAppTimeout",
@@ -8281,22 +8263,29 @@
     "tabIndex": 17,
     "category": "Notification",
     "keywords": [
-      "alert",
       "alerts",
-      "body",
+      "appearance",
+      "custom",
+      "customize",
+      "default",
       "font",
+      "look",
       "messages",
-      "notif",
       "notification",
       "notifications",
+      "overridden",
+      "personal",
+      "popup",
       "popups",
       "size",
+      "style",
       "summary",
-      "text",
-      "toast"
+      "theme",
+      "toast",
+      "unless"
     ],
     "icon": "notifications",
-    "description": "Set the font size for notification body text (htmlBody)"
+    "description": "Default size unless overridden in Popup Appearance"
   },
   {
     "section": "notificationPopupPrivacyMode",
@@ -8346,20 +8335,57 @@
     "icon": "rule_settings"
   },
   {
+    "section": "notificationCenterScrollEnabled",
+    "label": "Show notification scrollbar",
+    "tabIndex": 17,
+    "category": "Notification",
+    "keywords": [
+      "alert",
+      "alerts",
+      "history",
+      "messages",
+      "notif",
+      "notification",
+      "notifications",
+      "notifs",
+      "panel",
+      "scroll",
+      "scrollbar",
+      "show",
+      "statusbar",
+      "taskbar",
+      "toast",
+      "topbar"
+    ],
+    "description": "Show the scrollbar in notifications and history"
+  },
+  {
     "section": "notificationSummaryFontSize",
     "label": "Summary Font Size",
     "tabIndex": 17,
     "category": "Notification",
     "keywords": [
       "alerts",
+      "appearance",
+      "custom",
+      "customize",
+      "default",
       "font",
+      "look",
       "messages",
       "notification",
       "notifications",
+      "overridden",
+      "personal",
+      "popup",
       "size",
+      "style",
       "summary",
-      "toast"
-    ]
+      "theme",
+      "toast",
+      "unless"
+    ],
+    "description": "Default size unless overridden in Popup Appearance"
   },
   {
     "section": "notificationDedupeEnabled",
@@ -8677,10 +8703,30 @@
     ]
   },
   {
+    "section": "_tab_18",
+    "label": "Widgets & Notifications",
+    "tabIndex": 18,
+    "category": "Widgets & Notifications",
+    "keywords": [
+      "alert",
+      "alerts",
+      "components",
+      "dashboard",
+      "media",
+      "modules",
+      "notif",
+      "notifications",
+      "notifs",
+      "osd",
+      "widgets"
+    ],
+    "icon": "dashboard"
+  },
+  {
     "section": "appIdSubstitutions",
     "label": "App ID Substitutions",
     "tabIndex": 19,
-    "category": "General",
+    "category": "Applications",
     "keywords": [
       "app",
       "applications",
@@ -8704,7 +8750,7 @@
     "section": "_tab_19",
     "label": "Running Apps",
     "tabIndex": 19,
-    "category": "General",
+    "category": "Applications",
     "keywords": [
       "active",
       "applications",
@@ -8726,7 +8772,7 @@
     "section": "systemUpdaterAdvanced",
     "label": "Advanced",
     "tabIndex": 20,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "advanced",
       "command",
@@ -8747,7 +8793,7 @@
     "section": "systemUpdaterCheckInterval",
     "label": "Check interval",
     "tabIndex": 20,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "check",
       "frequency",
@@ -8767,7 +8813,7 @@
     "section": "systemUpdaterCheckOnStart",
     "label": "Check on startup",
     "tabIndex": 20,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "above",
       "boot",
@@ -8791,7 +8837,7 @@
     "section": "systemUpdaterIgnoredPackages",
     "label": "Ignored Packages",
     "tabIndex": 20,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "ignore",
       "ignored",
@@ -8808,7 +8854,7 @@
     "section": "systemUpdaterAUR",
     "label": "Include AUR updates",
     "tabIndex": 20,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "alongside",
       "apply",
@@ -8829,7 +8875,7 @@
     "section": "systemUpdaterFlatpak",
     "label": "Include Flatpak updates",
     "tabIndex": 20,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "alongside",
       "apply",
@@ -8847,7 +8893,7 @@
     "section": "systemUpdater",
     "label": "System Updater",
     "tabIndex": 20,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "frequency",
       "interval",
@@ -8870,7 +8916,7 @@
     "section": "systemUpdaterCustomCommand",
     "label": "Use Custom Command",
     "tabIndex": 20,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "command",
       "custom",
@@ -8889,7 +8935,7 @@
     "section": "lockTimeout",
     "label": "Automatically lock after",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "after",
       "automatic",
@@ -8908,7 +8954,7 @@
     "section": "customPowerActions",
     "label": "Custom Power Actions",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "actions",
       "command",
@@ -8935,7 +8981,7 @@
     "section": "powerMenuDefaultAction",
     "label": "Default selected action",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "action",
       "default",
@@ -8954,7 +9000,7 @@
     "section": "fadeToLockEnabled",
     "label": "Fade to lock screen",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "before",
       "configurable",
@@ -8981,7 +9027,7 @@
     "section": "fadeToDpmsEnabled",
     "label": "Fade to monitor off",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "before",
       "configurable",
@@ -9009,7 +9055,7 @@
     "section": "powerActionHoldDuration",
     "label": "Hold Duration",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "confirm",
       "duration",
@@ -9026,7 +9072,7 @@
     "section": "powerActionConfirm",
     "label": "Hold to Confirm Power Actions",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "actions",
       "button",
@@ -9052,7 +9098,7 @@
     "section": "idleSettings",
     "label": "Idle Settings",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "afk",
       "before",
@@ -9083,7 +9129,7 @@
     "section": "fadeToLockGracePeriod",
     "label": "Lock fade grace period",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "energy",
       "fade",
@@ -9101,7 +9147,7 @@
     "section": "lowerDisplayRefreshRateOnBattery",
     "label": "Lower display refresh rate on battery",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "60hz",
       "available",
@@ -9138,7 +9184,7 @@
     "section": "fadeToDpmsGracePeriod",
     "label": "Monitor fade grace period",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "dpms",
       "energy",
@@ -9157,7 +9203,7 @@
     "section": "_tab_21",
     "label": "Power & Sleep",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "energy",
       "hibernate",
@@ -9175,7 +9221,7 @@
     "section": "powerConfirmation",
     "label": "Power Action Confirmation",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "action",
       "button",
@@ -9203,7 +9249,7 @@
     "section": "powerMenu",
     "label": "Power Menu Customization",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "actions",
       "customization",
@@ -9232,7 +9278,7 @@
     "section": "suspendTimeout",
     "label": "Suspend system after",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "after",
       "energy",
@@ -9250,7 +9296,7 @@
     "section": "powerProfile",
     "label": "Switch to power profile",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "balanced",
       "battery",
@@ -9273,7 +9319,7 @@
     "section": "monitorTimeout",
     "label": "Turn off monitors after",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "after",
       "display",
@@ -9295,7 +9341,7 @@
     "section": "postLockMonitorTimeout",
     "label": "Turn off monitors after lock",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "after",
       "display",
@@ -9318,7 +9364,7 @@
     "section": "powerMenuGridLayout",
     "label": "Use Grid Layout",
     "tabIndex": 21,
-    "category": "Power & Sleep",
+    "category": "Power & Security",
     "keywords": [
       "actions",
       "display",
@@ -9614,17 +9660,20 @@
   },
   {
     "section": "_tab_24",
-    "label": "Display",
+    "label": "Configuration",
     "tabIndex": 24,
     "category": "Display",
     "keywords": [
+      "config",
+      "configuration",
+      "configure",
       "display",
       "monitor",
-      "output",
       "resolution",
-      "screen"
+      "screen",
+      "setup"
     ],
-    "icon": "monitor"
+    "icon": "display_settings"
   },
   {
     "section": "displayContrast",
@@ -9909,7 +9958,7 @@
     "section": "locale",
     "label": "General",
     "tabIndex": 30,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "basic",
       "change",
@@ -9930,7 +9979,7 @@
     "section": "_tab_30",
     "label": "Locale",
     "tabIndex": 30,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "linux",
       "locale",
@@ -9943,7 +9992,7 @@
     "section": "timeLocale",
     "label": "Time & Date Locale",
     "tabIndex": 30,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "change",
       "date",
@@ -10327,7 +10376,7 @@
     "section": "_tab_32",
     "label": "Multiplexers",
     "tabIndex": 32,
-    "category": "General",
+    "category": "System",
     "keywords": [
       "linux",
       "multiplexers",
@@ -10833,16 +10882,13 @@
     "section": "_tab_34",
     "label": "Default Apps",
     "tabIndex": 34,
-    "category": "General",
+    "category": "Applications",
     "keywords": [
-      "app",
       "applications",
       "apps",
       "default",
-      "defaults",
       "floating",
       "matching",
-      "program",
       "programs",
       "rules",
       "window"
@@ -10853,7 +10899,7 @@
     "section": "defaultAppsDocuments",
     "label": "Documents",
     "tabIndex": 34,
-    "category": "General",
+    "category": "Applications",
     "keywords": [
       "applications",
       "apps",
@@ -10878,7 +10924,7 @@
     "section": "defaultAppsInternet",
     "label": "Internet",
     "tabIndex": 34,
-    "category": "General",
+    "category": "Applications",
     "keywords": [
       "applications",
       "apps",
@@ -10905,7 +10951,7 @@
     "section": "defaultAppsMultimedia",
     "label": "Multimedia",
     "tabIndex": 34,
-    "category": "General",
+    "category": "Applications",
     "keywords": [
       "applications",
       "apps",
@@ -10931,7 +10977,7 @@
     "section": "defaultAppsUtilities",
     "label": "Utilities",
     "tabIndex": 34,
-    "category": "General",
+    "category": "Applications",
     "keywords": [
       "applications",
       "apps",
@@ -10956,7 +11002,7 @@
     "section": "createUserGreeter",
     "label": "Allow greeter login access",
     "tabIndex": 35,
-    "category": "Users & Groups",
+    "category": "System",
     "keywords": [
       "access",
       "allow",
@@ -10977,7 +11023,7 @@
     "section": "createUser",
     "label": "Create User",
     "tabIndex": 35,
-    "category": "Users & Groups",
+    "category": "System",
     "keywords": [
       "admin",
       "create",
@@ -10997,7 +11043,7 @@
     "section": "usersList",
     "label": "Existing Users",
     "tabIndex": 35,
-    "category": "Users & Groups",
+    "category": "System",
     "keywords": [
       "existing",
       "linux",
@@ -11011,7 +11057,7 @@
     "section": "createUserAdmin",
     "label": "Grant administrator privileges",
     "tabIndex": 35,
-    "category": "Users & Groups",
+    "category": "System",
     "keywords": [
       "admin",
       "administrator",
@@ -11032,14 +11078,13 @@
     "section": "_tab_35",
     "label": "Users & Groups",
     "tabIndex": 35,
-    "category": "Users & Groups",
+    "category": "System",
     "keywords": [
+      "groups",
       "linux",
       "os",
       "system",
-      "users",
-      "groups",
-      "accounts"
+      "users"
     ],
     "icon": "manage_accounts"
   },
@@ -11071,20 +11116,21 @@
   },
   {
     "section": "_tab_36",
-    "label": "Autostart Apps",
+    "label": "Applications",
     "tabIndex": 36,
     "category": "Applications",
     "keywords": [
+      "app",
       "applications",
       "apps",
-      "autostart",
       "floating",
       "matching",
+      "program",
       "programs",
       "rules",
       "window"
     ],
-    "icon": "line_start"
+    "icon": "apps"
   },
   {
     "section": "autostartEntries",
@@ -12036,7 +12082,7 @@
     "section": "windowRules",
     "label": "Window Rules",
     "tabIndex": 38,
-    "category": "General",
+    "category": "Applications",
     "keywords": [
       "applications",
       "apps",
@@ -14207,5 +14253,1310 @@
       "security"
     ],
     "icon": "security"
+  },
+  {
+    "section": "_tab_53",
+    "label": "Display",
+    "tabIndex": 53,
+    "category": "Display",
+    "keywords": [
+      "display",
+      "monitor",
+      "output",
+      "resolution",
+      "screen"
+    ],
+    "icon": "monitor"
+  },
+  {
+    "section": "barNavigation",
+    "label": "Bar settings",
+    "tabIndex": 54,
+    "category": "TopBar",
+    "keywords": [
+      "auto-hide",
+      "autohide",
+      "bar",
+      "displays",
+      "hidden",
+      "hide",
+      "monitor",
+      "monitors",
+      "name",
+      "output",
+      "outputs",
+      "panel",
+      "position",
+      "screen",
+      "screens",
+      "settings",
+      "show",
+      "statusbar",
+      "taskbar",
+      "topbar",
+      "visibility",
+      "visible"
+    ],
+    "icon": "tune",
+    "description": "Name, position, displays and visibility"
+  },
+  {
+    "section": "barConfigurations",
+    "label": "Configurations",
+    "tabIndex": 54,
+    "category": "TopBar",
+    "keywords": [
+      "bar",
+      "bars",
+      "config",
+      "configurations",
+      "configure",
+      "frame",
+      "island",
+      "layout",
+      "panel",
+      "setup",
+      "standard",
+      "statusbar",
+      "topbar"
+    ],
+    "icon": "toolbar"
+  },
+  {
+    "section": "barSurfaces",
+    "label": "Related surfaces",
+    "tabIndex": 54,
+    "category": "TopBar",
+    "keywords": [
+      "assignment",
+      "bar",
+      "borders",
+      "display",
+      "integrations",
+      "monitor",
+      "output",
+      "panel",
+      "related",
+      "screen",
+      "statusbar",
+      "surfaces",
+      "topbar"
+    ],
+    "icon": "layers",
+    "description": "Borders, display assignment and integrations"
+  },
+  {
+    "section": "_tab_54",
+    "label": "TopBar",
+    "tabIndex": 54,
+    "category": "TopBar",
+    "keywords": [
+      "bar",
+      "panel",
+      "statusbar",
+      "taskbar",
+      "topbar"
+    ],
+    "icon": "toolbar"
+  },
+  {
+    "section": "_tab_55",
+    "label": "Appearance",
+    "tabIndex": 55,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "look",
+      "personal",
+      "style",
+      "theme"
+    ],
+    "icon": "palette"
+  },
+  {
+    "section": "_tab_56",
+    "label": "General",
+    "tabIndex": 56,
+    "category": "General",
+    "keywords": [
+      "basic",
+      "common",
+      "general"
+    ],
+    "icon": "settings"
+  },
+  {
+    "section": "settingsCardTextFontSize",
+    "label": "Body Text Size",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "body",
+      "cards",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "size",
+      "style",
+      "text",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsCardBorderWidth",
+    "label": "Border Width",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "border",
+      "cards",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "style",
+      "theme",
+      "width"
+    ]
+  },
+  {
+    "section": "settingsSidebarBorderWidth",
+    "label": "Border Width",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "border",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "sidebar",
+      "style",
+      "theme",
+      "width"
+    ]
+  },
+  {
+    "section": "settingsButtonHeight",
+    "label": "Button Height",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "button",
+      "buttons",
+      "custom",
+      "customize",
+      "height",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsButtonOpacity",
+    "label": "Button Opacity",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "button",
+      "buttons",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "opacity",
+      "personal",
+      "settings",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settings_interface_buttons",
+    "label": "Buttons",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "centered",
+      "content",
+      "custom",
+      "customize",
+      "fixed",
+      "height",
+      "interface",
+      "keep",
+      "look",
+      "personal",
+      "settings",
+      "style",
+      "their",
+      "theme"
+    ],
+    "description": "Fixed-height buttons keep their content centered."
+  },
+  {
+    "section": "settingsCardOpacity",
+    "label": "Card Opacity",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "card",
+      "cards",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "opacity",
+      "personal",
+      "settings",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsSidebarItemHeightCat",
+    "label": "Category Height",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "category",
+      "custom",
+      "customize",
+      "height",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "sidebar",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsSidebarIconSizeCat",
+    "label": "Category Icon Size",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "category",
+      "custom",
+      "customize",
+      "icon",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "sidebar",
+      "size",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsButtonRadius",
+    "label": "Corner Radius",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "corner",
+      "corners",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "personal",
+      "radius",
+      "round",
+      "rounded",
+      "settings",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsCardRadius",
+    "label": "Corner Radius",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "cards",
+      "corner",
+      "corners",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "personal",
+      "radius",
+      "round",
+      "rounded",
+      "settings",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsSidebarRadius",
+    "label": "Corner Radius",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "corner",
+      "corners",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "personal",
+      "radius",
+      "round",
+      "rounded",
+      "settings",
+      "sidebar",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsToggleRadius",
+    "label": "Corner Radius",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "corner",
+      "corners",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "personal",
+      "radius",
+      "round",
+      "rounded",
+      "settings",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsNavCardDisabledOpacity",
+    "label": "Disabled Opacity",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "cards",
+      "custom",
+      "customize",
+      "disabled",
+      "interface",
+      "look",
+      "opacity",
+      "personal",
+      "settings",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsButtonFontSize",
+    "label": "Font Size",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "custom",
+      "customize",
+      "font",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "size",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsSidebarFontSize",
+    "label": "Font Size",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "font",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "sidebar",
+      "size",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsButtonFontWeight",
+    "label": "Font Weight",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "custom",
+      "customize",
+      "font",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "style",
+      "theme",
+      "weight"
+    ]
+  },
+  {
+    "section": "settingsSidebarFontWeight",
+    "label": "Font Weight",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "font",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "sidebar",
+      "style",
+      "theme",
+      "weight"
+    ]
+  },
+  {
+    "section": "settingsCardSpacing",
+    "label": "Header Spacing",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "between",
+      "cards",
+      "content",
+      "custom",
+      "customize",
+      "gap",
+      "gaps",
+      "header",
+      "interface",
+      "look",
+      "margin",
+      "margins",
+      "padding",
+      "personal",
+      "settings",
+      "space",
+      "spacing",
+      "style",
+      "theme"
+    ],
+    "description": "Space between the header and the content."
+  },
+  {
+    "section": "settingsButtonPaddingH",
+    "label": "Horizontal Padding",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "custom",
+      "customize",
+      "horizontal",
+      "interface",
+      "look",
+      "padding",
+      "personal",
+      "settings",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsSidebarPaddingH",
+    "label": "Horizontal Padding",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "horizontal",
+      "interface",
+      "look",
+      "padding",
+      "personal",
+      "settings",
+      "sidebar",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsButtonIconSize",
+    "label": "Icon Size",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "custom",
+      "customize",
+      "icon",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "size",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsCardIconSize",
+    "label": "Icon Size",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "cards",
+      "custom",
+      "customize",
+      "icon",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "size",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsButtonIconSpacing",
+    "label": "Icon and Text Spacing",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "custom",
+      "customize",
+      "gap",
+      "gaps",
+      "icon",
+      "interface",
+      "look",
+      "margin",
+      "margins",
+      "padding",
+      "personal",
+      "settings",
+      "spacing",
+      "style",
+      "text",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsCardIconTextSpacing",
+    "label": "Icon and Title Spacing",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "cards",
+      "custom",
+      "customize",
+      "gap",
+      "gaps",
+      "icon",
+      "interface",
+      "look",
+      "margin",
+      "margins",
+      "padding",
+      "personal",
+      "settings",
+      "spacing",
+      "style",
+      "theme",
+      "title"
+    ]
+  },
+  {
+    "section": "settingsCardPadding",
+    "label": "Inner Padding",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "cards",
+      "custom",
+      "customize",
+      "inner",
+      "interface",
+      "look",
+      "padding",
+      "personal",
+      "settings",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsSidebarSpacing",
+    "label": "Item Spacing",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "gap",
+      "gaps",
+      "interface",
+      "item",
+      "look",
+      "margin",
+      "margins",
+      "padding",
+      "personal",
+      "settings",
+      "sidebar",
+      "spacing",
+      "style",
+      "theme"
+    ]
+  },
+  {
+    "section": "settings_interface_cards",
+    "label": "Layout",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "between",
+      "cards",
+      "content",
+      "custom",
+      "customize",
+      "header",
+      "interface",
+      "layout",
+      "look",
+      "personal",
+      "settings",
+      "space",
+      "style",
+      "theme"
+    ],
+    "description": "Space between the header and the content."
+  },
+  {
+    "section": "settings_interface_sidebar",
+    "label": "Layout",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "expand",
+      "interface",
+      "labels",
+      "layout",
+      "look",
+      "panel",
+      "personal",
+      "settings",
+      "sidebar",
+      "statusbar",
+      "style",
+      "taskbar",
+      "theme",
+      "topbar"
+    ],
+    "description": "The sidebar can expand to fit its labels."
+  },
+  {
+    "section": "_tab_67",
+    "label": "Settings Interface",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "style",
+      "theme"
+    ],
+    "icon": "tune"
+  },
+  {
+    "section": "settingsShowMaximizeButton",
+    "label": "Show maximize button",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "available",
+      "button",
+      "custom",
+      "customize",
+      "look",
+      "manager",
+      "maximize",
+      "maximizing",
+      "personal",
+      "show",
+      "style",
+      "supports",
+      "theme",
+      "window"
+    ],
+    "description": "Available when the window manager supports maximizing."
+  },
+  {
+    "section": "settingsShowSidebarScrollbar",
+    "label": "Show sidebar scrollbar",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "look",
+      "panel",
+      "personal",
+      "scrollbar",
+      "show",
+      "sidebar",
+      "statusbar",
+      "style",
+      "taskbar",
+      "theme",
+      "topbar"
+    ]
+  },
+  {
+    "section": "settingsSidebarWidth",
+    "label": "Sidebar Width",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "expand",
+      "interface",
+      "labels",
+      "look",
+      "panel",
+      "personal",
+      "settings",
+      "sidebar",
+      "statusbar",
+      "style",
+      "taskbar",
+      "theme",
+      "topbar",
+      "width"
+    ],
+    "description": "The sidebar can expand to fit its labels."
+  },
+  {
+    "section": "settingsSidebarItemHeightChild",
+    "label": "Subitem Height",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "height",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "sidebar",
+      "style",
+      "subitem",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsSidebarIconSizeChild",
+    "label": "Subitem Icon Size",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "icon",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "sidebar",
+      "size",
+      "style",
+      "subitem",
+      "theme"
+    ]
+  },
+  {
+    "section": "settingsCardTitleFontSize",
+    "label": "Title Size",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "cards",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "size",
+      "style",
+      "theme",
+      "title"
+    ]
+  },
+  {
+    "section": "settingsToggleOpacity",
+    "label": "Toggle Opacity",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "opacity",
+      "personal",
+      "settings",
+      "style",
+      "theme",
+      "toggle"
+    ]
+  },
+  {
+    "section": "settingsToggleHeight",
+    "label": "Track Height",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "custom",
+      "customize",
+      "height",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "style",
+      "theme",
+      "track"
+    ]
+  },
+  {
+    "section": "settingsToggleWidth",
+    "label": "Track Width",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "personal",
+      "settings",
+      "style",
+      "theme",
+      "track",
+      "width"
+    ]
+  },
+  {
+    "section": "settingsButtonPaddingV",
+    "label": "Vertical Padding",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "buttons",
+      "centered",
+      "content",
+      "custom",
+      "customize",
+      "fixed",
+      "height",
+      "interface",
+      "keep",
+      "look",
+      "padding",
+      "personal",
+      "settings",
+      "style",
+      "their",
+      "theme",
+      "vertical"
+    ],
+    "description": "Fixed-height buttons keep their content centered."
+  },
+  {
+    "section": "settingsSidebarPaddingV",
+    "label": "Vertical Padding",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "custom",
+      "customize",
+      "interface",
+      "look",
+      "padding",
+      "personal",
+      "settings",
+      "sidebar",
+      "style",
+      "theme",
+      "vertical"
+    ]
+  },
+  {
+    "section": "settingsShowScrollbar",
+    "label": "Window",
+    "tabIndex": 67,
+    "category": "Appearance",
+    "keywords": [
+      "appearance",
+      "available",
+      "custom",
+      "customize",
+      "look",
+      "manager",
+      "maximizing",
+      "personal",
+      "style",
+      "supports",
+      "theme",
+      "window"
+    ],
+    "icon": "web_asset",
+    "description": "Available when the window manager supports maximizing."
+  },
+  {
+    "section": "notificationPopupButtons",
+    "label": "Action buttons",
+    "tabIndex": 68,
+    "category": "Notification",
+    "keywords": [
+      "action",
+      "actions",
+      "alerts",
+      "alignment",
+      "buttons",
+      "messages",
+      "notification",
+      "notifications",
+      "popup",
+      "spacing",
+      "toast"
+    ],
+    "icon": "smart_button"
+  },
+  {
+    "section": "notificationPopupIcon",
+    "label": "App icon",
+    "tabIndex": 68,
+    "category": "Notification",
+    "keywords": [
+      "alerts",
+      "app",
+      "background",
+      "icon",
+      "image",
+      "messages",
+      "notification",
+      "notifications",
+      "popup",
+      "toast"
+    ],
+    "icon": "apps"
+  },
+  {
+    "section": "notificationPopupClose",
+    "label": "Close button",
+    "tabIndex": 68,
+    "category": "Notification",
+    "keywords": [
+      "alerts",
+      "button",
+      "close",
+      "messages",
+      "notification",
+      "notifications",
+      "popup",
+      "toast"
+    ],
+    "icon": "close"
+  },
+  {
+    "section": "notificationPopupContent",
+    "label": "Content",
+    "tabIndex": 68,
+    "category": "Notification",
+    "keywords": [
+      "alerts",
+      "app",
+      "content",
+      "font",
+      "messages",
+      "name",
+      "notification",
+      "notifications",
+      "popup",
+      "time",
+      "toast"
+    ],
+    "icon": "text_fields"
+  },
+  {
+    "section": "notificationPopupCritical",
+    "label": "Critical accent",
+    "tabIndex": 68,
+    "category": "Notification",
+    "keywords": [
+      "accent",
+      "alerts",
+      "critical",
+      "messages",
+      "notification",
+      "notifications",
+      "popup",
+      "toast"
+    ],
+    "icon": "warning"
+  },
+  {
+    "section": "_tab_68",
+    "label": "Popup Appearance",
+    "tabIndex": 68,
+    "category": "Notification",
+    "keywords": [
+      "alerts",
+      "appearance",
+      "custom",
+      "customize",
+      "look",
+      "messages",
+      "notification",
+      "notifications",
+      "personal",
+      "popup",
+      "style",
+      "theme",
+      "toast"
+    ],
+    "icon": "palette"
+  },
+  {
+    "section": "notificationPopupColors",
+    "label": "Popup colors",
+    "tabIndex": 68,
+    "category": "Notification",
+    "keywords": [
+      "alerts",
+      "background",
+      "border",
+      "color",
+      "colors",
+      "colour",
+      "colours",
+      "hue",
+      "messages",
+      "notification",
+      "notifications",
+      "palette",
+      "popup",
+      "text",
+      "tint",
+      "toast"
+    ],
+    "icon": "palette"
+  },
+  {
+    "section": "notificationPopupHover",
+    "label": "Popup hover",
+    "tabIndex": 68,
+    "category": "Notification",
+    "keywords": [
+      "alerts",
+      "hover",
+      "messages",
+      "notification",
+      "notifications",
+      "popup",
+      "toast"
+    ],
+    "icon": "ads_click"
+  },
+  {
+    "section": "notificationPopupStyle",
+    "label": "Size and shape",
+    "tabIndex": 68,
+    "category": "Notification",
+    "keywords": [
+      "alerts",
+      "border",
+      "content",
+      "height",
+      "messages",
+      "notification",
+      "notifications",
+      "padding",
+      "popup",
+      "radius",
+      "shape",
+      "size",
+      "toast",
+      "width",
+      "zero"
+    ],
+    "icon": "aspect_ratio",
+    "description": "Use zero to fit the content."
+  },
+  {
+    "section": "notificationPopupProgress",
+    "label": "Timeout Progress Bar",
+    "tabIndex": 68,
+    "category": "Notification",
+    "keywords": [
+      "alerts",
+      "bar",
+      "messages",
+      "notification",
+      "notifications",
+      "panel",
+      "popup",
+      "progress",
+      "statusbar",
+      "taskbar",
+      "timeout",
+      "timer",
+      "toast",
+      "topbar"
+    ],
+    "icon": "timer"
+  },
+  {
+    "section": "profileAvatar",
+    "label": "Avatar",
+    "tabIndex": 69,
+    "category": "User profile",
+    "keywords": [
+      "account",
+      "avatar",
+      "foto",
+      "image",
+      "imagem",
+      "photo",
+      "picture",
+      "profile",
+      "user"
+    ],
+    "icon": "account_circle"
+  },
+  {
+    "section": "profileDetails",
+    "label": "Sidebar details",
+    "tabIndex": 69,
+    "category": "User profile",
+    "keywords": [
+      "computador",
+      "computer",
+      "details",
+      "hostname",
+      "login",
+      "name",
+      "nome",
+      "panel",
+      "profile",
+      "sidebar",
+      "statusbar",
+      "taskbar",
+      "topbar",
+      "user",
+      "username"
+    ],
+    "icon": "badge"
+  },
+  {
+    "section": "_tab_69",
+    "label": "User profile",
+    "tabIndex": 69,
+    "category": "User profile",
+    "keywords": [
+      "profile",
+      "user"
+    ],
+    "icon": "person"
   }
 ]
