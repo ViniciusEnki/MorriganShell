@@ -358,6 +358,13 @@ Item {
     }
 
     LazyLoader {
+        active: CompositorService.isHyprland
+        component: TaskSwitcher {
+            overviewOpen: hyprlandOverviewLoader.item?.overviewOpen ?? false
+        }
+    }
+
+    LazyLoader {
         id: hyprlandOverviewLoader
         active: CompositorService.isHyprland
         component: HyprlandOverview {

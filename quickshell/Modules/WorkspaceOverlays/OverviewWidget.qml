@@ -1,3 +1,4 @@
+import "WorkspaceGeometry.js" as Geometry
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -111,18 +112,7 @@ Item {
     }
 
     function monitorLogicalSize(ipc) {
-        if (!ipc || !ipc.width || !ipc.height)
-            return {
-                "width": monitorPhysicalWidth,
-                "height": monitorPhysicalHeight
-            };
-
-        const monScale = ipc.scale > 0 ? ipc.scale : 1;
-        const rotated = ((ipc.transform ?? 0) % 2) === 1;
-        return {
-            "width": (rotated ? ipc.height : ipc.width) / monScale,
-            "height": (rotated ? ipc.width : ipc.height) / monScale
-        };
+        return Geometry.logicalSize(ipc, monitorPhysicalWidth, monitorPhysicalHeight);
     }
 
     function cellForWorkspace(workspaceId) {
