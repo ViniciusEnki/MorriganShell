@@ -387,7 +387,7 @@ Singleton {
     property string widgetBackgroundCustomColor: "#6750A4"
     property real widgetBackgroundCustomStrength: 0.50
     property string widgetColorMode: "default"
-    property string controlCenterTileColorMode: "primary"
+    readonly property string controlCenterTileColorMode: controlCenterStore.get("controlCenterTileColorMode")
     property string buttonColorMode: "primary"
     property real cornerRadius: 12
     property int niriLayoutGapsOverride: -1
@@ -540,70 +540,46 @@ Singleton {
     property bool showClock: true
     property bool showNotificationButton: true
     property bool showBattery: true
-    property bool showControlCenterButton: true
+    readonly property bool showControlCenterButton: controlCenterStore.get("showControlCenterButton")
     property bool showCapsLockIndicator: true
 
-    property bool controlCenterShowNetworkIcon: true
-    property bool controlCenterShowBluetoothIcon: true
-    property bool controlCenterShowAudioIcon: true
-    property bool controlCenterShowAudioPercent: false
-    property bool controlCenterShowVpnIcon: true
-    property bool controlCenterShowBrightnessIcon: false
-    property bool controlCenterShowBrightnessPercent: false
-    property bool controlCenterShowMicIcon: false
-    property bool controlCenterShowMicPercent: true
-    property bool controlCenterShowBatteryIcon: false
-    property bool controlCenterShowPrinterIcon: false
-    property bool controlCenterShowScreenSharingIcon: true
-    property bool controlCenterShowIdleInhibitorIcon: false
-    property bool controlCenterShowDoNotDisturbIcon: false
+    readonly property bool controlCenterShowNetworkIcon: controlCenterStore.get("controlCenterShowNetworkIcon")
+    readonly property bool controlCenterShowBluetoothIcon: controlCenterStore.get("controlCenterShowBluetoothIcon")
+    readonly property bool controlCenterShowAudioIcon: controlCenterStore.get("controlCenterShowAudioIcon")
+    readonly property bool controlCenterShowAudioPercent: controlCenterStore.get("controlCenterShowAudioPercent")
+    readonly property bool controlCenterShowVpnIcon: controlCenterStore.get("controlCenterShowVpnIcon")
+    readonly property bool controlCenterShowBrightnessIcon: controlCenterStore.get("controlCenterShowBrightnessIcon")
+    readonly property bool controlCenterShowBrightnessPercent: controlCenterStore.get("controlCenterShowBrightnessPercent")
+    readonly property bool controlCenterShowMicIcon: controlCenterStore.get("controlCenterShowMicIcon")
+    readonly property bool controlCenterShowMicPercent: controlCenterStore.get("controlCenterShowMicPercent")
+    readonly property bool controlCenterShowBatteryIcon: controlCenterStore.get("controlCenterShowBatteryIcon")
+    readonly property bool controlCenterShowPrinterIcon: controlCenterStore.get("controlCenterShowPrinterIcon")
+    readonly property bool controlCenterShowScreenSharingIcon: controlCenterStore.get("controlCenterShowScreenSharingIcon")
+    readonly property bool controlCenterShowIdleInhibitorIcon: controlCenterStore.get("controlCenterShowIdleInhibitorIcon")
+    readonly property bool controlCenterShowDoNotDisturbIcon: controlCenterStore.get("controlCenterShowDoNotDisturbIcon")
     property bool showPrivacyButton: true
     property bool privacyShowMicIcon: false
     property bool privacyShowCameraIcon: false
     property bool privacyShowScreenShareIcon: false
 
-    property var controlCenterWidgets: [
-        {
-            "id": "volumeSlider",
-            "enabled": true,
-            "width": 50
-        },
-        {
-            "id": "brightnessSlider",
-            "enabled": true,
-            "width": 50
-        },
-        {
-            "id": "wifi",
-            "enabled": true,
-            "width": 50
-        },
-        {
-            "id": "bluetooth",
-            "enabled": true,
-            "width": 50
-        },
-        {
-            "id": "audioOutput",
-            "enabled": true,
-            "width": 50
-        },
-        {
-            "id": "audioInput",
-            "enabled": true,
-            "width": 50
-        },
-        {
-            "id": "nightMode",
-            "enabled": true,
-            "width": 50
-        },
-        {
-            "id": "darkMode",
-            "enabled": true,
-            "width": 50
+    readonly property alias centerProfiles: controlCenterStore
+    readonly property var controlCenterWidgets: controlCenterStore.get("controlCenterWidgets")
+    readonly property real controlCenterColumns: controlCenterStore.get("controlCenterColumns")
+    readonly property var _legacyControlCenterSettings: controlCenterStore.legacy
+    readonly property bool controlCenterWritable: controlCenterStore.writable
+
+    ControlCenterStore {
+        id: controlCenterStore
+        path: root.isGreeterMode ? "" : root._configDir + "/MorriganShell/control-center.json"
+        onStorageError: message => {
+            root.log.error(message);
+            Qt.callLater(() => ToastService.showError(I18n.tr("Control Center changes will not be saved"), message));
         }
-    ]
+    }
+
+    function setControlCenterLayout(widgets, columns) {
+        return controlCenterStore.update({ controlCenterWidgets: widgets, controlCenterColumns: columns });
+    }
 
     property bool showWorkspaceIndex: false
     property bool showWorkspaceName: false
@@ -2463,6 +2439,12 @@ Singleton {
     ]
 
     function set(key, value) {
+        if (Spec.isControlCenterKey(key)) {
+            const saved = controlCenterStore.update({ [key]: value });
+            if (key === "controlCenterTileColorMode")
+                pushThemeConfig();
+            return saved;
+        }
         if (Spec.isInterfaceKey(key))
             return interfaceStore.set(key, value);
 
@@ -2692,6 +2674,7 @@ Singleton {
 
             // Parse with hooks disabled during initial load
             _applyHooksDuringLoad = false;
+            controlCenterStore.load(obj, settingsFile.loaded || _settingsFileMissing);
             interfaceStore.load(obj, settingsFile.loaded || _settingsFileMissing);
             _legacyBarSettings = { barConfigs: obj?.barConfigs, connectedFrameBarStyleBackups: obj?.connectedFrameBarStyleBackups };
             const settings = BarSettings.load(obj ?? {}, true);
@@ -2713,6 +2696,7 @@ Singleton {
             _hasLoaded = true;
         } catch (e) {
             _parseError = true;
+            controlCenterStore.load(null, false);
             interfaceStore.load(null, false);
             // A broken general file must not hide previously migrated bars.
             if (!_appliedTopBarState) {

@@ -337,8 +337,11 @@ var SPEC = {
     privacyShowMicIcon: { def: false },
     privacyShowCameraIcon: { def: false },
     privacyShowScreenShareIcon: { def: false },
+    controlCenterColumns: { def: 8 },
     controlCenterWidgets: {
         def: [
+            { id: "userProfile", enabled: true, width: 100, h: 1.1 },
+            { id: "mediaPlayer", enabled: true, width: 100, h: 2 },
             { id: "volumeSlider", enabled: true, width: 50 },
             { id: "brightnessSlider", enabled: true, width: 50 },
             { id: "wifi", enabled: true, width: 50 },
@@ -756,6 +759,27 @@ var SPEC = {
 };
 
 var WINDOW_KEYS = ["settingsShowScrollbar", "settingsShowSidebarScrollbar", "settingsShowMaximizeButton"];
+
+// v1 displayed a fixed profile above the saved grid. Move it inside exactly once.
+function migrateControlCenterWidgets(widgets, fromGeneral) {
+    const defaults = SPEC.controlCenterWidgets.def;
+    if (!widgets)
+        return defaults;
+    let result = widgets.slice();
+    if (fromGeneral && widgets.length && !widgets.some(w => w.id === "mediaPlayer"))
+        result.push(defaults.find(w => w.id === "mediaPlayer"));
+    if (!widgets.some(w => w.id === "userProfile")) {
+        const profile = defaults.find(w => w.id === "userProfile");
+        result = result.map(w => Number.isFinite(w.row)
+            ? Object.assign({}, w, { row: Math.round((w.row + profile.h) * 10) / 10 }) : w);
+        result.unshift(profile);
+    }
+    return result;
+}
+
+function isControlCenterKey(key) {
+    return key === "showControlCenterButton" || (key.startsWith("controlCenter") && key in SPEC);
+}
 
 function isInterfaceKey(key) {
     return WINDOW_KEYS.includes(key) || (/^settings(Card|NavCard|Button|Toggle|Sidebar)/.test(key) && key in SPEC);

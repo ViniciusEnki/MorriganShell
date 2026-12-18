@@ -676,8 +676,32 @@ Singleton {
     property color errorSelected: withAlpha(error, 0.3)
     property color warningHover: withAlpha(warning, 0.12)
 
+    readonly property var ccStyle: {
+        const local = typeof SettingsData === "undefined" || SettingsData.isGreeterMode ? null : SettingsData.centerProfiles?.appearance;
+        return local && !local.sync ? local : null;
+    }
+    readonly property bool ccNoBackground: ccStyle?.showBackground === false || ccStyle?.opacity === 0
+    readonly property bool ccBlurAllowed: !ccNoBackground && ccStyle?.blur !== false
+    readonly property bool ccCustomBorder: ccStyle?.showBorder !== undefined || ccStyle?.borderWidth !== undefined || ccStyle?.borderOpacity !== undefined
+    readonly property int ccBorderWidth: (ccStyle?.showBorder ?? (BlurService.borderWidth > 0)) ? (ccStyle?.borderWidth ?? 1) : 0
+    readonly property color ccBorderColor: withAlpha(BlurService.borderColor.a > 0 ? BlurService.borderColor : outline,
+        (ccStyle?.borderOpacity ?? Math.round((SettingsData.blurBorderOpacity ?? 0.35) * 100)) / 100)
+
+    function controlCenterSurface(base) {
+        if (ccNoBackground)
+            return Qt.rgba(0, 0, 0, 0);
+        const background = ccStyle?.background ?? "auto";
+        const color = background === "auto" ? base : root[background];
+        return ccStyle?.opacity === undefined ? color : withAlpha(color, ccStyle.opacity / 100);
+    }
+
+    readonly property string ccAccentMode: ccStyle?.accent ?? themeConfig.controlCenterTileColorMode
+    readonly property real ccPadding: ccStyle?.padding ?? spacingL
+    readonly property real ccGap: ccStyle?.gap ?? spacingS
+    readonly property real ccRadius: ccStyle?.radius ?? cornerRadius
+
     readonly property color ccTileActiveBg: {
-        switch (themeConfig.controlCenterTileColorMode) {
+        switch (ccAccentMode) {
         case "primaryContainer":
             return primaryContainer;
         case "secondary":
@@ -696,7 +720,9 @@ Singleton {
     readonly property real ccSliderTrackOpacity: transparentBlurLayers ? 0.18 : popupTransparency
 
     readonly property color ccTileActiveText: {
-        switch (themeConfig.controlCenterTileColorMode) {
+        if (ccStyle?.accent)
+            return isLightColor(ccTileActiveBg) ? "#151515" : "#ffffff";
+        switch (ccAccentMode) {
         case "primaryContainer":
             return primary;
         case "secondary":
@@ -709,7 +735,7 @@ Singleton {
     }
 
     readonly property color ccTileInactiveIcon: {
-        switch (themeConfig.controlCenterTileColorMode) {
+        switch (ccAccentMode) {
         case "primaryContainer":
             return primary;
         case "secondary":
@@ -722,7 +748,7 @@ Singleton {
     }
 
     readonly property color ccTileRing: {
-        switch (themeConfig.controlCenterTileColorMode) {
+        switch (ccAccentMode) {
         case "primaryContainer":
             return withAlpha(primary, 0.22);
         case "secondary":

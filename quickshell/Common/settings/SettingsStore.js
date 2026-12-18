@@ -157,7 +157,7 @@ function parse(root, jsonObj) {
 
     // First, handle non-aggregate keys normally
     for (var k in SPEC) {
-        if (k === "pluginSettings" || SpecModule.isInterfaceKey(k)) continue;
+        if (k === "pluginSettings" || SpecModule.isInterfaceKey(k) || SpecModule.isControlCenterKey(k)) continue;
         if (isAggregateKey(k)) continue; // Skip aggregate keys
         // Runtime-only keys are never in the JSON; resetting them here
         // would wipe values set by detection processes on every reload.
@@ -169,7 +169,7 @@ function parse(root, jsonObj) {
 
     for (var k in jsonObj) {
         if (!SPEC[k]) continue;
-        if (k === "pluginSettings" || SpecModule.isInterfaceKey(k)) continue;
+        if (k === "pluginSettings" || SpecModule.isInterfaceKey(k) || SpecModule.isControlCenterKey(k)) continue;
         if (isAggregateKey(k)) continue; // Skip aggregate keys, handled below
         var raw = jsonObj[k];
         var spec = SPEC[k];
@@ -316,6 +316,11 @@ function toJson(root, interfaceValues) {
         if (!interfaceValues && (k === "barConfigs" || k === "connectedFrameBarStyleBackups"))
             continue;
         var value;
+        if (SpecModule.isControlCenterKey(k)) {
+            const saved = interfaceValues ? root : root._legacyControlCenterSettings;
+            if (saved && k in saved) out[k] = saved[k];
+            continue;
+        }
         if (SpecModule.isInterfaceKey(k)) {
             // Only explicit exports include the active Settings Interface overrides.
             const saved = interfaceValues ?? root._legacyInterfaceSettings;
