@@ -1,11 +1,11 @@
 import QtQuick
-import qs.Services
 import Quickshell
 import qs.DankCommon.Common
 import qs.DankCommon.Widgets
 
 FloatingWindow {
     id: fileBrowserModal
+    readonly property var log: Log.scoped("FileBrowserModal")
 
     property bool disablePopupTransparency: true
     property string browserTitle: I18n.tr("Select File", "default file browser window title")
@@ -25,10 +25,10 @@ FloatingWindow {
     property bool allowStacking: true
 
     onFolderModeChanged: {
-        log.info("[FileBrowserModal] folderMode changed", { folderMode: folderMode, browserType: browserType });
+        log.info("folderMode changed", { folderMode: folderMode, browserType: browserType });
     }
     onBrowserTypeChanged: {
-        log.info("[FileBrowserModal] browserType changed", { browserType: browserType, folderMode: folderMode });
+        log.info("browserType changed", { browserType: browserType, folderMode: folderMode });
     }
 
     readonly property var _screen: screen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
@@ -115,7 +115,7 @@ FloatingWindow {
 
             onFileSelected: path => {
                 const cleanPath = path.startsWith("file://") ? decodeURIComponent(path.substring(7)) : path;
-                log.info("[FileBrowserModal] onFileSelected", { rawPath: path, cleanPath: cleanPath, folderMode: folderMode, browserType: browserType });
+                fileBrowserModal.log.info("onFileSelected", { folderMode: folderMode, browserType: browserType });
                 fileBrowserModal.fileSelected(cleanPath);
             }
             onCloseRequested: fileBrowserModal.close()
