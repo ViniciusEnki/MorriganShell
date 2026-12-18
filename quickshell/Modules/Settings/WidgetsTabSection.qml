@@ -57,6 +57,7 @@ Column {
     property int gapIndex: -1
     property bool crossSectionActive: false
 
+    readonly property real toggleRowHeight: Math.max(32, SettingsData.settingsToggleHeight)
     readonly property real rowHeight: 72
     readonly property real rowSpacing: Theme.spacingS
 
@@ -226,6 +227,7 @@ Column {
         function open() {
             if (!positionInHost())
                 return;
+            menuViewport.contentY = 0;
             popup.visible = true;
             opened();
         }
@@ -248,8 +250,8 @@ Column {
             popup.anchor.margins.top = 0;
             popup.anchor.margins.bottom = 0;
             popup.anchor.adjustment = PopupAdjustment.None;
-            popup.width = qsWin.width;
-            popup.height = qsWin.height;
+            popup.implicitWidth = qsWin.width;
+            popup.implicitHeight = qsWin.height;
             popup.menuX = Math.max(0, Math.min(qsWin.width - menuRoot.menuWidth, menuRoot.menuX));
             popup.menuY = Math.max(0, Math.min(qsWin.height - menuRoot.menuHeight, menuRoot.menuY));
             popup.anchor.updateAnchor();
@@ -307,7 +309,7 @@ Column {
                 x: popup.menuX
                 y: popup.menuY
                 width: menuRoot.menuWidth
-                height: menuRoot.menuHeight
+                height: Math.min(menuRoot.menuHeight, popup.height)
                 z: 1
 
                 Rectangle {
@@ -328,9 +330,19 @@ Column {
                         onClicked: mouse => mouse.accepted = true
                     }
 
-                    Item {
-                        id: menuContent
+                    Flickable {
+                        id: menuViewport
                         anchors.fill: parent
+                        contentWidth: width
+                        contentHeight: menuContent.height
+                        interactive: contentHeight > height
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        Item {
+                            id: menuContent
+                            width: menuViewport.width
+                            height: menuRoot.menuHeight
+                        }
                     }
                 }
             }
@@ -1317,7 +1329,7 @@ Column {
         id: memUsageContextMenu
 
         menuWidth: 200
-        menuHeight: 80
+        menuHeight: root.toggleRowHeight * 2 + Theme.spacingS * 2 + Theme.spacingXXS
 
         Item {
             anchors.fill: parent
@@ -1330,7 +1342,7 @@ Column {
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: swapToggleArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -1367,11 +1379,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
-                        checked: memUsageContextMenu.widgetData?.showSwap ?? false
-                        onToggled: {
-                            root.showSwapChanged(memUsageContextMenu.sectionId, memUsageContextMenu.widgetIndex, toggled);
+                        checked: memUsageContextMenu.currentWidgetData?.showSwap ?? false
+                        onToggled: value => {
+                            root.showSwapChanged(memUsageContextMenu.sectionId, memUsageContextMenu.widgetIndex, value);
                         }
                     }
 
@@ -1380,16 +1390,13 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            swapToggle.checked = !swapToggle.checked;
-                            root.showSwapChanged(memUsageContextMenu.sectionId, memUsageContextMenu.widgetIndex, swapToggle.checked);
-                        }
+                        onClicked: swapToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: gbToggleArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -1426,11 +1433,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
-                        checked: memUsageContextMenu.widgetData?.showInGb ?? false
-                        onToggled: {
-                            root.showInGbChanged(memUsageContextMenu.sectionId, memUsageContextMenu.widgetIndex, toggled);
+                        checked: memUsageContextMenu.currentWidgetData?.showInGb ?? false
+                        onToggled: value => {
+                            root.showInGbChanged(memUsageContextMenu.sectionId, memUsageContextMenu.widgetIndex, value);
                         }
                     }
 
@@ -1439,10 +1444,7 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            gbToggle.checked = !gbToggle.checked;
-                            root.showInGbChanged(memUsageContextMenu.sectionId, memUsageContextMenu.widgetIndex, gbToggle.checked);
-                        }
+                        onClicked: gbToggle.handleClick()
                     }
                 }
             }
@@ -1467,7 +1469,7 @@ Column {
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: trayOverflowArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -1504,9 +1506,8 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: trayContextMenu.currentWidgetData?.trayUseInlineExpansion ?? false
+                        onToggled: value => root.overflowSettingChanged(trayContextMenu.sectionId, trayContextMenu.widgetIndex, "trayUseInlineExpansion", value)
                     }
 
                     MouseArea {
@@ -1514,16 +1515,13 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            const newValue = !(trayContextMenu.currentWidgetData?.trayUseInlineExpansion ?? false);
-                            root.overflowSettingChanged(trayContextMenu.sectionId, trayContextMenu.widgetIndex, "trayUseInlineExpansion", newValue);
-                        }
+                        onClicked: trayOverflowToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: trayPopupLineArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
                     opacity: (trayContextMenu.currentWidgetData?.trayUseInlineExpansion ?? false) ? 0.55 : 1
@@ -1561,10 +1559,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: trayContextMenu.currentWidgetData?.trayPopupSingleLine ?? SettingsData.trayPopupSingleLine
                         enabled: !(trayContextMenu.currentWidgetData?.trayUseInlineExpansion ?? false)
+                        onToggled: value => root.overflowSettingChanged(trayContextMenu.sectionId, trayContextMenu.widgetIndex, "trayPopupSingleLine", value)
                     }
 
                     MouseArea {
@@ -1572,18 +1569,13 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: (trayContextMenu.currentWidgetData?.trayUseInlineExpansion ?? false) ? Qt.ArrowCursor : Qt.PointingHandCursor
-                        onClicked: {
-                            if (trayContextMenu.currentWidgetData?.trayUseInlineExpansion ?? false)
-                                return;
-                            const newValue = !(trayContextMenu.currentWidgetData?.trayPopupSingleLine ?? SettingsData.trayPopupSingleLine);
-                            root.overflowSettingChanged(trayContextMenu.sectionId, trayContextMenu.widgetIndex, "trayPopupSingleLine", newValue);
-                        }
+                        onClicked: trayPopupLineToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: trayAutoOverflowArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -1620,9 +1612,8 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: trayContextMenu.currentWidgetData?.trayAutoOverflow ?? SettingsData.trayAutoOverflow
+                        onToggled: value => root.overflowSettingChanged(trayContextMenu.sectionId, trayContextMenu.widgetIndex, "trayAutoOverflow", value)
                     }
 
                     MouseArea {
@@ -1630,10 +1621,7 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            const newValue = !(trayContextMenu.currentWidgetData?.trayAutoOverflow ?? SettingsData.trayAutoOverflow);
-                            root.overflowSettingChanged(trayContextMenu.sectionId, trayContextMenu.widgetIndex, "trayAutoOverflow", newValue);
-                        }
+                        onClicked: trayAutoOverflowToggle.handleClick()
                     }
                 }
 
@@ -1821,7 +1809,7 @@ Column {
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: kbdLayoutCtxMenuIconArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -1858,8 +1846,6 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: kbdLayoutCtxMenu.currentWidgetData?.keyboardLayoutNameShowIcon ?? SettingsData.keyboardLayoutNameShowIcon
                         onToggled: toggled => {
                             root.keyboardLayoutNameSettingChanged(kbdLayoutCtxMenu.sectionId, kbdLayoutCtxMenu.widgetIndex, "showIcon", toggled);
@@ -1872,10 +1858,7 @@ Column {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
 
-                        onClicked: {
-                            kbdLayoutCtxMenuIconToggle.checked = !kbdLayoutCtxMenuIconToggle.checked;
-                            root.keyboardLayoutNameSettingChanged(kbdLayoutCtxMenu.sectionId, kbdLayoutCtxMenu.widgetIndex, "showIcon", kbdLayoutCtxMenuIconToggle.checked);
-                        }
+                        onClicked: kbdLayoutCtxMenuIconToggle.handleClick()
                     }
                 }
             }
@@ -1900,7 +1883,7 @@ Column {
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: fwCompactArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -1937,11 +1920,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: focusedWindowContextMenu.currentWidgetData?.focusedWindowCompactMode ?? SettingsData.focusedWindowCompactMode
-                        onToggled: {
-                            root.overflowSettingChanged(focusedWindowContextMenu.sectionId, focusedWindowContextMenu.widgetIndex, "focusedWindowCompactMode", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(focusedWindowContextMenu.sectionId, focusedWindowContextMenu.widgetIndex, "focusedWindowCompactMode", value);
                         }
                     }
 
@@ -1950,16 +1931,13 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            fwCompactToggle.checked = !fwCompactToggle.checked;
-                            root.overflowSettingChanged(focusedWindowContextMenu.sectionId, focusedWindowContextMenu.widgetIndex, "focusedWindowCompactMode", fwCompactToggle.checked);
-                        }
+                        onClicked: fwCompactToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: fwShowIconArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -1996,11 +1974,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: focusedWindowContextMenu.currentWidgetData?.focusedWindowShowIcon ?? SettingsData.focusedWindowShowIcon
-                        onToggled: {
-                            root.overflowSettingChanged(focusedWindowContextMenu.sectionId, focusedWindowContextMenu.widgetIndex, "focusedWindowShowIcon", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(focusedWindowContextMenu.sectionId, focusedWindowContextMenu.widgetIndex, "focusedWindowShowIcon", value);
                         }
                     }
 
@@ -2009,10 +1985,7 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            fwShowIconToggle.checked = !fwShowIconToggle.checked;
-                            root.overflowSettingChanged(focusedWindowContextMenu.sectionId, focusedWindowContextMenu.widgetIndex, "focusedWindowShowIcon", fwShowIconToggle.checked);
-                        }
+                        onClicked: fwShowIconToggle.handleClick()
                     }
                 }
 
@@ -2239,7 +2212,7 @@ Column {
         id: controlCenterContextMenu
 
         readonly property real minimumContentWidth: controlCenterContentMetrics.implicitWidth + Theme.spacingS * 2
-        readonly property real controlCenterRowHeight: 32
+        readonly property real controlCenterRowHeight: root.toggleRowHeight
         readonly property real controlCenterRowSpacing: 1
         readonly property real controlCenterGroupVerticalPadding: Theme.spacingXS * 2
         readonly property real controlCenterMenuSpacing: 2
@@ -2497,7 +2470,7 @@ Column {
                 Item {
                     id: controlCenterContentMetrics
                     visible: false
-                    implicitWidth: 16 + Theme.spacingS + 16 + Theme.spacingS + longestControlCenterLabelMetrics.advanceWidth + Theme.spacingM + 40 + Theme.spacingS * 2 + Theme.spacingM
+                    implicitWidth: 16 + Theme.spacingS + 16 + Theme.spacingS + longestControlCenterLabelMetrics.advanceWidth + Theme.spacingM + SettingsData.settingsToggleWidth + Theme.spacingS * 2 + Theme.spacingM
                 }
 
                 TextMetrics {
@@ -2633,7 +2606,7 @@ Column {
                                         readonly property bool rowHovered: rowEnabled && (toggleArea.containsMouse || (isFirstRow && groupDragHandleArea.containsMouse))
 
                                         width: groupColumn.width
-                                        height: 32
+                                        height: controlCenterContextMenu.controlCenterRowHeight
                                         radius: Theme.cornerRadius
                                         opacity: rowEnabled ? 1.0 : 0.5
                                         color: rowHovered ? Theme.primaryHoverLight : Theme.withAlpha(Theme.primaryHoverLight, 0)
@@ -2716,15 +2689,13 @@ Column {
                                             anchors.right: parent.right
                                             anchors.rightMargin: Theme.spacingS
                                             anchors.verticalCenter: parent.verticalCenter
-                                            width: 40
-                                            height: 20
                                             enabled: rowEnabled
                                             checked: computedCheckedState
 
-                                            onToggled: {
+                                            onToggled: value => {
                                                 if (!rowEnabled)
                                                     return;
-                                                root.controlCenterSettingChanged(controlCenterContextMenu.sectionId, controlCenterContextMenu.widgetIndex, rowData.setting, toggled);
+                                                root.controlCenterSettingChanged(controlCenterContextMenu.sectionId, controlCenterContextMenu.widgetIndex, rowData.setting, value);
                                             }
                                         }
 
@@ -2735,11 +2706,7 @@ Column {
                                             hoverEnabled: true
                                             cursorShape: rowEnabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                             enabled: rowEnabled && controlCenterContextMenu.draggedControlCenterGroupIndex < 0
-                                            onPressed: {
-                                                if (!rowEnabled)
-                                                    return;
-                                                root.controlCenterSettingChanged(controlCenterContextMenu.sectionId, controlCenterContextMenu.widgetIndex, rowData.setting, !computedCheckedState);
-                                            }
+                                            onClicked: toggle.handleClick()
                                         }
                                     }
                                 }
@@ -2807,7 +2774,7 @@ Column {
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: micToggleArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -2844,8 +2811,6 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: SettingsData.privacyShowMicIcon
                         onToggled: toggled => {
                             root.privacySettingChanged(privacyContextMenu.sectionId, privacyContextMenu.widgetIndex, "showMicIcon", toggled);
@@ -2857,15 +2822,12 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            micToggle.checked = !micToggle.checked;
-                            root.privacySettingChanged(privacyContextMenu.sectionId, privacyContextMenu.widgetIndex, "showMicIcon", micToggle.checked);
-                        }
+                        onClicked: micToggle.handleClick()
                     }
                 }
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: cameraToggleArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -2902,8 +2864,6 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: SettingsData.privacyShowCameraIcon
                         onToggled: toggled => {
                             root.privacySettingChanged(privacyContextMenu.sectionId, privacyContextMenu.widgetIndex, "showCameraIcon", toggled);
@@ -2915,15 +2875,12 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            cameraToggle.checked = !cameraToggle.checked;
-                            root.privacySettingChanged(privacyContextMenu.sectionId, privacyContextMenu.widgetIndex, "showCameraIcon", cameraToggle.checked);
-                        }
+                        onClicked: cameraToggle.handleClick()
                     }
                 }
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: screenshareToggleArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -2960,8 +2917,6 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: SettingsData.privacyShowScreenShareIcon
                         onToggled: toggled => {
                             root.privacySettingChanged(privacyContextMenu.sectionId, privacyContextMenu.widgetIndex, "showScreenSharingIcon", toggled);
@@ -2973,10 +2928,7 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            screenshareToggle.checked = !screenshareToggle.checked;
-                            root.privacySettingChanged(privacyContextMenu.sectionId, privacyContextMenu.widgetIndex, "showScreenSharingIcon", screenshareToggle.checked);
-                        }
+                        onClicked: screenshareToggle.handleClick()
                     }
                 }
             }
@@ -3097,7 +3049,7 @@ Column {
 
                 Rectangle {
                     width: parent.width
-                    height: Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2
+                    height: Math.max(root.toggleRowHeight, Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2)
                     radius: Theme.cornerRadius
                     color: batteryPercentArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -3134,11 +3086,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: batteryContextMenu.currentWidgetData?.showBatteryPercent ?? SettingsData.showBatteryPercent
-                        onToggled: {
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPercent", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPercent", value);
                         }
                     }
 
@@ -3147,16 +3097,13 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            batteryPercentToggle.checked = !batteryPercentToggle.checked;
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPercent", batteryPercentToggle.checked);
-                        }
+                        onClicked: batteryPercentToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2
+                    height: Math.max(root.toggleRowHeight, Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2)
                     radius: Theme.cornerRadius
                     color: batteryPercentOnlyOnBatteryArea.containsMouse && batteryPercentToggle.checked ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
                     opacity: batteryPercentToggle.checked ? 1.0 : 0.5
@@ -3194,12 +3141,10 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         enabled: batteryPercentToggle.checked
                         checked: batteryContextMenu.currentWidgetData?.showBatteryPercentOnlyOnBattery ?? SettingsData.showBatteryPercentOnlyOnBattery
-                        onToggled: {
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPercentOnlyOnBattery", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPercentOnlyOnBattery", value);
                         }
                     }
 
@@ -3209,16 +3154,13 @@ Column {
                         hoverEnabled: true
                         enabled: batteryPercentToggle.checked
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onPressed: {
-                            batteryPercentOnlyOnBatteryToggle.checked = !batteryPercentOnlyOnBatteryToggle.checked;
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPercentOnlyOnBattery", batteryPercentOnlyOnBatteryToggle.checked);
-                        }
+                        onClicked: batteryPercentOnlyOnBatteryToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2
+                    height: Math.max(root.toggleRowHeight, Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2)
                     radius: Theme.cornerRadius
                     color: batteryTimeArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -3255,11 +3197,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: batteryContextMenu.currentWidgetData?.showBatteryTime ?? SettingsData.showBatteryTime
-                        onToggled: {
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryTime", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryTime", value);
                         }
                     }
 
@@ -3268,16 +3208,13 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            batteryTimeToggle.checked = !batteryTimeToggle.checked;
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryTime", batteryTimeToggle.checked);
-                        }
+                        onClicked: batteryTimeToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2
+                    height: Math.max(root.toggleRowHeight, Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2)
                     radius: Theme.cornerRadius
                     color: batteryTimeOnlyOnBatteryArea.containsMouse && batteryTimeToggle.checked ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
                     opacity: batteryTimeToggle.checked ? 1.0 : 0.5
@@ -3315,12 +3252,10 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         enabled: batteryTimeToggle.checked
                         checked: batteryContextMenu.currentWidgetData?.showBatteryTimeOnlyOnBattery ?? SettingsData.showBatteryTimeOnlyOnBattery
-                        onToggled: {
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryTimeOnlyOnBattery", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryTimeOnlyOnBattery", value);
                         }
                     }
 
@@ -3330,16 +3265,13 @@ Column {
                         hoverEnabled: true
                         enabled: batteryTimeToggle.checked
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onPressed: {
-                            batteryTimeOnlyOnBatteryToggle.checked = !batteryTimeOnlyOnBatteryToggle.checked;
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryTimeOnlyOnBattery", batteryTimeOnlyOnBatteryToggle.checked);
-                        }
+                        onClicked: batteryTimeOnlyOnBatteryToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2
+                    height: Math.max(root.toggleRowHeight, Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2)
                     radius: Theme.cornerRadius
                     color: batteryPowerChargingArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -3376,11 +3308,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: batteryContextMenu.currentWidgetData?.showBatteryPowerCharging ?? SettingsData.showBatteryPowerCharging
-                        onToggled: {
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPowerCharging", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPowerCharging", value);
                         }
                     }
 
@@ -3389,16 +3319,13 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            batteryPowerChargingToggle.checked = !batteryPowerChargingToggle.checked;
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPowerCharging", batteryPowerChargingToggle.checked);
-                        }
+                        onClicked: batteryPowerChargingToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2
+                    height: Math.max(root.toggleRowHeight, Math.max(18, Theme.fontSizeSmall) + Theme.spacingM * 2)
                     radius: Theme.cornerRadius
                     color: batteryPowerDischargingArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -3435,11 +3362,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: batteryContextMenu.currentWidgetData?.showBatteryPowerDischarging ?? SettingsData.showBatteryPowerDischarging
-                        onToggled: {
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPowerDischarging", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPowerDischarging", value);
                         }
                     }
 
@@ -3448,10 +3373,7 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            batteryPowerDischargingToggle.checked = !batteryPowerDischargingToggle.checked;
-                            root.overflowSettingChanged(batteryContextMenu.sectionId, batteryContextMenu.widgetIndex, "showBatteryPowerDischarging", batteryPowerDischargingToggle.checked);
-                        }
+                        onClicked: batteryPowerDischargingToggle.handleClick()
                     }
                 }
 
@@ -3659,7 +3581,7 @@ Column {
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: raCompactArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -3695,11 +3617,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: runningAppsContextMenu.currentWidgetData?.runningAppsCompactMode ?? SettingsData.runningAppsCompactMode
-                        onToggled: {
-                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsCompactMode", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsCompactMode", value);
                         }
                     }
 
@@ -3708,16 +3628,13 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            raCompactToggle.checked = !raCompactToggle.checked;
-                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsCompactMode", raCompactToggle.checked);
-                        }
+                        onClicked: raCompactToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: raGroupArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -3753,11 +3670,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: runningAppsContextMenu.currentWidgetData?.runningAppsGroupByApp ?? SettingsData.runningAppsGroupByApp
-                        onToggled: {
-                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsGroupByApp", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsGroupByApp", value);
                         }
                     }
 
@@ -3766,16 +3681,13 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            raGroupToggle.checked = !raGroupToggle.checked;
-                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsGroupByApp", raGroupToggle.checked);
-                        }
+                        onClicked: raGroupToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: raWorkspaceArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -3811,11 +3723,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: runningAppsContextMenu.currentWidgetData?.runningAppsCurrentWorkspace ?? SettingsData.runningAppsCurrentWorkspace
-                        onToggled: {
-                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsCurrentWorkspace", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsCurrentWorkspace", value);
                         }
                     }
 
@@ -3824,16 +3734,13 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            raWorkspaceToggle.checked = !raWorkspaceToggle.checked;
-                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsCurrentWorkspace", raWorkspaceToggle.checked);
-                        }
+                        onClicked: raWorkspaceToggle.handleClick()
                     }
                 }
 
                 Rectangle {
                     width: parent.width
-                    height: 32
+                    height: root.toggleRowHeight
                     radius: Theme.cornerRadius
                     color: raDisplayArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -3869,11 +3776,9 @@ Column {
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 20
                         checked: runningAppsContextMenu.currentWidgetData?.runningAppsCurrentMonitor ?? SettingsData.runningAppsCurrentMonitor
-                        onToggled: {
-                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsCurrentMonitor", toggled);
+                        onToggled: value => {
+                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsCurrentMonitor", value);
                         }
                     }
 
@@ -3882,10 +3787,7 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: {
-                            raDisplayToggle.checked = !raDisplayToggle.checked;
-                            root.overflowSettingChanged(runningAppsContextMenu.sectionId, runningAppsContextMenu.widgetIndex, "runningAppsCurrentMonitor", raDisplayToggle.checked);
-                        }
+                        onClicked: raDisplayToggle.handleClick()
                     }
                 }
             }
@@ -4055,7 +3957,7 @@ Column {
 
                     Rectangle {
                         width: parent.width
-                        height: 32
+                        height: root.toggleRowHeight
                         radius: Theme.cornerRadius
                         color: badgeToggleArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -4092,11 +3994,9 @@ Column {
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.spacingS
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 40
-                            height: 20
                             checked: appsDockContextMenu.currentWidgetData?.barShowOverflowBadge ?? SettingsData.barShowOverflowBadge
-                            onToggled: {
-                                root.overflowSettingChanged(appsDockContextMenu.sectionId, appsDockContextMenu.widgetIndex, "barShowOverflowBadge", toggled);
+                            onToggled: value => {
+                                root.overflowSettingChanged(appsDockContextMenu.sectionId, appsDockContextMenu.widgetIndex, "barShowOverflowBadge", value);
                             }
                         }
 
@@ -4105,10 +4005,7 @@ Column {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onPressed: {
-                                badgeToggle.checked = !badgeToggle.checked;
-                                root.overflowSettingChanged(appsDockContextMenu.sectionId, appsDockContextMenu.widgetIndex, "barShowOverflowBadge", badgeToggle.checked);
-                            }
+                            onClicked: badgeToggle.handleClick()
                         }
                     }
 
@@ -4133,7 +4030,7 @@ Column {
 
                     Rectangle {
                         width: parent.width
-                        height: 32
+                        height: root.toggleRowHeight
                         radius: Theme.cornerRadius
                         color: hideIndicatorsArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -4170,11 +4067,9 @@ Column {
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.spacingS
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 40
-                            height: 20
                             checked: SettingsData.appsDockHideIndicators
-                            onToggled: {
-                                SettingsData.set("appsDockHideIndicators", toggled);
+                            onToggled: value => {
+                                SettingsData.set("appsDockHideIndicators", value);
                             }
                         }
 
@@ -4183,16 +4078,13 @@ Column {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onPressed: {
-                                hideIndicatorsToggle.checked = !hideIndicatorsToggle.checked;
-                                SettingsData.set("appsDockHideIndicators", hideIndicatorsToggle.checked);
-                            }
+                            onClicked: hideIndicatorsToggle.handleClick()
                         }
                     }
 
                     Rectangle {
                         width: parent.width
-                        height: 32
+                        height: root.toggleRowHeight
                         radius: Theme.cornerRadius
                         color: colorizeActiveArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -4229,11 +4121,9 @@ Column {
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.spacingS
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 40
-                            height: 20
                             checked: SettingsData.appsDockColorizeActive
-                            onToggled: {
-                                SettingsData.set("appsDockColorizeActive", toggled);
+                            onToggled: value => {
+                                SettingsData.set("appsDockColorizeActive", value);
                             }
                         }
 
@@ -4242,10 +4132,7 @@ Column {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onPressed: {
-                                colorizeActiveToggle.checked = !colorizeActiveToggle.checked;
-                                SettingsData.set("appsDockColorizeActive", colorizeActiveToggle.checked);
-                            }
+                            onClicked: colorizeActiveToggle.handleClick()
                         }
                     }
 
@@ -4299,7 +4186,7 @@ Column {
 
                     Rectangle {
                         width: parent.width
-                        height: 32
+                        height: root.toggleRowHeight
                         radius: Theme.cornerRadius
                         color: enlargeOnHoverArea.containsMouse ? Theme.primaryHover : Theme.withAlpha(Theme.primaryHover, 0)
 
@@ -4336,11 +4223,9 @@ Column {
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.spacingS
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 40
-                            height: 20
                             checked: SettingsData.appsDockEnlargeOnHover
-                            onToggled: {
-                                SettingsData.set("appsDockEnlargeOnHover", toggled);
+                            onToggled: value => {
+                                SettingsData.set("appsDockEnlargeOnHover", value);
                             }
                         }
 
@@ -4349,10 +4234,7 @@ Column {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onPressed: {
-                                enlargeOnHoverToggle.checked = !enlargeOnHoverToggle.checked;
-                                SettingsData.set("appsDockEnlargeOnHover", enlargeOnHoverToggle.checked);
-                            }
+                            onClicked: enlargeOnHoverToggle.handleClick()
                         }
                     }
 

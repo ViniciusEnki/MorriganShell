@@ -16,20 +16,6 @@ DankToggle {
     property var tags: []
     property string settingKey: ""
 
-    // Settings Interface toggle customization: bind DankToggle override properties
-    // to SettingsData values. Sentinels ("default" / -1) in DankToggle.qml preserve
-    // Style/Theme defaults when not customized, keeping other subsystems unaffected.
-    toggleTrackColorOn: SettingsData.settingsToggleTrackColorOn
-    toggleTrackColorOff: SettingsData.settingsToggleTrackColorOff
-    toggleThumbColorOn: SettingsData.settingsToggleThumbColorOn
-    toggleThumbColorOff: SettingsData.settingsToggleThumbColorOff
-    toggleTextColor: SettingsData.settingsToggleTextColor
-    toggleBorderColor: SettingsData.settingsToggleBorderColor
-    toggleRadius: SettingsData.settingsToggleRadius
-    toggleWidth: SettingsData.settingsToggleWidth
-    toggleHeight: SettingsData.settingsToggleHeight
-    toggleOpacity: SettingsData.settingsToggleOpacity
-
     readonly property bool isHighlighted: settingKey !== "" && SettingsSearchService.highlightSection === settingKey
 
     width: parent?.width ?? 0

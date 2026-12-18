@@ -9,7 +9,6 @@ Row {
     component Sample: SettingsToggleRow {
         id: sample
         width: effToggleWidth + Theme.spacingM * 3 + labelMetrics.advanceWidth
-        opacity: effToggleOpacity
         activeFocusOnTab: false
 
         TextMetrics {

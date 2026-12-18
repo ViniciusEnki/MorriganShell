@@ -666,7 +666,7 @@ Item {
 
                         delegate: Rectangle {
                             width: entriesList.width
-                            height: 48
+                            height: Math.max(48, entryToggle.implicitHeight + Theme.spacingS * 2)
                             radius: Theme.cornerRadius
                             color: Theme.floatingWindowFieldColor
                             border.width: 0

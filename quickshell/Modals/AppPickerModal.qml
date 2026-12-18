@@ -409,7 +409,7 @@ DankModal {
                             usedHeight += 52 + Theme.spacingS;
                         }
                         if (root.mimeType && root.mimeType.length > 0) {
-                            usedHeight += 36 + Theme.spacingS;
+                            usedHeight += rememberRow.height + Theme.spacingS;
                         }
                         return parent.height - usedHeight;
                     }
@@ -583,11 +583,13 @@ DankModal {
                 }
 
                 Item {
+                    id: rememberRow
                     width: parent.width
-                    height: 36
+                    height: Math.max(36, rememberToggle.implicitHeight)
                     visible: root.mimeType.length > 0
 
                     DankToggle {
+                        id: rememberToggle
                         anchors.left: parent.left
                         anchors.leftMargin: Theme.spacingM
                         anchors.right: parent.right

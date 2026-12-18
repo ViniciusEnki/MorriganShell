@@ -62,10 +62,11 @@ StyledRect {
 
         Item {
             width: parent.width
-            height: headerColumn.height
+            height: Math.max(headerColumn.height, toggleSwitch.height)
 
             Column {
                 id: headerColumn
+                anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.right: toggleSwitch.left
                 anchors.rightMargin: Theme.spacingM
@@ -89,7 +90,7 @@ StyledRect {
                         text: root.title
                         font.pixelSize: Theme.fontSizeLarge
                         font.weight: Font.Medium
-                        color: Theme.surfaceText
+                        color: toggleSwitch.effToggleTextColor
                         anchors.verticalCenter: parent.verticalCenter
                         visible: root.title !== ""
                         width: parent.width - (headerIcon.visible ? headerIcon.width + parent.spacing : 0)
@@ -101,7 +102,7 @@ StyledRect {
                     id: descriptionText
                     text: root.description
                     font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.surfaceVariantText
+                    color: toggleSwitch.toggleTextColor === "default" ? Theme.surfaceVariantText : toggleSwitch.effToggleTextColor
                     wrapMode: Text.WordWrap
                     width: parent.width
                     horizontalAlignment: Text.AlignLeft

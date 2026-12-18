@@ -1475,7 +1475,7 @@ Item {
                         checked: SettingsData.matugenSmartMode
                         visible: matugenSmartCapable
                         enabled: Theme.currentTheme === Theme.dynamic
-                        opacity: enabled ? 1 : 0.4
+                        opacity: effToggleOpacity * (enabled ? 1 : 0.4)
                         onToggled: checked => {
                             if (checked && SessionData.themeModeAutoEnabled)
                                 SessionData.setThemeModeAutoEnabled(false);

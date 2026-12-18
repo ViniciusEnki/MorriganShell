@@ -22,11 +22,11 @@ Item {
 
     readonly property bool showText: text && !hideText
 
-    readonly property int trackWidth: 52
-    readonly property int trackHeight: 30
-    readonly property int insetCircle: 24
+    readonly property int trackWidth: effToggleWidth
+    readonly property int trackHeight: effToggleHeight
+    readonly property int insetCircle: Math.round(Math.min(trackHeight * 0.8, trackWidth * 0.65))
 
-    // Settings Interface scoped overrides (sentinels preserve default behavior)
+    // Style inputs supplied by the shell wrapper.
     property string toggleTrackColorOn: "default"
     property string toggleTrackColorOff: "default"
     property string toggleThumbColorOn: "default"
@@ -49,8 +49,11 @@ Item {
     readonly property int effToggleHeight: toggleHeight >= 0 ? toggleHeight : 30
     readonly property real effToggleOpacity: toggleOpacity >= 0 ? toggleOpacity : 1.0
 
+    implicitWidth: effToggleWidth
+    implicitHeight: showText ? Math.max(effToggleHeight, textColumn.implicitHeight + Style.spacingM * 2) : effToggleHeight
+    opacity: effToggleOpacity
     width: showText ? parent.width : effToggleWidth
-    height: showText ? Math.max(effToggleHeight, textColumn.implicitHeight + Style.spacingM * 2) : effToggleHeight
+    height: implicitHeight
     activeFocusOnTab: enabled
 
     Keys.onPressed: event => {
@@ -106,7 +109,8 @@ Item {
                 text: toggle.text
                 font.pixelSize: Style.fontSizeMedium
                 font.weight: Font.Medium
-                color: toggleTextColor !== "default" ? Qt.color(toggleTextColor) : Style.surfaceText
+                color: effToggleTextColor
+                wrapMode: Text.Wrap
                 opacity: toggle.enabled ? 1 : 0.4
                 width: parent.width
                 horizontalAlignment: Text.AlignLeft
@@ -115,7 +119,7 @@ Item {
             StyledText {
                 text: toggle.description
                 font.pixelSize: Style.fontSizeSmall
-                color: toggleTextColor !== "default" ? Qt.color(toggleTextColor) : Style.surfaceVariantText
+                color: toggleTextColor !== "default" ? Qt.color(toggleTextColor) : toggle.descriptionColor
                 wrapMode: Text.WordWrap
                 width: parent.width
                 visible: toggle.description.length > 0
@@ -127,8 +131,8 @@ Item {
     StyledRect {
         id: toggleTrack
 
-        width: showText ? effToggleWidth : Math.max(parent.width, effToggleWidth)
-        height: showText ? effToggleHeight : Math.max(parent.height, effToggleHeight)
+        width: effToggleWidth
+        height: effToggleHeight
         anchors.right: parent.right
         anchors.rightMargin: showText ? Style.spacingM : 0
         anchors.verticalCenter: parent.verticalCenter
@@ -141,15 +145,15 @@ Item {
         // M3 disabled unchecked border: on surface 12% opacity
         border.color: toggle.checked ? Style.withAlpha(Style.outline, 0) : (!toggle.enabled ? Qt.alpha(Style.surfaceText, 0.12) : effToggleBorderColor)
 
-        readonly property int pad: Math.round((height - thumb.width) / 2)
+        readonly property int pad: Math.round(Math.min((height - thumb.width) / 2, width * (toggle.checked ? 0.1 : 0.16)))
         readonly property int edgeLeft: pad
         readonly property int edgeRight: width - thumb.width - pad
 
         StyledRect {
             id: thumb
 
-            width: toggle.checked ? insetCircle : insetCircle - 4
-            height: toggle.checked ? insetCircle : insetCircle - 4
+            width: toggle.checked ? insetCircle : Math.round(insetCircle * 5 / 6)
+            height: width
             radius: effToggleRadius
             anchors.verticalCenter: parent.verticalCenter
 
@@ -196,7 +200,7 @@ Item {
                 id: checkIcon
                 anchors.centerIn: parent
                 name: "check"
-                size: 20
+                size: Math.round(thumb.width * 5 / 6)
                 // M3 disabled icon: on surface 38%
                 color: toggle.enabled ? effToggleTextColor : Qt.alpha(effToggleTextColor, 0.38)
                 filled: true

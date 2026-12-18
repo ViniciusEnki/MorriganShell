@@ -805,18 +805,12 @@ Item {
                                                         }
                                                     }
 
-                                                    Row {
-                                                        spacing: Theme.spacingS
+                                                    DankToggle {
+                                                        width: parent.width
                                                         visible: (modelData.saved || isConnected) && DMSService.apiVersion > 13
-
-                                                        DankToggle {
-                                                            id: autoconnectToggle
-                                                            text: I18n.tr("Autoconnect")
-                                                            checked: modelData.autoconnect || false
-                                                            onToggled: checked => {
-                                                                NetworkService.setWifiAutoconnect(modelData.ssid, checked);
-                                                            }
-                                                        }
+                                                        text: I18n.tr("Autoconnect")
+                                                        checked: modelData.autoconnect || false
+                                                        onToggled: checked => NetworkService.setWifiAutoconnect(modelData.ssid, checked)
                                                     }
                                                 }
                                             }
