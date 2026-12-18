@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Common
+import "../ControlCenter/utils/layout.js" as CenterLayout
 
 QtObject {
     id: root
@@ -50,7 +51,7 @@ QtObject {
     property int mediaReturnDelay: 1800
     property real controlCenterMaxHeight: 640
     property real notificationCenterMaxHeight: 640
-    readonly property real controlCenterHeight: Math.max(320, Math.min(controlCenterMaxHeight, destinationContentHeight("controlcenter")))
+    readonly property real controlCenterHeight: CenterLayout.panelHeight(controlCenterMaxHeight, destinationContentHeight("controlcenter"), SettingsData.centerProfiles.options, 320)
     readonly property real notificationCenterHeight: Math.max(320, Math.min(notificationCenterMaxHeight, destinationContentHeight("notificationcenter")))
 
     readonly property bool compactDense: compactThickness < 40
@@ -259,6 +260,8 @@ QtObject {
             return;
         case "controlcenter":
             controlCenterPendingSection = "";
+            controlCenterColumnPreview = 0;
+            controlCenterSettingsOpen = false;
             return;
         case "wallpaper":
             keyboardYielded = false;
@@ -317,8 +320,8 @@ QtObject {
         };
     }
 
-    function sheetTarget(width, height) {
-        const radii = root.sheetRadii();
+    function sheetTarget(width, height, radius) {
+        const radii = radius === undefined ? root.sheetRadii() : [radius, radius, radius, radius];
         return {
             "width": width,
             "height": height,
@@ -336,7 +339,12 @@ QtObject {
     readonly property var dashSheetTarget: sheetTarget(SettingsData.showWeekNumber ? 736 : 700, 452)
     readonly property var mediaExpandedTarget: sheetTarget(600, mediaExpandedHeight)
     readonly property var launcherExpandedTarget: sheetTarget(680, 560)
-    readonly property var controlCenterExpandedTarget: sheetTarget(580, controlCenterHeight)
+    property real controlCenterMaxWidth: 736
+    property bool controlCenterSettingsOpen: false
+    property real controlCenterColumnPreview: 0
+    readonly property var controlCenterGeometry: CenterLayout.panelGeometry(controlCenterMaxWidth - 30,
+        controlCenterColumnPreview || SettingsData.controlCenterColumns, SettingsData.centerProfiles.options, controlCenterSettingsOpen)
+    readonly property var controlCenterExpandedTarget: sheetTarget(controlCenterGeometry.total + 30, controlCenterHeight, Theme.ccStyle?.outerRadius)
     readonly property var systemCompactTarget: pillTarget(root.isVertical ? 240 : (SettingsData.osdAlwaysShowValue ? 330 : 282), compactFaceThickness)
     readonly property var systemExpandedTarget: sheetTarget(460, 176)
     readonly property var notificationCompactTarget: pillTarget(Math.ceil(Math.max(notificationCompactMinLength, Math.min(notificationCompactMaxLength, notificationContentLength))), compactFaceThickness)

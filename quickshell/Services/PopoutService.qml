@@ -164,8 +164,10 @@ Singleton {
     function executeLoaderOperation(item, operation, params) {
         log.info("executeLoaderOperation: item=" + (item ? "exists" : "null") + " operation=" + operation + " shouldBeVisible=" + (item.shouldBeVisible !== undefined ? item.shouldBeVisible : "N/A") + " _pendingOpen=" + (item._pendingOpen !== undefined ? item._pendingOpen : "N/A"));
 
-        // Handle controlCenter positioning
         if (item.setTriggerPosition && params && params.x !== undefined) {
+            // Both centers size their surfaces from the trigger screen.
+            if (params.screen && (item === controlCenterPopout || item === notificationCenterPopout))
+                item.triggerScreen = params.screen;
             item.setTriggerPosition(params.x, params.y, params.width, params.section, params.screen, params.barPosition, params.barThickness, params.barSpacing, params.barConfig);
         } else if (params && params.screen) {
             if (item.triggerScreen !== undefined)
@@ -268,10 +270,7 @@ Singleton {
     function openControlCenter(x, y, width, section, screen) {
         if (routeToIsland("controlcenter", screen, false, section))
             return;
-        if (controlCenterPopout) {
-            setPosition(controlCenterPopout, x, y, width, section, screen);
-            controlCenterPopout.open();
-        }
+        return requestLoaderOperation("controlCenter", "open", { x, y, width, section, screen });
     }
 
     function closeControlCenter() {
@@ -287,10 +286,7 @@ Singleton {
     function toggleControlCenter(x, y, width, section, screen) {
         if (routeToIsland("controlcenter", screen, true, section))
             return;
-        if (controlCenterPopout) {
-            setPosition(controlCenterPopout, x, y, width, section, screen);
-            controlCenterPopout.toggle();
-        }
+        return requestLoaderOperation("controlCenter", "toggle", { x, y, width, section, screen });
     }
 
     function openNotificationCenter(x, y, width, section, screen) {

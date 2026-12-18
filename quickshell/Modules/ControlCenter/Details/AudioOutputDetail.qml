@@ -142,6 +142,7 @@ Rectangle {
     }
 
     DankFlickable {
+        scrollbarEnabled: SettingsData.centerProfiles.options.showDetailScrollbar
         id: audioContent
         anchors.top: volumeSlider.visible ? volumeSlider.bottom : headerRow.bottom
         anchors.left: parent.left

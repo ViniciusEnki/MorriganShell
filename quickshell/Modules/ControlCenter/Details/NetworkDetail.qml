@@ -67,7 +67,7 @@ Rectangle {
     // so the hotspot row only shows where sharing can actually work (or is already on).
     readonly property bool hotspotRelevant: NetworkService.hotspotEnabled || NetworkService.hotspotActivating || NetworkService.hotspotBusy || NetworkService.ethernetConnected || (NetworkService.wifiDevices?.length ?? 0) > 1
     readonly property bool showHotspotRow: currentConnectionType === "wifi" && NetworkService.hotspotAvailable && hotspotRelevant
-    readonly property int hotspotContentHeight: showHotspotRow ? 56 + Theme.spacingS : 0
+    readonly property int hotspotContentHeight: showHotspotRow ? hotspotRow.height + Theme.spacingS : 0
 
     property var hotspotStartConfirm: ConfirmModal {}
 
@@ -234,7 +234,7 @@ Rectangle {
         anchors.margins: Theme.spacingM
         anchors.topMargin: Theme.spacingM
         visible: root.showHotspotRow
-        height: visible ? 56 : 0
+        height: visible ? Math.max(56, hotspotRightControls.implicitHeight + Theme.spacingS * 2) : 0
 
         Rectangle {
             anchors.fill: parent
@@ -619,6 +619,7 @@ Rectangle {
     }
 
     DankFlickable {
+        scrollbarEnabled: SettingsData.centerProfiles.options.showDetailScrollbar
         id: cellularContent
         anchors.top: headerRow.bottom
         anchors.left: parent.left
@@ -840,6 +841,7 @@ Rectangle {
     }
 
     DankFlickable {
+        scrollbarEnabled: SettingsData.centerProfiles.options.showDetailScrollbar
         id: wiredContent
         anchors.top: headerRow.bottom
         anchors.left: parent.left
@@ -1068,6 +1070,7 @@ Rectangle {
     }
 
     DankListView {
+        showScrollBar: SettingsData.centerProfiles.options.showDetailScrollbar
         id: wifiContent
         anchors.top: hotspotRow.visible ? hotspotRow.bottom : headerRow.bottom
         anchors.left: parent.left

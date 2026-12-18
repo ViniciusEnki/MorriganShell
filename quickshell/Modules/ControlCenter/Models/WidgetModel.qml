@@ -124,6 +124,26 @@ QtObject {
 
     readonly property var coreWidgetDefinitions: [
         {
+            id: "notificationCenter", text: I18n.tr("Notification Center"), icon: "notifications",
+            description: I18n.tr("Notification cards, history and Do Not Disturb"), enabled: true
+        },
+        {
+            id: "userProfile", text: I18n.tr("User profile"), icon: "person",
+            description: I18n.tr("Photo, name, uptime and session actions"), enabled: true
+        },
+        {
+            id: "mediaPlayer", text: I18n.tr("Media Player"), icon: "music_note",
+            description: I18n.tr("MPRIS playback, album art and progress"), enabled: true
+        },
+        {
+            id: "runningApps", text: I18n.tr("Running apps"), icon: "window",
+            description: I18n.tr("Switch or close windows"), enabled: true
+        },
+        {
+            id: "quickTiles", text: I18n.tr("Quick Tiles"), icon: "grid_view",
+            description: I18n.tr("Drop controls here to group them"), enabled: true, allowMultiple: true
+        },
+        {
             "id": "nightMode",
             "text": I18n.tr("Night Mode"),
             "description": I18n.tr("Blue light filter"),
@@ -344,16 +364,8 @@ QtObject {
         WidgetUtils.removeWidget(index);
     }
 
-    function toggleWidgetSize(index) {
-        WidgetUtils.toggleWidgetSize(index);
-    }
-
-    function moveWidget(fromIndex, toIndex) {
-        WidgetUtils.moveWidget(fromIndex, toIndex);
-    }
-
-    function reorderWidgets(newOrder) {
-        WidgetUtils.reorderWidgets(newOrder);
+    function moveToGroup(index, group, beforeIndex = -1) {
+        WidgetUtils.moveToGroup(index, group, beforeIndex);
     }
 
     function resetToDefault() {

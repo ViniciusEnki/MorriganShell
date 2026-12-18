@@ -5,12 +5,12 @@ import qs.Modules.ControlCenter.Widgets
 import qs.Modules.ControlCenter.Components
 import "../utils/detailHeight.js" as DetailHeightUtils
 import "../utils/layout.js" as LayoutUtils
+import "../utils/media.js" as Media
 
-Column {
+EditModeGrid {
     id: root
     readonly property var log: Log.scoped("DragDropGrid")
 
-    property bool editMode: false
     property string expandedSection: ""
     property int expandedWidgetIndex: -1
     property var model: null
@@ -24,79 +24,82 @@ Column {
 
     signal expandClicked(var widgetData, int globalIndex)
     signal removeWidget(int index)
-    signal moveWidget(int fromIndex, int toIndex)
-    signal toggleWidgetSize(int index)
+    property var transientSurfaceTracker: null
+    signal closeRequested
     signal collapseRequested
     signal configRequested(int index, var widgetData, var anchor)
 
-    spacing: editMode ? Theme.spacingL : Theme.spacingS
-
+    required property real resizeBottom
+    required property real resizeHeight
+    signal durationRequested(Item anchor)
     property real maxPopoutHeight: 9999
-    property var currentRowWidgets: []
-    property real currentRowWidth: 0
-    property int expandedRowIndex: -1
     property var colorPickerModal: null
-    property var activePluginDetailInstance: null
+    property bool live: false
+    required property Component profileComponent
+    property real columns: SettingsData.controlCenterColumns
+    readonly property var options: SettingsData.centerProfiles.options
+    readonly property var savedWidgets: SettingsData.controlCenterWidgets
+    readonly property var mediaPlayer: {
+        const widget = savedWidgets.find(w => w.id === "mediaPlayer");
+        return widget ? Media.selectPlayer(MprisController.availablePlayers, MprisController.activePlayer, widget.preferredPlayer) : null;
+    }
+    readonly property bool hasMedia: !!mediaPlayer?.trackTitle
+    readonly property var shownIndices: LayoutUtils.visibleIndices(savedWidgets, editMode, hasMedia,
+        savedWidgets.some(w => w.id === "notificationCenter" && w.hideWhenEmpty) ? NotificationService.notifications.length : 0)
+    readonly property var baseLayout: {
+        const layout = LayoutUtils.packCards(layoutItems, placementOrder, columns, width, Theme.ccGap, options.rowHeight, I18n.isRtl, null, rowStep, true);
+        return editMode || !options.compactSliders ? layout : LayoutUtils.shrinkRows(layout, layoutItems.map(w => w.h === 1 && LayoutUtils.isSliderWidget(w.id)), options.sliderHeight);
+    }
+    readonly property int detailIndex: {
+        const selected = savedWidgets[expandedWidgetIndex];
+        if (selected?.group)
+            return sourceItems.findIndex(w => w.id === "quickTiles" && w.instanceId === selected.group);
+        if (!selected)
+            return sourceItems.findIndex(w => w.id === expandedSection);
+        return shownIndices.indexOf(expandedWidgetIndex);
+    }
+    readonly property real detailExtent: expandedSection && !editMode
+        ? DetailHeightUtils.detailHeightForSection(expandedSection, Math.max(100, maxPopoutHeight - baseLayout.totalHeight), detailHost.pluginDetailInstance) + Theme.spacingS : 0
+    readonly property real targetImplicitHeight: interacting ? layoutHeight : baseLayout.totalHeight + detailExtent
+    required property Item trashTarget
+    readonly property bool overTrash: draggingSourceIndex >= 0 && trashTarget.contains(trashTarget.mapFromItem(null, dragScenePoint.x, dragScenePoint.y))
+    readonly property string hoverGroup: heldOutside && !overTrash ? groupAt(draggingSourceIndex, dragScenePoint) : ""
 
-    readonly property real _maxDetailHeight: {
-        const rows = layoutResult.rows;
-        let totalRowHeight = 0;
-        for (let i = 0; i < rows.length; i++) {
-            const sliderOnly = rows[i].every(w => {
-                const id = w.id || "";
-                return id === "volumeSlider" || id === "brightnessSlider" || id === "inputVolumeSlider";
-            });
-            totalRowHeight += sliderOnly ? 36 : 60;
+    sourceItems: LayoutUtils.sizedItems(shownIndices.map(i => savedWidgets[i]), columns)
+    slotLayout: LayoutUtils.insertBand(baseLayout, detailIndex, detailHost.height)
+    holdLayout: detailAnimation.running
+    gravity: true
+    rowStep: LayoutUtils.STEP
+    packer: items => LayoutUtils.packCells(items, placementOrder, columns, null, rowStep, true).cells
+    commitHandler: items => SettingsData.set("controlCenterWidgets", LayoutUtils.mergeLayout(savedWidgets, shownIndices, items, columns))
+    dragsOutside: (index, point) => overTrash || groupAt(index, point) !== ""
+    dropHandler: (index, point) => {
+        if (overTrash) {
+            const removed = shownIndices[index];
+            cancelInteraction();
+            removeWidget(removed);
+            return true;
         }
-        const rowSpacing = Math.max(0, rows.length - 1) * spacing;
-        return Math.max(100, maxPopoutHeight - totalRowHeight - rowSpacing);
+        const group = groupAt(index, point);
+        if (!group)
+            return false;
+        const saved = shownIndices[index];
+        cancelInteraction();
+        model.moveToGroup(saved, group);
+        return true;
     }
 
-    readonly property real targetImplicitHeight: {
-        if (editMode)
-            return editModeGrid.implicitHeight;
-        const rows = layoutResult.rows;
-        let totalHeight = 0;
-        for (let i = 0; i < rows.length; i++) {
-            const widgets = rows[i] || [];
-            const sliderOnly = widgets.length > 0 && widgets.every(w => {
-                const id = w.id || "";
-                return id === "volumeSlider" || id === "brightnessSlider" || id === "inputVolumeSlider";
-            });
-            totalHeight += sliderOnly ? (editMode ? 56 : 36) : 60;
-            if (expandedSection !== "" && i === expandedRowIndex)
-                totalHeight += detailHeightForSection(expandedSection) + Theme.spacingS;
+    function groupAt(index, point) {
+        if (index < 0 || !sourceItems[index] || !LayoutUtils.canGroup(sourceItems[index].id))
+            return "";
+        const local = mapFromItem(null, point.x, point.y);
+        for (let i = 0; i < sourceItems.length; ++i) {
+            const cell = pinnedCells?.[i];
+            if (cell && sourceItems[i].id === "quickTiles" && local.x >= cell.x && local.x < cell.x + cell.w
+                    && local.y >= cell.y && local.y < cell.y + cell.h)
+                return sourceItems[i].instanceId || "";
         }
-        totalHeight += Math.max(0, rows.length - 1) * spacing;
-        return totalHeight;
-    }
-
-    function detailHeightForSection(section) {
-        return DetailHeightUtils.detailHeightForSection(section, _maxDetailHeight, activePluginDetailInstance);
-    }
-
-    function calculateRowsAndWidgets() {
-        return LayoutUtils.calculateRowsAndWidgets(root, expandedSection, expandedWidgetIndex);
-    }
-
-    property var layoutResult: {
-        const dummy = [expandedSection, expandedWidgetIndex, model?.controlCenterWidgets];
-        return calculateRowsAndWidgets();
-    }
-
-    onLayoutResultChanged: {
-        expandedRowIndex = layoutResult.expandedRowIndex;
-    }
-
-    function moveToTop(item) {
-        const children = root.children;
-        for (var i = 0; i < children.length; i++) {
-            if (children[i] === item)
-                continue;
-            if (children[i].z)
-                children[i].z = Math.min(children[i].z, 999);
-        }
-        item.z = 1000;
+        return "";
     }
 
     function getCompoundPillIconBlinking(id) {
@@ -233,9 +236,13 @@ Column {
         }
     }
 
-    function componentForWidget(widgetData) {
+    function componentForWidget(widgetData, compact) {
         const id = widgetData.id || "";
-        const widgetWidth = widgetData.width || 50;
+        const widgetWidth = compact ? 25 : 50;
+        if (id === "notificationCenter") return notificationsComponent;
+        if (id === "userProfile") return profileComponent;
+        if (id === "mediaPlayer") return mediaComponent;
+        if (id === "quickTiles") return groupComponent;
         if (id.startsWith("builtin_"))
             return builtinPluginWidgetComponent;
         if (id.startsWith("plugin_"))
@@ -245,6 +252,7 @@ Column {
         case "bluetooth":
         case "audioOutput":
         case "audioInput":
+        case "runningApps":
             return widgetWidth <= 25 ? smallCompoundComponent : compoundPillComponent;
         case "volumeSlider":
             return audioSliderComponent;
@@ -266,177 +274,65 @@ Column {
     }
 
     Repeater {
-        model: root.editMode ? [] : root.layoutResult.rows
+        model: root.tileModel
+        DragDropWidgetWrapper { grid: root }
+    }
 
-        Column {
-            width: root.width
-            spacing: 0
-            property int rowIndex: index
-            property var rowWidgets: modelData
-            property bool isSliderOnlyRow: {
-                const widgets = rowWidgets || [];
-                if (widgets.length === 0)
-                    return false;
-                return widgets.every(w => w.id === "volumeSlider" || w.id === "brightnessSlider" || w.id === "inputVolumeSlider");
-            }
-            topPadding: isSliderOnlyRow ? (root.editMode ? 4 : -6) : 0
-            bottomPadding: isSliderOnlyRow ? (root.editMode ? 4 : -6) : 0
-
-            Flow {
-                width: parent.width
-                spacing: Theme.spacingS
-
-                Repeater {
-                    model: rowWidgets || []
-
-                    DragDropWidgetWrapper {
-                        widgetData: modelData
-                        property int globalWidgetIndex: {
-                            const widgets = SettingsData.controlCenterWidgets || [];
-                            for (var i = 0; i < widgets.length; i++) {
-                                if (widgets[i].id === modelData.id) {
-                                    if (modelData.id === "diskUsage" || modelData.id === "brightnessSlider") {
-                                        if (widgets[i].instanceId === modelData.instanceId) {
-                                            return i;
-                                        }
-                                    } else {
-                                        return i;
-                                    }
-                                }
-                            }
-                            return -1;
-                        }
-                        property int widgetWidth: modelData.width || 50
-                        width: {
-                            const baseWidth = root.width;
-                            const spacing = Theme.spacingS;
-                            if (widgetWidth <= 25) {
-                                return (baseWidth - spacing * 3) / 4;
-                            } else if (widgetWidth <= 50) {
-                                return (baseWidth - spacing) / 2;
-                            } else if (widgetWidth <= 75) {
-                                return (baseWidth - spacing * 2) * 0.75;
-                            } else {
-                                return baseWidth;
-                            }
-                        }
-                        height: isSliderOnlyRow ? 48 : 60
-
-                        editMode: root.editMode
-                        widgetIndex: globalWidgetIndex
-                        gridCellWidth: width
-                        gridCellHeight: height
-                        gridColumns: 4
-                        gridLayout: root
-                        isSlider: {
-                            const id = modelData.id || "";
-                            return id === "volumeSlider" || id === "brightnessSlider" || id === "inputVolumeSlider";
-                        }
-
-                        widgetComponent: root.componentForWidget(modelData)
-
-                        onWidgetMoved: (fromIndex, toIndex) => root.moveWidget(fromIndex, toIndex)
-                        onRemoveWidget: index => root.removeWidget(index)
-                        onToggleWidgetSize: index => root.toggleWidgetSize(index)
-                        onConfigRequested: (idx, data, anchor) => root.configRequested(idx, data, anchor)
-                    }
-                }
-            }
-
-            DetailHost {
-                id: detailHost
-                width: parent.width
-                height: active ? (root.detailHeightForSection(root.expandedSection) + Theme.spacingS) : 0
-                clip: true
-                property string retainedSection: ""
-                property var retainedWidgetData: null
-                property bool active: {
-                    if (root.expandedSection === "")
-                        return false;
-
-                    if (root.expandedSection.startsWith("diskUsage_") && root.expandedWidgetData) {
-                        const expandedInstanceId = root.expandedWidgetData.instanceId;
-                        return rowWidgets.some(w => w.id === "diskUsage" && w.instanceId === expandedInstanceId);
-                    }
-
-                    if (root.expandedSection.startsWith("brightnessSlider_") && root.expandedWidgetData) {
-                        const expandedInstanceId = root.expandedWidgetData.instanceId;
-                        return rowWidgets.some(w => w.id === "brightnessSlider" && w.instanceId === expandedInstanceId);
-                    }
-
-                    return rowIndex === root.expandedRowIndex;
-                }
-                visible: active || height > 0.5
-                expandedSection: active ? root.expandedSection : retainedSection
-                expandedWidgetData: active ? root.expandedWidgetData : retainedWidgetData
-                bluetoothCodecSelector: root.bluetoothCodecSelector
-                audioPortSelector: root.audioPortSelector
-                widgetModel: root.model
-                collapseCallback: root.collapseRequested
-                screenName: root.screenName
-                screenModel: root.screenModel
-
-                function retainActiveDetail() {
-                    if (!active || !root.expandedSection)
-                        return;
-                    retainedSection = root.expandedSection;
-                    retainedWidgetData = root.expandedWidgetData;
-                }
-
-                function syncActivePluginDetail() {
-                    if (active) {
-                        root.activePluginDetailInstance = pluginDetailInstance;
-                    } else if (root.activePluginDetailInstance === pluginDetailInstance) {
-                        root.activePluginDetailInstance = null;
-                    }
-                }
-
-                onActiveChanged: {
-                    retainActiveDetail();
-                    syncActivePluginDetail();
-                }
-                onPluginDetailInstanceChanged: syncActivePluginDetail()
-                onHeightChanged: {
-                    if (!active && height <= 0.5) {
-                        retainedSection = "";
-                        retainedWidgetData = null;
-                    }
-                }
-
-                Connections {
-                    target: root
-                    function onExpandedSectionChanged() {
-                        detailHost.retainActiveDetail();
-                    }
-                    function onExpandedWidgetDataChanged() {
-                        detailHost.retainActiveDetail();
-                    }
-                }
-
-                // targetValue-based direction: `active` can be stale when the behavior triggers
-                Behavior on height {
-                    id: detailHeightBehavior
-                    NumberAnimation {
-                        readonly property bool growing: (detailHeightBehavior.targetValue ?? 0) >= detailHost.height
-                        duration: Theme.variantDuration(Theme.popoutAnimationDuration, growing)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: growing ? Theme.variantPopoutEnterCurve : Theme.variantPopoutExitCurve
-                    }
-                }
+    DetailHost {
+        id: detailHost
+        width: parent.width
+        y: root.slotLayout.bandY ?? root.baseLayout.totalHeight
+        height: root.detailExtent
+        clip: true
+        visible: height > 0
+        expandedSection: root.editMode ? "" : root.expandedSection
+        expandedWidgetData: root.expandedWidgetData
+        bluetoothCodecSelector: root.bluetoothCodecSelector
+        audioPortSelector: root.audioPortSelector
+        widgetModel: root.model
+        collapseCallback: root.collapseRequested
+        onCloseRequested: root.closeRequested()
+        screenName: root.screenName
+        screenModel: root.screenModel
+        Behavior on height {
+            enabled: root.animationsEnabled
+            NumberAnimation {
+                id: detailAnimation
+                duration: Theme.shortDuration
+                easing.type: Theme.standardEasing
             }
         }
     }
 
-    EditModeGrid {
-        id: editModeGrid
-        width: root.width
-        visible: root.editMode
-        active: root.editMode
-        model: root.model
-        componentProvider: root
-        onRemoveWidget: index => root.removeWidget(index)
-        onToggleWidgetSize: index => root.toggleWidgetSize(index)
-        onConfigRequested: (idx, data, anchor) => root.configRequested(idx, data, anchor)
+    Component {
+        id: notificationsComponent
+        NotificationCenterTile {
+            options: parent.widgetData
+            targetScreen: root.parentScreen
+            tracker: root.transientSurfaceTracker
+            onDurationRequested: anchor => root.durationRequested(anchor)
+            live: root.live && !root.editMode
+            onCloseRequested: root.closeRequested()
+        }
+    }
+
+    Component {
+        id: mediaComponent
+        MediaSection {
+            player: root.mediaPlayer
+            options: parent.widgetData
+            live: root.live
+            editing: root.editMode
+        }
+    }
+
+    Component {
+        id: groupComponent
+        QuickTilesGroup {
+            grid: root
+            showBackground: parent.widgetData?.showBackground !== false
+            groupId: parent.widgetData?.instanceId ?? ""
+        }
     }
 
     Component {
@@ -464,8 +360,10 @@ Column {
             width: parent.width
             height: 60
             iconBlinking: root.getCompoundPillIconBlinking(widgetData.id || "")
-            iconName: root.getCompoundPillIconName(widgetData.id || "", widgetDef)
+            iconName: widgetData.customIcon || root.getCompoundPillIconName(widgetData.id || "", widgetDef)
             primaryText: {
+                if (widgetData.customName)
+                    return widgetData.customName;
                 switch (widgetData.id || "") {
                 case "wifi":
                     {
@@ -513,6 +411,9 @@ Column {
             }
             secondaryText: {
                 switch (widgetData.id || "") {
+                case "runningApps":
+                    const count = CompositorService.sortedToplevels.length;
+                    return count === 1 ? I18n.tr("1 window") : I18n.tr("%1 windows").arg(count);
                 case "wifi":
                     {
                         if (NetworkService.wifiToggling)
@@ -602,7 +503,10 @@ Column {
             onToggled: {
                 if (root.editMode)
                     return;
-                root.handleCompoundPillToggled(widgetData.id || "");
+                if (widgetData.id === "runningApps")
+                    root.expandClicked(widgetData, widgetIndex);
+                else
+                    root.handleCompoundPillToggled(widgetData.id || "");
             }
             onExpandClicked: {
                 if (root.editMode)
@@ -957,7 +861,7 @@ Column {
         Loader {
             property var widgetData: parent.widgetData || {}
             property int widgetIndex: parent.widgetIndex || 0
-            property int widgetWidth: widgetData.width || 50
+            property int widgetWidth: parent.widgetWidth
             width: parent.width
             height: 60
 
@@ -1087,7 +991,7 @@ Column {
         Loader {
             property var widgetData: parent.widgetData || {}
             property int widgetIndex: parent.widgetIndex || 0
-            property int widgetWidth: widgetData.width || 50
+            property int widgetWidth: parent.widgetWidth
             width: parent.width
             height: 60
 
@@ -1246,19 +1150,23 @@ Column {
     Component {
         id: smallCompoundComponent
         SmallCompoundButton {
+            customName: widgetData.customName || ""
             property var widgetData: parent.widgetData || {}
             property int widgetIndex: parent.widgetIndex || 0
             property var widgetDef: root.model?.getWidgetForId(widgetData.id || "")
             width: parent.width
             height: 48
             iconBlinking: root.getCompoundPillIconBlinking(widgetData.id || "")
-            iconName: root.getCompoundPillIconName(widgetData.id || "", widgetDef)
+            iconName: widgetData.customIcon || root.getCompoundPillIconName(widgetData.id || "", widgetDef)
             isActive: root.getCompoundPillIsActive(widgetData.id || "")
             enabled: (widgetDef?.enabled ?? true) && !root.editMode
             onToggled: {
                 if (root.editMode)
                     return;
-                root.handleCompoundPillToggled(widgetData.id || "");
+                if (widgetData.id === "runningApps")
+                    root.expandClicked(widgetData, widgetIndex);
+                else
+                    root.handleCompoundPillToggled(widgetData.id || "");
             }
             onExpandClicked: {
                 if (root.editMode)

@@ -69,7 +69,8 @@ PanelWindow {
     readonly property int hostOriginY: !root.isVertical && root.farEdge ? Math.max(0, (root.screen?.height ?? 0) - root.height) : 0
     readonly property int outerGap: Math.max(0, Math.min(48, root.setting("islandOuterGap")))
     readonly property int maxActivityHeight: Math.max(560, Math.min(680, (screen?.height ?? 1080) - 200))
-    readonly property int maxActivityWidth: Math.min(736, Math.max(320, (screen?.width ?? 1920) - 200))
+    readonly property int maxActivityWidth: Math.min(736 + (controller.controlCenterSettingsOpen ? SettingsData.centerProfiles.options.drawerWidth : 0),
+        Math.max(320, (screen?.width ?? 1920) - 200))
     readonly property int hostThickness: outerGap + (root.isVertical ? maxActivityWidth : maxActivityHeight) + 8
     readonly property real maximumAlongOffset: root.isVertical ? Math.max(0, (height - maxActivityHeight) / 2 - 8) : Math.max(0, (width - maxActivityWidth) / 2 - 8)
     property bool keyboardFocusArmed: true
@@ -182,7 +183,8 @@ PanelWindow {
         batteryStyle: root.setting("islandBatteryStyle")
         mediaClockVisible: root.setting("islandMediaClockVisible")
         launcherCycleEnabled: SettingsData.launcherStyle === "island"
-        controlCenterMaxHeight: root.maxActivityHeight
+        controlCenterMaxHeight: Math.min(root.maxActivityHeight, (root.screen?.height ?? 1080) - root.outerGap - 8)
+        controlCenterMaxWidth: root.maxActivityWidth
         notificationCenterMaxHeight: root.maxActivityHeight
         notificationExpandAllowed: root.setting("islandNotificationExpand")
         unreadNotificationCount: root.setting("islandNotificationBadgeClearOnOpen") ? NotificationService.unreadCount : NotificationService.notifications.length
@@ -272,6 +274,7 @@ PanelWindow {
         xBehavior: satelliteHost.scrollXBehavior
         yBehavior: satelliteHost.scrollYBehavior
         screenName: root.screen?.name ?? ""
+        reverseScrolling: root.barConfig?.workspaces?.reverseScrolling ?? SettingsData.reverseScrolling
         onWorkspaceSwitchRequested: direction => satelliteHost.switchWorkspace(direction)
     }
 

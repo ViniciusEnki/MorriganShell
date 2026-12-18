@@ -1,242 +1,216 @@
+// Adapted from DankMaterialShell 2.1 (Avenge Media LLC, MIT).
 import QtQuick
 import qs.Common
-import qs.Services
-import qs.Widgets
 
 Item {
     id: root
 
-    property var grid: null
-    property int sourceIndex: -1
-    property var widgetData: null
-    property Component widgetComponent: null
-    property bool isSlider: false
+    required property int index
+    required property string json
+    required property var grid
 
-    property real slotX: 0
-    property real slotY: 0
-    property real cellW: 100
-    property real cellH: 60
+    readonly property var slot: grid.slotLayout.slots[index] ?? null
+    readonly property bool dragging: grid.draggingSourceIndex === index
+    readonly property bool resizing: grid.sizePreview?.index === index
+    property var resizeOrigin: null
+    property var dragOrigin: null
+    property Item passthrough: null
+    property int restCursor: Qt.OpenHandCursor
+    property bool raised: dragging || resizing
+    readonly property bool interactionEnabled: resizeOrigin !== null || dragOrigin !== null || !grid.interacting
 
-    property bool dragging: !!grid && grid.draggingSourceIndex === sourceIndex
+    signal resizeRequested(real requestedWidth, real requestedHeight)
+    signal pressAndHold
+    signal clicked
 
-    signal removeWidget(int index)
-    signal toggleWidgetSize(int index)
-    signal configRequested(int index, var widgetData, var anchor)
+    function moveDrag(scenePosition) {
+        if (!dragOrigin || !dragging)
+            return;
+        grid.dragScenePoint = scenePosition;
+        const point = grid.mapFromItem(null, scenePosition.x, scenePosition.y);
+        x = dragOrigin.x + point.x - dragOrigin.px;
+        y = dragOrigin.y + point.y - dragOrigin.py;
+        grid.updateDragTarget(x, y);
+    }
 
-    width: cellW
-    height: cellH
-    z: dragging ? 10000 : 1
+    function beginResize(px, py) {
+        if (!slot || grid.interacting)
+            return;
+        const point = mapToItem(null, px, py);
+        resizeOrigin = {
+            "x": point.x,
+            "y": point.y,
+            "w": slot.w,
+            "h": slot.h
+        };
+        resizeRequested(slot.w, slot.h);
+    }
+
+    function resizeTo(px, py) {
+        if (!resizeOrigin || !grid.editMode)
+            return;
+        const point = mapToItem(null, px, py);
+        const dx = (point.x - resizeOrigin.x) * (I18n.isRtl ? -1 : 1);
+        resizeRequested(resizeOrigin.w + dx, resizeOrigin.h + point.y - resizeOrigin.y);
+    }
+
+    function finishResize() {
+        if (!resizeOrigin)
+            return;
+        grid.commitSize();
+        resizeOrigin = null;
+    }
+
+    function cancelResize() {
+        if (!resizeOrigin)
+            return;
+        grid.cancelInteraction();
+        resizeOrigin = null;
+    }
+
+    onResizingChanged: {
+        if (!resizing)
+            resizeOrigin = null;
+    }
+
+    onDraggingChanged: {
+        if (!dragging)
+            dragOrigin = null;
+    }
+
+    visible: slot !== null
+    width: slot ? slot.w : 0
+    height: slot ? slot.h : 0
+    z: raised ? 2 : hoverTracker.hovered ? 1 : 0
+
+    QtObject {
+        id: passthroughMask
+
+        function contains(point: point): bool {
+            if (point.x < 0 || point.y < 0 || point.x >= root.width || point.y >= root.height)
+                return false;
+            const target = root.passthrough;
+            if (!target?.visible)
+                return true;
+            return !target.contains(root.mapToItem(target, point.x, point.y));
+        }
+    }
 
     Binding {
         target: root
         property: "x"
-        value: root.slotX
+        value: root.slot ? root.slot.x + root.grid.contentPadding : 0
         when: !root.dragging
         restoreMode: Binding.RestoreNone
     }
+
     Binding {
         target: root
         property: "y"
-        value: root.slotY
+        value: root.slot ? root.slot.y + root.grid.contentPadding : 0
         when: !root.dragging
         restoreMode: Binding.RestoreNone
     }
 
-    onXChanged: {
-        if (dragging && grid)
-            grid.updateDragTarget(x + width / 2, y + height / 2);
+    Behavior on width {
+        enabled: !root.dragging && root.resizeOrigin === null && root.grid.animationsEnabled && root.grid.animateLayout && !root.grid.holdLayout
+        NumberAnimation {
+            duration: Theme.expressiveDurations.expressiveFastSpatial
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
+        }
     }
-    onYChanged: {
-        if (dragging && grid)
-            grid.updateDragTarget(x + width / 2, y + height / 2);
+
+    Behavior on height {
+        enabled: !root.dragging && root.resizeOrigin === null && root.grid.animationsEnabled && root.grid.animateLayout && !root.grid.holdLayout
+        NumberAnimation {
+            duration: Theme.expressiveDurations.expressiveFastSpatial
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
+        }
     }
 
     Behavior on x {
-        enabled: !root.dragging
+        enabled: !root.dragging && root.resizeOrigin === null && root.grid.animationsEnabled && root.grid.animateLayout && !root.grid.holdLayout
         NumberAnimation {
-            duration: Theme.expressiveDurations.normal
+            duration: Theme.expressiveDurations.expressiveDefaultSpatial
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+            easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
         }
     }
+
     Behavior on y {
-        enabled: !root.dragging
+        enabled: !root.dragging && root.resizeOrigin === null && root.grid.animationsEnabled && root.grid.animateLayout && !root.grid.holdLayout
         NumberAnimation {
-            duration: Theme.expressiveDurations.normal
+            duration: Theme.expressiveDurations.expressiveDefaultSpatial
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
+            easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
         }
     }
 
-    Rectangle {
-        id: dragIndicator
-        anchors.fill: parent
-        color: "transparent"
-        border.color: Theme.primary
-        border.width: root.dragging ? 2 : 0
-        radius: Theme.cornerRadius
-        opacity: root.dragging ? 0.8 : 1.0
-        z: root.dragging ? 10000 : 1
-
-        Behavior on border.width {
-            NumberAnimation {
-                duration: 150
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 150
-            }
-        }
-    }
-
-    Loader {
-        id: widgetLoader
-        anchors.fill: parent
-        sourceComponent: root.widgetComponent
-        property var widgetData: root.widgetData
-        property int widgetIndex: root.sourceIndex
-        property int globalWidgetIndex: root.sourceIndex
-        property int widgetWidth: root.widgetData?.width || 50
-
-        MouseArea {
-            id: editModeBlocker
-            anchors.fill: parent
-            enabled: true
-            acceptedButtons: Qt.AllButtons
-            onPressed: function (mouse) {
-                mouse.accepted = true;
-            }
-            onWheel: function (wheel) {
-                wheel.accepted = true;
-            }
-            z: 100
-        }
+    // Edit chrome overhangs the gap; the hovered slot paints over its neighbours so its badges stay whole.
+    HoverHandler {
+        id: hoverTracker
+        enabled: root.grid.editMode
     }
 
     MouseArea {
         id: dragArea
+
         anchors.fill: parent
-        cursorShape: Qt.OpenHandCursor
-        drag.target: root
-        drag.axis: Drag.XAndYAxis
-        drag.smoothed: false
+        z: 1
+        visible: root.grid.editMode
+        enabled: visible && (root.dragOrigin !== null || !root.grid.interacting)
+        hoverEnabled: enabled
+        acceptedButtons: Qt.LeftButton
+        cursorShape: root.dragging ? Qt.ClosedHandCursor : root.restCursor
+        containmentMask: root.passthrough ? passthroughMask : null
+        onPressAndHold: root.pressAndHold()
+        onClicked: root.clicked()
+        onWheel: wheel => wheel.accepted = false
+    }
 
-        onPressed: function (mouse) {
-            cursorShape = Qt.ClosedHandCursor;
-            if (root.grid)
-                root.grid.beginDrag(root.sourceIndex);
-        }
+    DragHandler {
+        target: null
+        enabled: root.grid.editMode && (root.dragOrigin !== null || !root.grid.interacting)
+        cursorShape: Qt.ClosedHandCursor
 
-        onReleased: function (mouse) {
-            cursorShape = Qt.OpenHandCursor;
-            if (root.grid)
+        onGrabChanged: (transition, point) => {
+            switch (transition) {
+            case PointerDevice.GrabExclusive:
+                const origin = root.grid.mapFromItem(null, point.scenePressPosition.x, point.scenePressPosition.y);
+                root.dragOrigin = {
+                    "x": root.x,
+                    "y": root.y,
+                    "px": origin.x,
+                    "py": origin.y
+                };
+                root.grid.beginDrag(root.index);
+                root.moveDrag(point.scenePosition);
+                return;
+            case PointerDevice.UngrabExclusive:
+                if (!root.dragging) {
+                    root.dragOrigin = null;
+                    return;
+                }
+                if (!root.grid.editMode) {
+                    root.grid.cancelInteraction();
+                    return;
+                }
                 root.grid.endDrag();
-        }
-    }
-
-    Rectangle {
-        id: removeButton
-        width: 16
-        height: 16
-        radius: 8
-        color: Theme.error
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.margins: -4
-        z: 10
-
-        DankIcon {
-            anchors.centerIn: parent
-            name: "close"
-            size: 12
-            color: Theme.primaryText
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.removeWidget(root.sourceIndex)
-        }
-    }
-
-    SizeControls {
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.margins: -6
-        z: 10
-        currentSize: root.widgetData?.width || 50
-        isSlider: root.isSlider
-        widgetIndex: root.sourceIndex
-        onSizeChanged: newSize => {
-            var widgets = SettingsData.controlCenterWidgets.slice();
-            if (root.sourceIndex >= 0 && root.sourceIndex < widgets.length) {
-                widgets[root.sourceIndex].width = newSize;
-                SettingsData.set("controlCenterWidgets", widgets);
+                root.dragOrigin = null;
+                return;
+            case PointerDevice.CancelGrabExclusive:
+                if (root.dragging)
+                    root.grid.cancelInteraction();
+                root.dragOrigin = null;
+                return;
             }
         }
-    }
 
-    readonly property bool hasConfigMenu: widgetData?.id === "diskUsage"
-
-    Rectangle {
-        id: configButton
-        width: 16
-        height: 16
-        radius: 8
-        color: Theme.primary
-        anchors.top: removeButton.top
-        anchors.right: removeButton.left
-        anchors.rightMargin: 4
-        visible: root.hasConfigMenu
-        z: 10
-
-        DankIcon {
-            anchors.centerIn: parent
-            name: "settings"
-            size: 12
-            color: Theme.primaryText
+        onCentroidChanged: {
+            if (active)
+                root.moveDrag(centroid.scenePosition);
         }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.configRequested(root.sourceIndex, root.widgetData, configButton)
-        }
-    }
-
-    Rectangle {
-        id: dragHandle
-        width: 16
-        height: 12
-        radius: 2
-        color: Theme.primary
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.margins: 4
-        z: 15
-        opacity: root.dragging ? 1.0 : 0.7
-
-        DankIcon {
-            anchors.centerIn: parent
-            name: "drag_indicator"
-            size: 10
-            color: Theme.primaryText
-        }
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 150
-            }
-        }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.primaryHoverLight
-        radius: Theme.cornerRadius
-        border.color: "transparent"
-        border.width: 0
-        z: -1
     }
 }

@@ -191,6 +191,7 @@ Rectangle {
             }
 
             DankListView {
+                showScrollBar: SettingsData.centerProfiles.options.showDetailScrollbar
                 id: vpnListView
                 anchors.fill: parent
                 visible: DMSNetworkService.profiles.length > 0

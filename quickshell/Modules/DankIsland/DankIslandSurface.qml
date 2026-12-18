@@ -41,7 +41,15 @@ Item {
     }
     readonly property bool popupStyled: root.controller.expanded
     readonly property real islandOpacity: Math.max(0, Math.min(1, root.transparency))
-    readonly property color effectiveSurfaceColor: root.highContrast ? Theme.surfaceContainerHighest : Theme.withAlpha(root.surfaceColor, root.islandOpacity)
+    readonly property bool centerActive: controller.expanded && controller.activeActivity === "controlcenter"
+    readonly property color effectiveSurfaceColor: {
+        if (centerActive && Theme.ccNoBackground)
+            return "transparent";
+        if (root.highContrast)
+            return Theme.surfaceContainerHighest;
+        const base = Theme.withAlpha(root.surfaceColor, root.islandOpacity);
+        return centerActive ? Theme.controlCenterSurface(base) : base;
+    }
     readonly property real surfaceOpacity: root.effectiveSurfaceColor.a
     readonly property real currentSurfaceRadius: Math.max(0, motion.currentTopLeftRadius, motion.currentBottomLeftRadius)
     readonly property color notificationAccentColor: {
@@ -208,8 +216,8 @@ Item {
         bottomLeftRadius: Math.max(0, motion.currentBottomLeftRadius)
         bottomRightRadius: Math.max(0, motion.currentBottomRightRadius)
         color: root.effectiveSurfaceColor
-        border.width: root.notificationAccentColor !== "transparent" ? 1.5 : (root.highContrast ? 2 : (root.popupStyled ? BlurService.borderWidth : 0))
-        border.color: root.notificationAccentColor !== "transparent" ? root.notificationAccentColor : (root.highContrast ? Theme.outlineStrong : (root.popupStyled ? BlurService.borderColor : "transparent"))
+        border.width: root.centerActive && Theme.ccCustomBorder ? Theme.ccBorderWidth : root.notificationAccentColor !== "transparent" ? 1.5 : (root.highContrast ? 2 : (root.popupStyled ? BlurService.borderWidth : 0))
+        border.color: root.centerActive && Theme.ccCustomBorder ? Theme.ccBorderColor : root.notificationAccentColor !== "transparent" ? root.notificationAccentColor : (root.highContrast ? Theme.outlineStrong : (root.popupStyled ? BlurService.borderColor : "transparent"))
 
         Behavior on color {
             ColorAnimation {

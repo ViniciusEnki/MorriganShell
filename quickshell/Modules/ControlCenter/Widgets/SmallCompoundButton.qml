@@ -8,6 +8,9 @@ Rectangle {
     LayoutMirroring.enabled: I18n.isRtl
     LayoutMirroring.childrenInherit: true
 
+    property string customName: ""
+    Accessible.name: customName
+    DankTooltipV2 { id: nameTip }
     property string iconName: ""
     property bool isActive: false
     property bool iconBlinking: false
@@ -19,11 +22,7 @@ Rectangle {
 
     width: parent ? ((parent.width - parent.spacing * 3) / 4) : 48
     height: 48
-    radius: {
-        if (Theme.cornerRadius === 0)
-            return 0;
-        return isActive ? Theme.cornerRadius : Theme.cornerRadius + 4;
-    }
+    radius: Theme.ccRadius
 
     readonly property color _tileBgActive: Theme.ccTileActiveBg
     readonly property color _tileBgInactive: Theme.ccPillInactiveBg
@@ -76,6 +75,8 @@ Rectangle {
 
     MouseArea {
         id: mouseArea
+        onEntered: if (root.customName) nameTip.show(root.customName, root, 0, 0, "top")
+        onExited: nameTip.hide()
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
@@ -93,10 +94,4 @@ Rectangle {
         }
     }
 
-    Behavior on radius {
-        NumberAnimation {
-            duration: Theme.shortDuration
-            easing.type: Theme.standardEasing
-        }
-    }
 }

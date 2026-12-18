@@ -8,6 +8,7 @@ Item {
 
     readonly property var log: Log.scoped("DetailHost")
 
+    signal closeRequested
     property string expandedSection: ""
     property var expandedWidgetData: null
     property var bluetoothCodecSelector: null
@@ -82,6 +83,8 @@ Item {
             }
         }
     }
+
+    Component.onDestruction: pluginDetailInstance?.destroy()
 
     function _createPluginDetail(pluginId) {
         const pluginComponent = PluginService.pluginWidgetComponents[pluginId];
@@ -191,6 +194,9 @@ Item {
         }
 
         switch (root.expandedSection) {
+        case "runningApps":
+            coreDetailLoader.sourceComponent = runningAppsComponent;
+            break;
         case "network":
         case "wifi":
             coreDetailLoader.sourceComponent = networkDetailComponent;
@@ -218,6 +224,13 @@ Item {
     }
 
     Component {
+        id: runningAppsComponent
+        RunningAppsDetail {
+            onCloseRequested: root.closeRequested()
+        }
+    }
+
+    Component {
         id: networkDetailComponent
         NetworkDetail {}
     }
@@ -226,12 +239,13 @@ Item {
         id: bluetoothDetailComponent
         BluetoothDetail {
             id: bluetoothDetail
-            onShowCodecSelector: function (device) {
-                if (root.bluetoothCodecSelector) {
-                    root.bluetoothCodecSelector.show(device);
-                    root.bluetoothCodecSelector.codecSelected.connect(function (deviceAddress, codecName) {
-                        bluetoothDetail.updateDeviceCodecDisplay(deviceAddress, codecName);
-                    });
+            bluetoothCodecModalRef: root.bluetoothCodecSelector
+            onShowCodecSelector: device => root.bluetoothCodecSelector?.show(device)
+
+            Connections {
+                target: root.bluetoothCodecSelector
+                function onCodecSelected(deviceAddress, codecName) {
+                    bluetoothDetail.updateDeviceCodecDisplay(deviceAddress, codecName);
                 }
             }
         }

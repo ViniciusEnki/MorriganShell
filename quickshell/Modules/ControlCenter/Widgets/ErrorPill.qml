@@ -11,7 +11,7 @@ StyledRect {
     property string primaryMessage: ""
     property string secondaryMessage: ""
 
-    radius: Theme.cornerRadius
+    radius: Theme.ccRadius
     color: Theme.warningHover
     border.color: Theme.warning
     border.width: 1

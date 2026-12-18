@@ -135,6 +135,7 @@ Rectangle {
     border.width: Theme.layerOutlineWidth
 
     DankFlickable {
+        scrollbarEnabled: SettingsData.centerProfiles.options.showDetailScrollbar
         id: brightnessContent
         anchors.top: parent.top
         anchors.left: parent.left

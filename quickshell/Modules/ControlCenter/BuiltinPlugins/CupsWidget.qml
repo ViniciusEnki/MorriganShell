@@ -210,6 +210,7 @@ PluginComponent {
                 }
 
                 DankFlickable {
+                    scrollbarEnabled: SettingsData.centerProfiles.options.showDetailScrollbar
                     width: parent.width
                     height: 160
                     contentHeight: listCol.height

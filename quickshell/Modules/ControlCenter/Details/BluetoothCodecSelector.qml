@@ -44,8 +44,12 @@ Item {
     }
 
     function hide() {
+        if (!modalVisible)
+            return;
         modalVisible = false;
         Qt.callLater(() => {
+            if (modalVisible)
+                return;
             visible = false;
             device = null;
         });

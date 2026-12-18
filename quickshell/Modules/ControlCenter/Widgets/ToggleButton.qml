@@ -19,11 +19,7 @@ Rectangle {
 
     width: parent ? parent.width : 200
     height: 60
-    radius: {
-        if (Theme.cornerRadius === 0)
-            return 0;
-        return isActive ? Theme.cornerRadius : Theme.cornerRadius + 4;
-    }
+    radius: Theme.ccRadius
 
     readonly property color _tileBgActive: Theme.ccTileActiveBg
     readonly property color _tileBgInactive: Theme.ccPillInactiveBg
@@ -43,7 +39,7 @@ Rectangle {
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.cornerRadius
+        radius: root.radius
         color: mouseArea.containsMouse ? Theme.hoverTint(_containerBg) : Theme.withAlpha(_containerBg, 0)
         opacity: mouseArea.containsMouse ? 0.08 : 0.0
 
@@ -56,9 +52,9 @@ Rectangle {
 
     Row {
         anchors.fill: parent
-        anchors.leftMargin: Theme.spacingL + 2
-        anchors.rightMargin: Theme.spacingM
-        spacing: Theme.spacingM
+        anchors.leftMargin: Theme.ccStyle?.innerPadding ?? (Theme.spacingL + 2)
+        anchors.rightMargin: Theme.ccStyle?.innerPadding ?? Theme.spacingM
+        spacing: Theme.ccStyle?.innerGap ?? Theme.spacingM
 
         DankIcon {
             name: root.iconName
@@ -79,26 +75,20 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingXXS
 
-                StyledText {
+                CenterScrollingText {
                     width: parent.width
                     text: root.text
                     font.pixelSize: Theme.fontSizeMedium
                     color: isActive ? Theme.ccTileActiveText : Theme.surfaceText
                     font.weight: Font.Medium
-                    elide: Text.ElideRight
-                    wrapMode: Text.NoWrap
-                    horizontalAlignment: Text.AlignLeft
                 }
 
-                StyledText {
+                CenterScrollingText {
                     width: parent.width
                     text: root.secondaryText
                     font.pixelSize: Theme.fontSizeSmall
                     color: isActive ? Theme.ccTileActiveText : Theme.surfaceVariantText
                     visible: text.length > 0
-                    elide: Text.ElideRight
-                    wrapMode: Text.NoWrap
-                    horizontalAlignment: Text.AlignLeft
                 }
             }
         }
@@ -119,10 +109,4 @@ Rectangle {
         onClicked: root.clicked()
     }
 
-    Behavior on radius {
-        NumberAnimation {
-            duration: Theme.shortDuration
-            easing.type: Theme.standardEasing
-        }
-    }
 }

@@ -209,6 +209,7 @@ Rectangle {
     }
 
     DankFlickable {
+        scrollbarEnabled: SettingsData.centerProfiles.options.showDetailScrollbar
         id: bluetoothContent
         anchors.top: headerRow.bottom
         anchors.left: parent.left

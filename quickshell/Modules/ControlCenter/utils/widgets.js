@@ -1,91 +1,69 @@
-function getWidgetForId(baseWidgetDefinitions, widgetId) {
-    return baseWidgetDefinitions.find(w => w.id === widgetId)
+.import qs.Common as Common
+.import "../../../Common/settings/SettingsSpec.js" as Spec
+.import "layout.js" as Layout
+
+function getWidgetForId(definitions, id) {
+    return definitions.find(w => w.id === id);
 }
 
-function addWidget(widgetId) {
-    var widgets = SettingsData.controlCenterWidgets.slice()
-    var widget = {
-        "id": widgetId,
-        "enabled": true,
-        "width": 50
-    }
-
-    if (widgetId === "diskUsage") {
-        widget.instanceId = generateUniqueId()
-        widget.mountPath = "/"
-        widget.showMountPath = true
-    }
-
-    if (widgetId === "brightnessSlider") {
-        widget.instanceId = generateUniqueId()
-        widget.deviceName = ""
-    }
-
-    widgets.push(widget)
-    SettingsData.set("controlCenterWidgets", widgets)
-}
-
-function generateUniqueId() {
-    return Date.now().toString(36) + Math.random().toString(36).substr(2)
+function addWidget(id) {
+    const widgets = Common.SettingsData.controlCenterWidgets.slice();
+    const multiple = ["diskUsage", "brightnessSlider", "quickTiles"].includes(id);
+    if (!multiple && widgets.some(w => w.id === id))
+        return;
+    const widget = { id, enabled: true, width: 50 };
+    if (multiple)
+        widget.instanceId = Date.now().toString(36) + Math.random().toString(36).slice(2);
+    if (id === "diskUsage")
+        Object.assign(widget, { mountPath: "/", showMountPath: true });
+    if (id === "brightnessSlider")
+        widget.deviceName = "";
+    if (id === "notificationCenter")
+        Object.assign(widget, { width: 100, h: 5 });
+    if (id === "mediaPlayer" || id === "userProfile")
+        Object.assign(widget, Spec.SPEC.controlCenterWidgets.def.find(w => w.id === id));
+    widgets.push(widget);
+    Common.SettingsData.set("controlCenterWidgets", widgets);
 }
 
 function removeWidget(index) {
-    var widgets = SettingsData.controlCenterWidgets.slice()
-    if (index >= 0 && index < widgets.length) {
-        widgets.splice(index, 1)
-        SettingsData.set("controlCenterWidgets", widgets)
+    const widgets = Common.SettingsData.controlCenterWidgets.slice();
+    if (!widgets[index])
+        return;
+    const [removed] = widgets.splice(index, 1);
+    if (removed.id === "quickTiles" && removed.instanceId) {
+        widgets.forEach((w, i) => {
+            if (w.group === removed.instanceId)
+                widgets[i] = ungroup(w);
+        });
     }
+    Common.SettingsData.set("controlCenterWidgets", widgets);
 }
 
-function toggleWidgetSize(index) {
-    var widgets = SettingsData.controlCenterWidgets.slice()
-    if (index >= 0 && index < widgets.length) {
-        const currentWidth = widgets[index].width || 50
-        const id = widgets[index].id || ""
-
-        if (id === "wifi" || id === "bluetooth" || id === "audioOutput" || id === "audioInput") {
-            widgets[index].width = currentWidth <= 50 ? 100 : 50
-        } else {
-            if (currentWidth <= 25) {
-                widgets[index].width = 50
-            } else if (currentWidth <= 50) {
-                widgets[index].width = 100
-            } else {
-                widgets[index].width = 25
-            }
-        }
-
-        SettingsData.set("controlCenterWidgets", widgets)
-    }
+function ungroup(widget) {
+    const freed = Object.assign({}, widget);
+    delete freed.group;
+    delete freed.col;
+    delete freed.row;
+    return freed;
 }
 
-function reorderWidgets(newOrder) {
-    SettingsData.set("controlCenterWidgets", newOrder)
-}
-
-function moveWidget(fromIndex, toIndex) {
-    let widgets = [...(SettingsData.controlCenterWidgets || [])]
-    if (fromIndex >= 0 && fromIndex < widgets.length && toIndex >= 0 && toIndex < widgets.length) {
-        const movedWidget = widgets.splice(fromIndex, 1)[0]
-        widgets.splice(toIndex, 0, movedWidget)
-        SettingsData.set("controlCenterWidgets", widgets)
-    }
+function moveToGroup(index, group, beforeIndex = -1) {
+    const widgets = Common.SettingsData.controlCenterWidgets.slice();
+    if (!widgets[index] || !Layout.canGroup(widgets[index].id) || index === beforeIndex)
+        return;
+    const before = widgets[beforeIndex];
+    const widget = ungroup(widgets.splice(index, 1)[0]);
+    if (group)
+        widget.group = group;
+    widgets.splice(before ? widgets.indexOf(before) : widgets.length, 0, widget);
+    Common.SettingsData.set("controlCenterWidgets", widgets);
 }
 
 function resetToDefault() {
-    const defaultWidgets = [
-        {"id": "volumeSlider", "enabled": true, "width": 50},
-        {"id": "brightnessSlider", "enabled": true, "width": 50},
-        {"id": "wifi", "enabled": true, "width": 50},
-        {"id": "bluetooth", "enabled": true, "width": 50},
-        {"id": "audioOutput", "enabled": true, "width": 50},
-        {"id": "audioInput", "enabled": true, "width": 50},
-        {"id": "nightMode", "enabled": true, "width": 50},
-        {"id": "darkMode", "enabled": true, "width": 50}
-    ]
-    SettingsData.set("controlCenterWidgets", defaultWidgets)
+    Common.SettingsData.setControlCenterLayout(Spec.SPEC.controlCenterWidgets.def, Spec.SPEC.controlCenterColumns.def);
 }
 
 function clearAll() {
-    SettingsData.set("controlCenterWidgets", [])
+    Common.SettingsData.set("controlCenterWidgets", []);
 }

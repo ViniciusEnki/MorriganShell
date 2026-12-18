@@ -2,52 +2,47 @@ import QtQuick
 import qs.Common
 import qs.Widgets
 
-Row {
+// Resize from the lower trailing corner. Pass coordinates in the slot's space.
+Rectangle {
     id: root
+    required property var tile
+    width: 24
+    height: width
+    radius: width / 2
+    color: area.containsMouse || area.pressed ? Theme.primary : Theme.surfaceContainerHigh
+    border.width: 1
+    border.color: Theme.outlineMedium
 
-    property int currentSize: 50
-    property bool isSlider: false
-    property int widgetIndex: -1
+    DankIcon {
+        anchors.centerIn: parent
+        name: "open_in_full"
+        rotation: 90
+        size: 15
+        color: area.containsMouse || area.pressed ? Theme.onPrimary : Theme.surfaceText
+    }
 
-    signal sizeChanged(int newSize)
+    DankTooltipV2 { id: tip }
 
-    readonly property var availableSizes: isSlider ? [50, 75, 100] : [25, 50, 75, 100]
-
-    spacing: Theme.spacingXXS
-
-    Repeater {
-        model: root.availableSizes
-
-        Rectangle {
-            width: 16
-            height: 16
-            radius: 3
-            color: modelData === root.currentSize ? Theme.primary : Theme.surfaceContainer
-            border.color: modelData === root.currentSize ? Theme.primary : Theme.outline
-            border.width: 1
-
-            StyledText {
-                anchors.centerIn: parent
-                text: modelData.toString()
-                font.pixelSize: 8
-                font.weight: Font.Medium
-                color: modelData === root.currentSize ? Theme.primaryText : Theme.surfaceText
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    root.currentSize = modelData;
-                    root.sizeChanged(modelData);
-                }
-            }
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.shortDuration
-                }
-            }
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        hoverEnabled: true
+        preventStealing: true
+        cursorShape: I18n.isRtl ? Qt.SizeBDiagCursor : Qt.SizeFDiagCursor
+        onEntered: if (!pressed) tip.show(I18n.tr("Resize widget"), root, 0, 0, "top")
+        onExited: tip.hide()
+        onPressed: mouse => {
+            tip.hide();
+            const p = mapToItem(root.tile, mouse.x, mouse.y);
+            root.tile.beginResize(p.x, p.y);
         }
+        onPositionChanged: mouse => {
+            if (!pressed)
+                return;
+            const p = mapToItem(root.tile, mouse.x, mouse.y);
+            root.tile.resizeTo(p.x, p.y);
+        }
+        onReleased: root.tile.finishResize()
+        onCanceled: root.tile.cancelResize()
     }
 }

@@ -27,6 +27,7 @@ Rectangle {
     }
 
     DankFlickable {
+        scrollbarEnabled: SettingsData.centerProfiles.options.showDetailScrollbar
         id: diskContent
         anchors.top: parent.top
         anchors.left: parent.left

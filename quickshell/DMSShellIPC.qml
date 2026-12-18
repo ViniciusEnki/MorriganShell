@@ -16,7 +16,6 @@ Item {
 
     required property var powerMenuModalLoader
     required property var processListModalLoader
-    required property var controlCenterLoader
     required property var dankDashPopoutLoader
     required property var notepadSlideoutVariants
     required property var hyprKeybindsModalLoader
@@ -181,67 +180,52 @@ Item {
         target: "processlist"
     }
 
+    function showControlCenter(toggle) {
+        if (PopoutService.routeToIsland("controlcenter", null, toggle, ""))
+            return toggle ? "CONTROL_CENTER_TOGGLE_SUCCESS" : "CONTROL_CENTER_OPEN_SUCCESS";
+        const current = PopoutService.controlCenterLoader?.item;
+        if (current?.shouldBeVisible || current?._pendingOpen)
+            return toggle ? hideControlCenter() : "CONTROL_CENTER_OPEN_SUCCESS";
+
+        const focused = BarWidgetService.getFocusedScreenName();
+        const candidate = getPreferredBar("controlCenterButtonRef") ?? getPreferredBar();
+        const screen = Quickshell.screens.find(s => s.name === focused) ?? candidate?.screen ?? Quickshell.screens[0];
+        if (!screen)
+            return "ERROR: No screen available";
+        const bar = candidate?.screen === screen ? candidate : null;
+        const button = bar?.controlCenterButtonRef;
+        const config = bar?.barConfig;
+        const position = config?.position ?? SettingsData.Position.Top;
+        const thickness = bar?.effectiveBarThickness ?? 0;
+        const spacing = config?.spacing ?? 4;
+        const point = button?.mapToItem(null, 0, 0) ?? Qt.point(screen.width - Theme.spacingL, Theme.spacingL);
+        const pos = SettingsData.getPopupTriggerPosition(point, screen, thickness, button?.width ?? 0, spacing, position, config);
+        const result = PopoutService.requestLoaderOperation("controlCenter", toggle ? "toggle" : "open", {
+            x: pos.x, y: pos.y, width: pos.width, section: button?.section || "right", screen: screen,
+            barPosition: position, barThickness: thickness, barSpacing: spacing, barConfig: config ?? null
+        });
+        return result.startsWith("ERROR") || toggle ? result : "CONTROL_CENTER_OPEN_SUCCESS";
+    }
+
+    function hideControlCenter() {
+        if (PopoutService.closeIslandActivity("controlcenter"))
+            return "CONTROL_CENTER_HIDE_SUCCESS";
+        const loader = PopoutService.controlCenterLoader;
+        if (!loader?.active && !loader?.item)
+            return "HIDDEN";
+        return PopoutService.requestLoaderOperation("controlCenter", "close", {});
+    }
+
     IpcHandler {
-        function open(): string {
-            Log.scoped("DMSShellIPC").info("control-center open called");
-            if (PopoutService.routeToIsland("controlcenter", null, false, ""))
-                return "CONTROL_CENTER_OPEN_SUCCESS";
-            const bar = root.getPreferredBar("controlCenterButtonRef");
-            Log.scoped("DMSShellIPC").info("control-center open: bar=" + (bar ? "found" : "null") + " bar.screen=" + (bar && bar.screen ? "exists" : "null"));
-            if (bar) {
-                const controlCenterButtonRef = bar.controlCenterButtonRef;
-                const barConfig = bar.barConfig;
-                const axis = bar.axis;
-                Log.scoped("DMSShellIPC").info("control-center open: buttonRef=" + (controlCenterButtonRef ? "found" : "null"));
-                if (controlCenterButtonRef) {
-                    const screenPos = controlCenterButtonRef.mapToItem(null, 0, 0);
-                    const barPosition = axis?.edge === "left" ? 2 : (axis?.edge === "right" ? 3 : (axis?.edge === "top" ? 0 : 1));
-                    const pos = SettingsData.getPopupTriggerPosition(screenPos, bar.screen, bar.effectiveBarThickness, controlCenterButtonRef.width, barConfig?.spacing ?? 4, barPosition, barConfig);
-                    const section = controlCenterButtonRef.section || "right";
-                    PopoutService.requestLoaderOperation("controlCenter", "open", {
-                        x: pos.x,
-                        y: pos.y,
-                        width: pos.width,
-                        section: section,
-                        screen: bar.screen,
-                        barPosition: barPosition,
-                        barThickness: bar.effectiveBarThickness,
-                        barSpacing: barConfig?.spacing ?? 4,
-                        barConfig: barConfig
-                    });
-                } else {
-                    PopoutService.requestLoaderOperation("controlCenter", "open", {
-                        screen: bar.screen
-                    });
-                }
-                return "CONTROL_CENTER_OPEN_SUCCESS";
-            }
-            return "CONTROL_CENTER_OPEN_FAILED";
-        }
-
-        function hide(): string {
-            if (PopoutService.closeIslandActivity("controlcenter"))
-                return "CONTROL_CENTER_HIDE_SUCCESS";
-            return PopoutService.requestLoaderOperation("controlCenter", "hide", {});
-        }
-
-        function toggle(): string {
-            if (PopoutService.routeToIsland("controlcenter", null, true, ""))
-                return "CONTROL_CENTER_TOGGLE_SUCCESS";
-            return PopoutService.requestLoaderOperation("controlCenter", "toggle", {});
-        }
-
-        function status(): string {
-            if (PopoutService.islandControlCenterOpen)
-                return "visible";
-            const loader = root.controlCenterLoader;
-            const item = loader && loader.item;
-            const shouldBeVisible = item && item.shouldBeVisible;
-            console.log("control-center status: loader=" + (loader ? "exists" : "null") + " item=" + (item ? "exists" : "null") + " shouldBeVisible=" + shouldBeVisible);
-            return (item && shouldBeVisible) ? "visible" : "hidden";
-        }
-
         target: "control-center"
+
+        function open(): string { return root.showControlCenter(false); }
+        function toggle(): string { return root.showControlCenter(true); }
+        function hide(): string { return root.hideControlCenter(); }
+        function close(): string { return root.hideControlCenter(); }
+        function status(): string {
+            return PopoutService.islandControlCenterOpen || PopoutService.controlCenterLoader?.item?.shouldBeVisible ? "visible" : "hidden";
+        }
     }
 
     IpcHandler {

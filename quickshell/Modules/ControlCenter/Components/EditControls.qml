@@ -11,6 +11,7 @@ Row {
     LayoutMirroring.childrenInherit: true
 
     property var availableWidgets: []
+    readonly property bool libraryOpen: addWidgetWindow.visible
     property var popupScreen: null
     property real popoutX: 0
     property real popoutY: 0
@@ -27,7 +28,9 @@ Row {
     function openWidgetLibrary() {
         if (popupScreen)
             addWidgetWindow.screen = popupScreen;
+        search.text = "";
         addWidgetWindow.visible = true;
+        Qt.callLater(() => search.forceActiveFocus());
     }
 
     function closeWidgetLibrary() {
@@ -62,8 +65,8 @@ Row {
         readonly property bool blurActive: Theme.blurForegroundLayers || Theme.transparentBlurLayers
         readonly property real surfaceAlpha: blurActive ? Math.min(Theme.popupTransparency, Theme.transparentBlurLayers ? 0.24 : 0.72) : Theme.popupTransparency
         readonly property real rowAlpha: blurActive ? Math.min(Theme.popupTransparency, Theme.transparentBlurLayers ? 0.10 : 0.52) : Theme.popupTransparency
-        readonly property int panelWidth: 400
-        readonly property int panelHeight: 300
+        readonly property int panelWidth: Math.min(400, width - Theme.spacingL)
+        readonly property int panelHeight: Math.min(370, height - Theme.spacingL)
 
         WindowBlur {
             targetWindow: addWidgetWindow
@@ -95,7 +98,7 @@ Row {
 
             width: addWidgetWindow.panelWidth
             height: addWidgetWindow.panelHeight
-            x: Math.round((root.popoutWidth > 0 ? root.popoutX + (root.popoutWidth - width) / 2 : (addWidgetWindow.width - width) / 2))
+            x: Math.max(0, Math.min(addWidgetWindow.width - width, Math.round(root.popoutWidth > 0 ? root.popoutX + (root.popoutWidth - width) / 2 : (addWidgetWindow.width - width) / 2)))
             y: Math.round((root.popoutHeight > 0 ? root.popoutY + (root.popoutHeight - height) / 2 : (addWidgetWindow.height - height) / 2))
             radius: Theme.cornerRadius
             color: Theme.withAlpha(Theme.surfaceContainer, addWidgetWindow.surfaceAlpha)
@@ -135,17 +138,30 @@ Row {
                     }
                 }
 
+                DankTextField {
+                    id: search
+                    anchors.top: headerRow.bottom
+                    anchors.topMargin: Theme.spacingS
+                    width: parent.width
+                    placeholderText: I18n.tr("Search widgets")
+                    Keys.onEscapePressed: root.closeWidgetLibrary()
+                }
+
                 DankListView {
+                    showScrollBar: SettingsData.centerProfiles.options.showEditorScrollbar
                     id: widgetList
 
-                    anchors.top: headerRow.bottom
+                    anchors.top: search.bottom
                     anchors.topMargin: Theme.spacingM
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     spacing: Theme.spacingS
                     clip: true
-                    model: root.availableWidgets
+                    model: {
+                        const query = search.text.trim().toLowerCase();
+                        return root.availableWidgets.filter(w => !query || [w.id, w.text, w.description].some(field => (field || "").toLowerCase().includes(query)));
+                    }
 
                     delegate: Rectangle {
                         width: widgetList.width
@@ -236,6 +252,7 @@ Row {
 
             Typography {
                 text: I18n.tr("Add Widget")
+                visible: root.width >= 440
                 style: Typography.Style.Button
                 color: Theme.primary
                 anchors.verticalCenter: parent.verticalCenter
@@ -245,7 +262,14 @@ Row {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.openWidgetLibrary()
+            hoverEnabled: true
+            DankTooltipV2 { id: addTip }
+            onEntered: addTip.show(I18n.tr("Add Widget"), parent, 0, 0, "top")
+            onExited: addTip.hide()
+            onClicked: {
+                addTip.hide();
+                root.openWidgetLibrary();
+            }
         }
     }
 
@@ -270,6 +294,7 @@ Row {
 
             Typography {
                 text: I18n.tr("Defaults")
+                visible: root.width >= 440
                 style: Typography.Style.Button
                 color: Theme.warning
                 anchors.verticalCenter: parent.verticalCenter
@@ -279,7 +304,14 @@ Row {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.resetToDefault()
+            hoverEnabled: true
+            DankTooltipV2 { id: resetTip }
+            onEntered: resetTip.show(I18n.tr("Restore defaults"), parent, 0, 0, "top")
+            onExited: resetTip.hide()
+            onClicked: {
+                resetTip.hide();
+                root.resetToDefault();
+            }
         }
     }
 
@@ -303,7 +335,8 @@ Row {
             }
 
             Typography {
-                text: I18n.tr("Reset")
+                text: I18n.tr("Clear all")
+                visible: root.width >= 440
                 style: Typography.Style.Button
                 color: Theme.error
                 anchors.verticalCenter: parent.verticalCenter
@@ -313,7 +346,14 @@ Row {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.clearAll()
+            hoverEnabled: true
+            DankTooltipV2 { id: clearTip }
+            onEntered: clearTip.show(I18n.tr("Clear all"), parent, 0, 0, "top")
+            onExited: clearTip.hide()
+            onClicked: {
+                clearTip.hide();
+                root.clearAll();
+            }
         }
     }
 }

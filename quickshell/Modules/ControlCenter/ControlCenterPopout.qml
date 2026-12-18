@@ -1,9 +1,9 @@
 import QtQuick
 import Quickshell.Wayland
 import qs.Common
-import qs.Modules.ControlCenter.Details
 import qs.Services
 import qs.Widgets
+import "./utils/layout.js" as LayoutUtils
 import "./utils/state.js" as StateUtils
 
 DankPopout {
@@ -23,22 +23,41 @@ DankPopout {
 
     signal lockRequested
 
-    function _maxPopupHeight() {
-        const screenHeight = (triggerScreen?.height ?? 1080);
-        return screenHeight - 100;
+    property bool settingsOpen: false
+    readonly property var options: SettingsData.centerProfiles.options
+    readonly property bool drawerOnLeft: triggerX + triggerWidth / 2 > (triggerScreen?.width ?? 1366) / 2
+    // The trigger coordinate already includes the opening bar and its gaps.
+    readonly property real edgeInset: Math.max(Theme.spacingL, storedBarConfig?.popupGapsAuto === false
+        ? (storedBarConfig.popupGapsManual ?? 4) : storedBarSpacing)
+    readonly property real availableWidth: {
+        const width = triggerScreen?.width ?? 1366;
+        const left = effectiveBarPosition === SettingsData.Position.Left ? triggerX : 0;
+        const right = effectiveBarPosition === SettingsData.Position.Right ? width - triggerX : 0;
+        return Math.max(0, width - Math.max(edgeInset, adjacentBarInfo.leftBar, left)
+            - Math.max(edgeInset, adjacentBarInfo.rightBar, right));
     }
-
-    function _contentTargetHeight() {
-        const item = contentLoader.item;
-        if (!item)
-            return 400;
-        // The content now reports its own insets, so no popout-side padding.
-        const naturalHeight = item.targetImplicitHeight !== undefined ? item.targetImplicitHeight : item.implicitHeight;
-        return Math.max(300, naturalHeight);
+    readonly property real availableHeight: {
+        const height = triggerScreen?.height ?? 1080;
+        const top = effectiveBarPosition === SettingsData.Position.Top ? triggerY : 0;
+        const bottom = effectiveBarPosition === SettingsData.Position.Bottom ? height - triggerY : 0;
+        return Math.max(0, height - Math.max(edgeInset, adjacentBarInfo.topBar, top)
+            - Math.max(edgeInset, adjacentBarInfo.bottomBar, bottom));
     }
+    readonly property int defaultMinHeight: 300
+    readonly property real maxContentHeight: Math.min(availableHeight, options.maxHeight)
+    readonly property var panelGeometry: LayoutUtils.panelGeometry(availableWidth,
+        columnPreview || SettingsData.controlCenterColumns, options, settingsOpen)
+    surfaceBlurAllowed: Theme.ccBlurAllowed
+    surfaceShadowAllowed: !Theme.ccNoBackground && Theme.ccStyle?.shadow !== false
+    surfaceRadiusOverride: Theme.ccStyle?.outerRadius ?? null
+    surfaceBorderOverride: Theme.ccCustomBorder ? {width: Theme.ccBorderWidth, color: Theme.ccBorderColor} : null
+    surfaceColorOverride: Theme.ccNoBackground || Theme.ccStyle?.opacity !== undefined || (Theme.ccStyle?.background ?? "auto") !== "auto"
+        ? Theme.controlCenterSurface(useConnectedBackend && Theme.isConnectedEffect ? Theme.connectedSurfaceColor : Theme.readableSurface) : null
+    onOptionsChanged: queueTargetPopupHeightUpdate()
+    onAvailableHeightChanged: queueTargetPopupHeightUpdate()
 
     function updateTargetPopupHeight() {
-        const target = Math.min(_maxPopupHeight(), _contentTargetHeight());
+        const target = LayoutUtils.panelHeight(availableHeight, contentLoader.item?.targetImplicitHeight ?? 400, options, defaultMinHeight);
         if (Math.abs(targetPopupHeight - target) < 0.5)
             return;
         targetPopupHeight = target;
@@ -62,9 +81,8 @@ DankPopout {
     }
 
     onEditModeChanged: {
-        if (editMode) {
+        if (editMode)
             collapseAll();
-        }
         queueTargetPopupHeightUpdate();
     }
 
@@ -73,8 +91,6 @@ DankPopout {
             collapseAll();
         }
     }
-
-    readonly property color _containerBg: Theme.nestedSurface
 
     // Defer open one tick so screen-change geometry settles before the surface
     // maps; a synchronous open churns the surface and loses the blur on a switch.
@@ -90,7 +106,8 @@ DankPopout {
         StateUtils.toggleSection(root, section);
     }
 
-    popupWidth: 550
+    property real columnPreview: 0
+    popupWidth: panelGeometry.total
     popupHeight: targetPopupHeight
     triggerWidth: 80
     positioning: ""
@@ -120,20 +137,22 @@ DankPopout {
 
     onShouldBeVisibleChanged: {
         if (shouldBeVisible) {
-            collapseAll();
             queueTargetPopupHeightUpdate();
             Qt.callLater(() => {
-                if (NetworkService.activeService)
+                if (shouldBeVisible && NetworkService.activeService)
                     NetworkService.activeService.autoRefreshEnabled = NetworkService.wifiEnabled;
             });
         } else {
+            collapseAll();
+            editMode = false;
             Qt.callLater(() => {
+                if (shouldBeVisible)
+                    return;
                 if (NetworkService.activeService) {
                     NetworkService.activeService.autoRefreshEnabled = false;
                 }
                 if (BluetoothService.adapter && BluetoothService.adapter.discovering)
                     BluetoothService.adapter.discovering = false;
-                editMode = false;
             });
         }
     }
@@ -161,41 +180,9 @@ DankPopout {
     }
 
     content: Component {
-        ControlCenterContent {
+        ControlCenterPanel {
             host: root
         }
-    }
-
-    Component {
-        id: networkDetailComponent
-        NetworkDetail {}
-    }
-
-    Component {
-        id: bluetoothDetailComponent
-        BluetoothDetail {
-            id: bluetoothDetail
-            bluetoothCodecModalRef: contentLoader.item ? contentLoader.item.bluetoothCodecSelector : null
-            onShowCodecSelector: function (device) {
-                if (contentLoader.item && contentLoader.item.bluetoothCodecSelector) {
-                    contentLoader.item.bluetoothCodecSelector.show(device);
-                    contentLoader.item.bluetoothCodecSelector.codecSelected.connect(function (deviceAddress, codecName) {
-                        bluetoothDetail.updateDeviceCodecDisplay(deviceAddress, codecName);
-                    });
-                }
-            }
-        }
-    }
-
-
-    Component {
-        id: audioInputDetailComponent
-        AudioInputDetail {}
-    }
-
-    Component {
-        id: batteryDetailComponent
-        BatteryDetail {}
     }
 
     property var colorPickerModal: null

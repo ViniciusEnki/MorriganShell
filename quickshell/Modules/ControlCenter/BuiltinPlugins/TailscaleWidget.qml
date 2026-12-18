@@ -273,6 +273,7 @@ PluginComponent {
 
                     // Scrollable peer list — fills remaining space below header
                     DankFlickable {
+                        scrollbarEnabled: SettingsData.centerProfiles.options.showDetailScrollbar
                         anchors.top: headerColumn.bottom
                         anchors.topMargin: Theme.spacingS
                         anchors.left: parent.left

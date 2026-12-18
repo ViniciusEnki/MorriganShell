@@ -198,7 +198,6 @@ Item {
     DMSShellIPC {
         powerMenuModalLoader: modalRegistry.powerMenuModalLoader
         processListModalLoader: modalRegistry.processListModalLoader
-        controlCenterLoader: popoutRegistry.controlCenterLoader
         dankDashPopoutLoader: popoutRegistry.dankDashPopoutLoader
         notepadSlideoutVariants: notepadSlideoutVariants
         hyprKeybindsModalLoader: modalRegistry.hyprKeybindsModalLoader

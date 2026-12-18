@@ -76,7 +76,7 @@ Item {
     readonly property bool chromeTranslucent: root.backgroundEnabled && root.chromeOpacity > 0 && root.chromeOpacity < 1
     readonly property bool chromeCoversWidgets: root.backgroundEnabled && root.chromeOpacity > 0
     readonly property real islandOpacity: root.islandSurface?.surfaceOpacity ?? 1
-    readonly property bool islandTranslucent: root.islandOpacity > 0 && root.islandOpacity < 1
+    readonly property bool islandTranslucent: (!root.islandSurface?.centerActive || Theme.ccBlurAllowed) && root.islandOpacity > 0 && root.islandOpacity < 1
     readonly property bool tracksIsland: !root.edgeAligned && root.visible
     readonly property bool motionRunning: root.tracksIsland && (root.islandSurface?.motionRunning ?? false)
     readonly property rect islandStartBounds: root.islandSurface?.motionStartBounds ?? Qt.rect(0, 0, 0, 0)

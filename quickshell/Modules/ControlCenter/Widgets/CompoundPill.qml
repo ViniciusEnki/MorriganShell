@@ -23,7 +23,7 @@ Rectangle {
 
     width: parent ? parent.width : 220
     height: 60
-    radius: Theme.cornerRadius
+    radius: Theme.ccRadius
 
     readonly property color _containerBg: Theme.ccPillInactiveBg
 
@@ -46,9 +46,9 @@ Rectangle {
     readonly property color _tileIconActive: Theme.ccTileActiveText
     readonly property color _tileIconInactive: Theme.ccTileInactiveIcon
 
-    property int _padH: Theme.spacingS
+    property int _padH: Theme.ccStyle?.innerPadding ?? Theme.spacingS
     property int _tileSize: 48
-    property int _tileRadius: Theme.cornerRadius
+    property int _tileRadius: Theme.ccStyle?.innerRadius ?? Theme.ccRadius
 
     Rectangle {
         id: rightHoverOverlay
@@ -75,8 +75,8 @@ Rectangle {
         id: row
         anchors.fill: parent
         anchors.leftMargin: _padH
-        anchors.rightMargin: Theme.spacingM
-        spacing: Theme.spacingM
+        anchors.rightMargin: Theme.ccStyle?.innerPadding ?? Theme.spacingM
+        spacing: Theme.ccStyle?.innerGap ?? Theme.spacingM
 
         Rectangle {
             id: iconTile
@@ -143,25 +143,19 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingXXS
 
-                StyledText {
+                CenterScrollingText {
                     width: parent.width
                     text: root.primaryText
-                    color: _labelPrimary
+                    color: root._labelPrimary
                     font.pixelSize: Theme.fontSizeMedium
                     font.weight: Font.Medium
-                    elide: Text.ElideRight
-                    wrapMode: Text.NoWrap
-                    horizontalAlignment: Text.AlignLeft
                 }
-                StyledText {
+                CenterScrollingText {
                     width: parent.width
                     text: root.secondaryText
                     color: _labelSecondary
                     font.pixelSize: Theme.fontSizeSmall
                     visible: text.length > 0
-                    elide: Text.ElideRight
-                    wrapMode: Text.NoWrap
-                    horizontalAlignment: Text.AlignLeft
                 }
             }
 

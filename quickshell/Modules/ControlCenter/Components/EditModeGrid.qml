@@ -1,110 +1,237 @@
+// Adapted from DankMaterialShell 2.1 (Avenge Media LLC, MIT).
 import QtQuick
 import qs.Common
-import qs.Services
-import qs.Modules.ControlCenter.Components
-import "../utils/layout.js" as LayoutUtils
+import "../utils/layout.js" as GridUtils
 
 Item {
     id: root
 
-    property var model: null
-    property var componentProvider: null
-    property bool active: true
-
-    signal removeWidget(int index)
-    signal toggleWidgetSize(int index)
-    signal configRequested(int index, var widgetData, var anchor)
-
-    property var sourceWidgets: SettingsData.controlCenterWidgets || []
-    property var visualOrder: []
+    property bool editMode: false
+    property var sourceItems: []
+    property var slotLayout: ({
+            "slots": [],
+            "totalHeight": 0
+        })
+    property real minimumHeight: 0
+    property real contentPadding: 0
+    property real placeholderRadius: Theme.ccRadius
+    property bool animationsEnabled: SettingsData.centerProfiles.options.animateGrid && !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+    property bool animateLayout: false
+    // Slots take layout changes as they come, for a layout that an animation elsewhere already drives frame by frame.
+    property bool holdLayout: false
     property int draggingSourceIndex: -1
-    property var dragStartOrder: []
-
-    readonly property real rowSpacing: Theme.spacingL
-    readonly property real sliderCellHeight: 48
-    readonly property real normalCellHeight: 60
-
-    readonly property var slotLayout: LayoutUtils.computeSlots(sourceWidgets, visualOrder, width, Theme.spacingS, rowSpacing, sliderCellHeight, normalCellHeight)
-
-    implicitHeight: slotLayout.totalHeight
-
-    function rebuildOrder() {
-        const n = (sourceWidgets || []).length;
-        const arr = [];
-        for (var i = 0; i < n; i++)
-            arr.push(i);
-        visualOrder = arr;
+    property var dragCell: null
+    property var sizePreview: null
+    property var pinnedCells: null
+    property real heldHeight: 0
+    property point dragScenePoint: Qt.point(0, 0)
+    // Takes (sourceIndex, scenePoint, rect) with the dragged item's unsnapped rect; true while it hovers a target
+    // outside the grid, which holds the grid still.
+    property var dragsOutside: null
+    property bool heldOutside: false
+    // Takes (sourceIndex, scenePoint) and returns true when something outside the grid claims the dropped item.
+    property var dropHandler: null
+    // A callback, not a signal: Qt 6.12 hands signal array parameters over as a V4Sequence that fails Array.isArray.
+    property var commitHandler: null
+    // The layout compacts upward, so a drop has to account for the hole the dragged item leaves.
+    property bool gravity: false
+    // Takes the items with the dragged one at its target and returns their packed cells, so a drop can tell
+    // whether gravity would lift the dragged item back above where it was dropped.
+    property var packer: null
+    property real rowStep: 1
+    readonly property alias tileModel: tiles
+    readonly property bool interacting: draggingSourceIndex >= 0 || sizePreview !== null
+    readonly property real layoutHeight: interacting ? Math.max(heldHeight, slotLayout.totalHeight) : slotLayout.totalHeight
+    readonly property int interactingIndex: draggingSourceIndex >= 0 ? draggingSourceIndex : (sizePreview?.index ?? -1)
+    readonly property var placementOrder: {
+        const order = sourceItems.map((item, i) => i);
+        if (interactingIndex < 0)
+            return order;
+        order.splice(interactingIndex, 1);
+        order.unshift(interactingIndex);
+        return order;
+    }
+    readonly property var pinnedItems: pinnedCells ? GridUtils.placedItems(sourceItems, pinnedCells) : sourceItems
+    readonly property var layoutItems: {
+        const items = pinnedItems;
+        const changes = sizePreview?.changes ?? dragCell;
+        if (interactingIndex < 0 || !changes)
+            return items;
+        const changed = items.map((item, i) => i === interactingIndex ? Object.assign({}, item, changes) : item);
+        return gravity && dragCell && draggingSourceIndex >= 0 ? GridUtils.dropInto(changed, pinnedCells, draggingSourceIndex, dragCell, packer, rowStep) : changed;
     }
 
-    onSourceWidgetsChanged: rebuildOrder()
-    Component.onCompleted: rebuildOrder()
+    implicitHeight: Math.max(minimumHeight, layoutHeight) + contentPadding * 2
+    height: implicitHeight
+
+    function pin() {
+        pinnedCells = slotLayout.slots.slice();
+        heldHeight = slotLayout.totalHeight;
+    }
+
+    function cancelInteraction() {
+        draggingSourceIndex = -1;
+        dragCell = null;
+        sizePreview = null;
+        dragScenePoint = Qt.point(-1, -1);
+        heldOutside = false;
+        pinnedCells = null;
+        heldHeight = 0;
+    }
+
+    function committedItems() {
+        return GridUtils.placedItems(layoutItems, slotLayout.slots);
+    }
+
+    function syncTiles() {
+        animateLayout = false;
+        cancelInteraction();
+        const seen = {};
+        const keys = sourceItems.map(item => {
+            const base = JSON.stringify([item.id || "", item.instanceId || ""]);
+            const count = seen[base] || 0;
+            seen[base] = count + 1;
+            return base + "#" + count;
+        });
+        for (let i = tiles.count - 1; i >= 0; i--) {
+            if (keys.indexOf(tiles.get(i).key) < 0)
+                tiles.remove(i);
+        }
+        for (let p = 0; p < keys.length; p++) {
+            const json = JSON.stringify(sourceItems[p]);
+            let current = -1;
+            for (let j = p; j < tiles.count; j++) {
+                if (tiles.get(j).key !== keys[p])
+                    continue;
+                current = j;
+                break;
+            }
+            if (current < 0) {
+                tiles.insert(p, {
+                    "key": keys[p],
+                    "json": json
+                });
+                continue;
+            }
+            if (current !== p)
+                tiles.move(current, p, 1);
+            if (tiles.get(p).json !== json)
+                tiles.setProperty(p, "json", json);
+        }
+    }
 
     function beginDrag(sourceIndex) {
+        if (!editMode || interacting || !sourceItems[sourceIndex])
+            return;
+        pin();
         draggingSourceIndex = sourceIndex;
-        dragStartOrder = visualOrder.slice();
     }
 
-    function sameOrder(a, b) {
-        if (a.length !== b.length)
-            return false;
-        for (var i = 0; i < a.length; i++) {
-            if (a[i] !== b[i])
-                return false;
+    function updateDragTarget(x, y) {
+        const slot = draggingSourceIndex >= 0 ? slotLayout.slots[draggingSourceIndex] : null;
+        if (!slot)
+            return;
+        heldOutside = dragsOutside?.(draggingSourceIndex, dragScenePoint, Qt.rect(x - contentPadding, y - contentPadding, slot.w, slot.h)) ?? false;
+        if (heldOutside) {
+            dragCell = null;
+            return;
         }
-        return true;
-    }
-
-    function updateDragTarget(centerX, centerY) {
-        if (draggingSourceIndex < 0)
+        const cell = GridUtils.cellAt(slotLayout, x - contentPadding, y - contentPadding, slot.cols, slot.rows);
+        if (dragCell && dragCell.col === cell.col && dragCell.row === cell.row)
             return;
-        const p = LayoutUtils.slotContainingPoint(slotLayout.slots, visualOrder, centerX, centerY);
-        if (p < 0)
-            return;
-        const arr = visualOrder.slice();
-        const d = arr.indexOf(draggingSourceIndex);
-        if (d < 0 || d === p)
-            return;
-        arr.splice(d, 1);
-        arr.splice(p, 0, draggingSourceIndex);
-        visualOrder = arr;
+        dragCell = cell;
     }
 
     function endDrag() {
         if (draggingSourceIndex < 0)
             return;
-        draggingSourceIndex = -1;
-        if (!sameOrder(visualOrder, dragStartOrder))
-            commit();
+        if (dropHandler?.(draggingSourceIndex, dragScenePoint))
+            return;
+        const items = committedItems();
+        const moved = pinnedCells.some((cell, i) => cell && (cell.col !== items[i].col || cell.row !== items[i].row));
+        cancelInteraction();
+        if (moved)
+            commitHandler?.(items);
     }
 
-    function commit() {
-        const widgets = sourceWidgets || [];
-        const arr = visualOrder.map(i => widgets[i]);
-        if (root.model)
-            root.model.reorderWidgets(arr);
+    function previewSize(index, changes) {
+        if (!editMode || draggingSourceIndex >= 0 || !sourceItems[index])
+            return;
+        if (sizePreview?.index === index && JSON.stringify(sizePreview.changes) === JSON.stringify(changes))
+            return;
+        if (!pinnedCells)
+            pin();
+        sizePreview = {
+            "index": index,
+            "changes": changes
+        };
     }
 
-    Repeater {
-        model: root.active ? root.sourceWidgets : []
+    function commitSize() {
+        const preview = sizePreview;
+        if (!preview)
+            return;
+        const item = sourceItems[preview.index];
+        const changed = item && Object.keys(preview.changes).some(key => item[key] !== preview.changes[key]);
+        const items = committedItems();
+        if (changed)
+            commitHandler?.(items);
+        cancelInteraction();
+    }
 
-        EditModeWidgetDelegate {
-            required property int index
-            required property var modelData
+    function commitChange(index, changes) {
+        previewSize(index, changes);
+        commitSize();
+    }
 
-            grid: root
-            sourceIndex: index
-            widgetData: modelData
-            isSlider: LayoutUtils.isSliderWidget(modelData.id || "")
-            widgetComponent: root.componentProvider ? root.componentProvider.componentForWidget(modelData) : null
+    onSourceItemsChanged: syncTiles()
+    onSlotLayoutChanged: {
+        if (interacting)
+            heldHeight = Math.max(heldHeight, slotLayout.totalHeight);
+    }
+    Component.onCompleted: syncTiles()
+    onEditModeChanged: {
+        if (!editMode)
+            cancelInteraction();
+    }
 
-            slotX: root.slotLayout.slots[index] ? root.slotLayout.slots[index].x : 0
-            slotY: root.slotLayout.slots[index] ? root.slotLayout.slots[index].y : 0
-            cellW: root.slotLayout.slots[index] ? root.slotLayout.slots[index].w : root.width
-            cellH: root.slotLayout.slots[index] ? root.slotLayout.slots[index].h : root.normalCellHeight
+    Timer {
+        interval: 0
+        running: root.width > 0 && !root.animateLayout
+        onTriggered: root.animateLayout = true
+    }
 
-            onRemoveWidget: idx => root.removeWidget(idx)
-            onToggleWidgetSize: idx => root.toggleWidgetSize(idx)
-            onConfigRequested: (idx, data, anchor) => root.configRequested(idx, data, anchor)
+    ListModel {
+        id: tiles
+    }
+
+    Rectangle {
+        readonly property var slot: root.slotLayout.slots[root.draggingSourceIndex] ?? null
+
+        visible: slot !== null && !root.heldOutside
+        x: slot ? slot.x + root.contentPadding : 0
+        y: slot ? slot.y + root.contentPadding : 0
+        width: slot ? slot.w : 0
+        height: slot ? slot.h : 0
+        radius: root.placeholderRadius
+        color: Theme.withAlpha(Theme.primary, Theme.stateLayerDrag)
+
+        Behavior on x {
+            enabled: root.animationsEnabled
+            NumberAnimation {
+                duration: Theme.expressiveDurations.expressiveFastSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
+            }
+        }
+
+        Behavior on y {
+            enabled: root.animationsEnabled
+            NumberAnimation {
+                duration: Theme.expressiveDurations.expressiveFastSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
+            }
         }
     }
 }

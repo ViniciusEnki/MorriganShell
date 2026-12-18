@@ -48,6 +48,15 @@ FocusScope {
         id: hostContract
 
         property bool editMode: false
+        readonly property real availableWidth: Math.min(736, root.controller.controlCenterMaxWidth) - 30
+        readonly property real availableHeight: root.controller.controlCenterMaxHeight
+        readonly property int defaultMinHeight: 320
+        property bool settingsOpen: false
+        onSettingsOpenChanged: root.controller.controlCenterSettingsOpen = settingsOpen
+        readonly property var panelGeometry: root.controller.controlCenterGeometry
+        readonly property bool drawerOnLeft: root.controller.edge === "right" || (root.controller.edge !== "left" && I18n.isRtl)
+        property real columnPreview: 0
+        onColumnPreviewChanged: root.controller.controlCenterColumnPreview = columnPreview
         property string expandedSection: ""
         property int expandedWidgetIndex: -1
         property var expandedWidgetData: null
@@ -62,6 +71,7 @@ FocusScope {
         readonly property real alignedX: root.alignedX
         readonly property real alignedY: root.alignedY
         readonly property real alignedWidth: root.alignedWidth
+        readonly property real maxContentHeight: Math.min(root.controller.controlCenterMaxHeight, SettingsData.centerProfiles.options.maxHeight) - Theme.spacingXS - root.bottomInset
         readonly property real alignedHeight: root.alignedHeight
         readonly property real popupWidth: root.alignedWidth
         readonly property real popupHeight: root.alignedHeight
@@ -130,7 +140,7 @@ FocusScope {
         }
     }
 
-    ControlCenterContent {
+    ControlCenterPanel {
         id: content
 
         anchors {
@@ -164,5 +174,11 @@ FocusScope {
         }
     }
 
-    Component.onCompleted: root.controller.markVisualsReady("controlcenter")
+    function prepareVisuals() {
+        if (controller.visualsRequested("controlcenter"))
+            controller.markVisualsReady("controlcenter");
+    }
+
+    // Readiness invalidates the Loader's active binding. Finish construction first.
+    Component.onCompleted: Qt.callLater(root.prepareVisuals)
 }
