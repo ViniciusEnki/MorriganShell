@@ -33,10 +33,10 @@ Column {
         settingKey: root.focusedColorModeKey
         tags: ["workspace", "focused", "color", "custom"].concat(root.extraTags)
         options: root.focusedColorOptions
-        currentMode: SettingsData[root.focusedColorModeKey]
-        customColor: SettingsData[root.focusedCustomColorKey] || "#6750A4"
-        onModeSelected: mode => SettingsData.set(root.focusedColorModeKey, mode)
-        onCustomColorSelected: selectedColor => SettingsData.set(root.focusedCustomColorKey, selectedColor.toString())
+        currentMode: SettingsUiState.workspaces[root.focusedColorModeKey]
+        customColor: SettingsUiState.workspaces[root.focusedCustomColorKey] || "#6750A4"
+        onModeSelected: mode => SettingsUiState.setWorkspace(root.focusedColorModeKey, mode)
+        onCustomColorSelected: selectedColor => SettingsUiState.setWorkspace(root.focusedCustomColorKey, selectedColor.toString())
     }
 
     Rectangle {
@@ -52,10 +52,10 @@ Column {
         tags: ["workspace", "occupied", "color", "custom"].concat(root.extraTags)
         visible: root.occupiedColorVisible
         options: root.occupiedColorOptions
-        currentMode: SettingsData[root.occupiedColorModeKey]
-        customColor: SettingsData[root.occupiedCustomColorKey] || "#625B71"
-        onModeSelected: mode => SettingsData.set(root.occupiedColorModeKey, mode)
-        onCustomColorSelected: selectedColor => SettingsData.set(root.occupiedCustomColorKey, selectedColor.toString())
+        currentMode: SettingsUiState.workspaces[root.occupiedColorModeKey]
+        customColor: SettingsUiState.workspaces[root.occupiedCustomColorKey] || "#625B71"
+        onModeSelected: mode => SettingsUiState.setWorkspace(root.occupiedColorModeKey, mode)
+        onCustomColorSelected: selectedColor => SettingsUiState.setWorkspace(root.occupiedCustomColorKey, selectedColor.toString())
     }
 
     Rectangle {
@@ -72,10 +72,10 @@ Column {
         tags: ["workspace", "unfocused", "color", "custom"].concat(root.extraTags)
         options: root.unfocusedColorOptions
         defaultColor: Theme.surfaceText
-        currentMode: SettingsData[root.unfocusedColorModeKey]
-        customColor: SettingsData[root.unfocusedCustomColorKey] || "#49454E"
-        onModeSelected: mode => SettingsData.set(root.unfocusedColorModeKey, mode)
-        onCustomColorSelected: selectedColor => SettingsData.set(root.unfocusedCustomColorKey, selectedColor.toString())
+        currentMode: SettingsUiState.workspaces[root.unfocusedColorModeKey]
+        customColor: SettingsUiState.workspaces[root.unfocusedCustomColorKey] || "#49454E"
+        onModeSelected: mode => SettingsUiState.setWorkspace(root.unfocusedColorModeKey, mode)
+        onCustomColorSelected: selectedColor => SettingsUiState.setWorkspace(root.unfocusedCustomColorKey, selectedColor.toString())
     }
 
     Rectangle {
@@ -93,9 +93,9 @@ Column {
         visible: root.urgentColorVisible
         options: root.urgentColorOptions
         defaultColor: Theme.error
-        currentMode: SettingsData[root.urgentColorModeKey]
-        customColor: SettingsData[root.urgentCustomColorKey] || "#B3261E"
-        onModeSelected: mode => SettingsData.set(root.urgentColorModeKey, mode)
-        onCustomColorSelected: selectedColor => SettingsData.set(root.urgentCustomColorKey, selectedColor.toString())
+        currentMode: SettingsUiState.workspaces[root.urgentColorModeKey]
+        customColor: SettingsUiState.workspaces[root.urgentCustomColorKey] || "#B3261E"
+        onModeSelected: mode => SettingsUiState.setWorkspace(root.urgentColorModeKey, mode)
+        onCustomColorSelected: selectedColor => SettingsUiState.setWorkspace(root.urgentCustomColorKey, selectedColor.toString())
     }
 }

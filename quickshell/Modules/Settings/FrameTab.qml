@@ -17,37 +17,12 @@ Item {
     // Bar Inset Padding: resolve the "auto" sentinel (stored < 0) to the frame thickness for the slider display.
     readonly property int frameInsetPaddingDisplay: Math.round(SettingsData.frameBarContentGap)
 
-    Column {
+    TopBarPageHeader {
         id: headerColumn
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        spacing: Theme.spacingS
-        visible: root.parentModal?.topBarSubPage === "frame"
-        height: visible ? implicitHeight : 0
-
-        Row {
-            width: parent.width
-            spacing: Theme.spacingM
-            visible: root.parentModal?.topBarSubPage === "frame"
-
-            DankActionButton {
-                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
-                iconSize: Theme.iconSize
-                iconColor: Theme.surfaceText
-                buttonSize: 36
-                anchors.verticalCenter: parent.verticalCenter
-                onClicked: root.parentModal?.goBackTopBarHub()
-            }
-
-            StyledText {
-                text: I18n.tr("Frame")
-                font.pixelSize: Theme.fontSizeLarge
-                font.weight: Font.Medium
-                color: Theme.surfaceText
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
+        showBack: root.parentModal?.topBarSubPage === "frame"
+        title: I18n.tr("Frame")
+        contextLabel: I18n.tr("Shared frame")
+        onBack: root.parentModal?.goBackTopBarHub()
     }
 
     DankFlickable {
@@ -63,7 +38,7 @@ Item {
 
         Column {
             id: mainColumn
-            topPadding: 4
+            topPadding: Theme.spacingXS
             width: parent.width
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingXL
@@ -74,6 +49,15 @@ Item {
                 title: I18n.tr("Layout")
                 settingKey: "frameEnabled"
                 tags: ["frame", "layout", "standard", "island", "mode", "bar"]
+
+                StyledText {
+                    width: parent.width
+                    text: I18n.tr("Layout for %1").arg(SettingsUiState.selectedBar?.name ?? "")
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: Theme.surfaceVariantText
+                    font.pixelSize: Theme.fontSizeSmall
+                }
 
                 SettingsLayoutPicker {}
             }
@@ -225,7 +209,7 @@ Item {
                     checked: SettingsData.frameBlurEnabled
                     onToggled: checked => SettingsData.set("frameBlurEnabled", checked)
                     enabled: BlurService.available && SettingsData.blurEnabled
-                    opacity: enabled ? 1.0 : 0.5
+                    opacity: effToggleOpacity * (enabled ? 1 : 0.5)
                     visible: BlurService.available
                 }
 

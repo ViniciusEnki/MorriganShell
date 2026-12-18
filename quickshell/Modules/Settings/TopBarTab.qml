@@ -36,15 +36,6 @@ Item {
         const index = SettingsData.barConfigs.findIndex(cfg => cfg.id === selectedBarId);
         return index !== -1 ? SettingsData.barConfigs[index] : SettingsData.barConfigs[0];
     }
-    readonly property string selectedBarName: {
-        selectedBarId;
-        SettingsData.barConfigs;
-        const index = SettingsData.barConfigs.findIndex(config => config.id === selectedBarId);
-        if (index < 0)
-            return I18n.tr("Bar", "fallback name for an unnamed bar");
-        return SettingsData.barConfigs[index].name || I18n.tr("Bar %1", "numbered name for an unnamed bar, %1 is its position").arg(index + 1);
-    }
-
     // Position of the currently selected bar, read from SettingsData so the selector
     // reflects the selected bar's own configuration and shares the same source of
     // truth as the other general and visual settings.
@@ -89,9 +80,10 @@ Item {
             return 0;
         return topBarTab.selectedBarScreens.filter(screen => SettingsData.isScreenInPreferences(screen, SettingsData.frameScreenPreferences)).length;
     }
-    readonly property bool selectedBarFrameStyled: SettingsData.frameEnabled && topBarTab.frameStyledScreenCount === topBarTab.selectedBarScreens.length
-    // Connected mode sanitizes shadow/corner/border fields on every config, so those stay frame-managed shell-wide.
-    readonly property bool selectedBarFrameSanitized: SettingsData.connectedFrameModeActive || topBarTab.selectedBarFrameStyled
+    readonly property bool selectedBarFrameStyled: SettingsData.frameEnabled && SettingsData.isFrameBarConfig(selectedBarConfig)
+        && !(selectedBarConfig?.useOverlayLayer ?? false) && topBarTab.selectedBarScreens.length > 0
+        && topBarTab.frameStyledScreenCount === topBarTab.selectedBarScreens.length
+    readonly property bool selectedBarFrameSanitized: SettingsData.connectedFrameModeActive && topBarTab.selectedBarFrameStyled
     // An edge another island already holds on every covered screen would just stack on top of it.
     readonly property var positionChoices: {
         SettingsData.barConfigs;
@@ -132,210 +124,6 @@ Item {
         return raw < 0 ? Math.round(insetPadAutoUI) : raw;
     }
 
-    Timer {
-        id: horizontalBarChangeDebounce
-        interval: 500
-        repeat: false
-        onTriggered: {
-            const verticalBars = SettingsData.getBarKindConfigs().filter(cfg => {
-                const pos = cfg.position ?? SettingsData.Position.Top;
-                return pos === SettingsData.Position.Left || pos === SettingsData.Position.Right;
-            });
-
-            verticalBars.forEach(bar => {
-                if (!bar.enabled)
-                    return;
-                SettingsData.updateBarConfig(bar.id, {
-                    enabled: false
-                });
-                Qt.callLater(() => SettingsData.updateBarConfig(bar.id, {
-                        enabled: true
-                    }));
-            });
-        }
-    }
-
-    function _isBarActive(c) {
-        if (!c.enabled || SettingsData.isIslandBarConfig(c))
-            return false;
-        const prefs = c.screenPreferences || ["all"];
-        if (prefs.length > 0)
-            return true;
-        return (c.showOnLastDisplay ?? true) && Quickshell.screens.length === 1;
-    }
-
-    function notifyHorizontalBarChange() {
-        const configs = SettingsData.getBarKindConfigs();
-        if (configs.length < 2)
-            return;
-
-        const hasHorizontal = configs.some(c => {
-            if (!_isBarActive(c))
-                return false;
-            const p = c.position ?? SettingsData.Position.Top;
-            return p === SettingsData.Position.Top || p === SettingsData.Position.Bottom;
-        });
-        if (!hasHorizontal)
-            return;
-
-        const hasVertical = configs.some(c => {
-            if (!_isBarActive(c))
-                return false;
-            const p = c.position ?? SettingsData.Position.Top;
-            return p === SettingsData.Position.Left || p === SettingsData.Position.Right;
-        });
-        if (!hasVertical)
-            return;
-
-        horizontalBarChangeDebounce.restart();
-    }
-
-    function createNewBar() {
-        if (SettingsData.barConfigs.length >= 4)
-            return;
-        let defaultBar = SettingsData.getBarConfig("default");
-        if (!defaultBar) {
-            // No "default" bar exists yet (e.g. the first bar created from an empty
-            // barConfigs list). Use neutral fallback defaults so the user can still
-            // add the first bar through the UI instead of being stuck at zero bars.
-            // This does not auto-create a bar; it only enables the user's explicit
-            // Add Bar action.
-            defaultBar = {
-                position: SettingsData.Position.Top,
-                screenPreferences: [],
-                showOnLastDisplay: false,
-                leftWidgets: [],
-                centerWidgets: [],
-                rightWidgets: [],
-                spacing: 4,
-                innerPadding: 4,
-                barLengthPadding: 0,
-                bottomGap: 0,
-                attachToScreenEdge: false,
-                transparency: 1.0,
-                widgetTransparency: 1.0,
-                squareCorners: false,
-                noBackground: false,
-                gothCornersEnabled: false,
-                gothCornerRadiusValue: 12,
-                borderEnabled: false,
-                borderColor: "surfaceText",
-                borderOpacity: 1.0,
-                borderThickness: 1,
-                widgetOutlineEnabled: false,
-                widgetOutlineColor: "primary",
-                widgetOutlineOpacity: 1.0,
-                widgetOutlineThickness: 1,
-                widgetPadding: 8,
-                maximizeWidgetIcons: false,
-                maximizeWidgetText: false,
-                removeWidgetPadding: false,
-                fontScale: 1.0,
-                iconScale: 1.0,
-                autoHide: false,
-                autoHideStrict: false,
-                autoHideDelay: 250,
-                showOnWindowsOpen: false,
-                openOnOverview: false,
-                visible: true,
-                popupGapsAuto: true,
-                popupGapsManual: 4,
-                maximizeDetection: true,
-                useOverlayLayer: false,
-                scrollEnabled: true,
-                scrollXBehavior: "column",
-                scrollYBehavior: "workspace",
-                hoverPopouts: false,
-                hoverPopoutDelay: 150,
-                shadowIntensity: 0,
-                shadowOpacity: 60,
-                shadowDirectionMode: "inherit",
-                shadowDirection: "top",
-                shadowColorMode: "default",
-                shadowCustomColor: "#000000"
-            };
-        }
-        const newId = "bar" + Date.now();
-        const newBar = {
-            id: newId,
-            name: "Bar " + (SettingsData.barConfigs.length + 1),
-            layout: "standard",
-            enabled: true,
-            position: defaultBar.position ?? 0,
-            screenPreferences: ["all"],
-            showOnLastDisplay: false,
-            leftWidgets: defaultBar.leftWidgets || [],
-            centerWidgets: defaultBar.centerWidgets || [],
-            rightWidgets: defaultBar.rightWidgets || [],
-            spacing: defaultBar.spacing ?? 4,
-            innerPadding: defaultBar.innerPadding ?? 4,
-            barLengthPadding: defaultBar.barLengthPadding ?? 0,
-            bottomGap: defaultBar.bottomGap ?? 0,
-            attachToScreenEdge: defaultBar.attachToScreenEdge ?? false,
-            transparency: defaultBar.transparency ?? 1.0,
-            widgetTransparency: defaultBar.widgetTransparency ?? 1.0,
-            squareCorners: defaultBar.squareCorners ?? false,
-            noBackground: defaultBar.noBackground ?? false,
-            gothCornersEnabled: defaultBar.gothCornersEnabled ?? false,
-            gothCornerRadiusOverride: defaultBar.gothCornerRadiusOverride ?? false,
-            gothCornerRadiusValue: defaultBar.gothCornerRadiusValue ?? 12,
-            borderEnabled: defaultBar.borderEnabled ?? false,
-            borderColor: defaultBar.borderColor || "surfaceText",
-            borderOpacity: defaultBar.borderOpacity ?? 1.0,
-            borderThickness: defaultBar.borderThickness ?? 1,
-            widgetOutlineEnabled: defaultBar.widgetOutlineEnabled ?? false,
-            widgetOutlineColor: defaultBar.widgetOutlineColor || "primary",
-            widgetOutlineOpacity: defaultBar.widgetOutlineOpacity ?? 1.0,
-            widgetOutlineThickness: defaultBar.widgetOutlineThickness ?? 1,
-            widgetPadding: defaultBar.widgetPadding ?? 8,
-            maximizeWidgetIcons: defaultBar.maximizeWidgetIcons ?? false,
-            maximizeWidgetText: defaultBar.maximizeWidgetText ?? false,
-            removeWidgetPadding: defaultBar.removeWidgetPadding ?? false,
-            fontScale: defaultBar.fontScale ?? 1.0,
-            iconScale: defaultBar.iconScale ?? 1.0,
-            autoHide: defaultBar.autoHide ?? false,
-            autoHideStrict: defaultBar.autoHideStrict ?? false,
-            autoHideDelay: defaultBar.autoHideDelay ?? 250,
-            showOnWindowsOpen: defaultBar.showOnWindowsOpen ?? false,
-            openOnOverview: defaultBar.openOnOverview ?? false,
-            visible: defaultBar.visible ?? true,
-            popupGapsAuto: defaultBar.popupGapsAuto ?? true,
-            popupGapsManual: defaultBar.popupGapsManual ?? 4,
-            maximizeDetection: defaultBar.maximizeDetection ?? true,
-            useOverlayLayer: defaultBar.useOverlayLayer ?? false,
-            scrollEnabled: defaultBar.scrollEnabled ?? true,
-            scrollXBehavior: defaultBar.scrollXBehavior ?? "column",
-            scrollYBehavior: defaultBar.scrollYBehavior ?? "workspace",
-            hoverPopouts: defaultBar.hoverPopouts ?? false,
-            hoverPopoutDelay: defaultBar.hoverPopoutDelay ?? 150,
-            shadowIntensity: defaultBar.shadowIntensity ?? 0,
-            shadowOpacity: defaultBar.shadowOpacity ?? 60,
-            shadowDirectionMode: defaultBar.shadowDirectionMode ?? "inherit",
-            shadowDirection: defaultBar.shadowDirection ?? "top",
-            shadowColorMode: defaultBar.shadowColorMode ?? "default",
-            shadowCustomColor: defaultBar.shadowCustomColor ?? "#000000"
-        };
-        SettingsData.addBarConfig(newBar);
-        selectedBarId = newId;
-    }
-
-    function deleteBar(barId) {
-        if (barId === "default")
-            return;
-        if (SettingsData.getBarKindConfigs().length <= 1 && !SettingsData.isIslandBarConfig(SettingsData.getBarConfig(barId)))
-            return;
-        SettingsData.deleteBarConfig(barId);
-        selectedBarId = "default";
-    }
-
-    function toggleBarEnabled(barId) {
-        const config = SettingsData.getBarConfig(barId);
-        if (!config)
-            return;
-        SettingsData.updateBarConfig(barId, {
-            enabled: !config.enabled
-        });
-    }
 
     function getBarScreenPreferences(barId) {
         const config = SettingsData.getBarConfig(barId);
@@ -346,7 +134,6 @@ Item {
         SettingsData.updateBarConfig(barId, {
             screenPreferences: prefs
         });
-        notifyHorizontalBarChange();
     }
 
     function getBarShowOnLastDisplay(barId) {
@@ -358,44 +145,16 @@ Item {
         SettingsData.updateBarConfig(barId, {
             showOnLastDisplay: value
         });
-        if (Quickshell.screens.length === 1)
-            notifyHorizontalBarChange();
     }
 
     readonly property bool inTopBarHubContext: topBarTab.parentModal?.topBarSubPage === "topbar_settings" || topBarTab.parentModal?.topBarSubPage === "topbar_appearance"
-    readonly property string topBarHubTitle: topBarTab.parentModal?.topBarSubPage === "topbar_appearance" ? I18n.tr("Appearance") : I18n.tr("General")
 
-    Column {
+    TopBarPageHeader {
         id: headerColumn
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        spacing: Theme.spacingS
-        visible: topBarTab.inTopBarHubContext
-        height: visible ? implicitHeight : 0
-
-        Row {
-            width: parent.width
-            spacing: Theme.spacingM
-            visible: topBarTab.inTopBarHubContext
-
-            DankActionButton {
-                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
-                iconSize: Theme.iconSize
-                iconColor: Theme.surfaceText
-                buttonSize: 36
-                anchors.verticalCenter: parent.verticalCenter
-                onClicked: topBarTab.parentModal?.goBackTopBarHub()
-            }
-
-            StyledText {
-                text: topBarTab.topBarHubTitle
-                font.pixelSize: Theme.fontSizeLarge
-                font.weight: Font.Medium
-                color: Theme.surfaceText
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
+        showBack: topBarTab.inTopBarHubContext
+        title: topBarTab.appearanceOnly ? I18n.tr("Appearance") : I18n.tr("General")
+        selectBar: true
+        onBack: topBarTab.parentModal?.goBackTopBarHub()
     }
 
     DankFlickable {
@@ -411,261 +170,30 @@ Item {
 
         Column {
             id: mainColumn
-            topPadding: 4
+            topPadding: Theme.spacingXS
             width: parent.width
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingXL
 
             SettingsCard {
-                tab: "appearance"
-                iconName: "toolbar"
-                title: I18n.tr("Dank Bar")
-                settingKey: "barAppearance"
-                visible: topBarTab.appearanceOnly
-
-                SettingsButtonGroupRow {
-                    text: I18n.tr("Editing changes on %1").arg(topBarTab.selectedBarName)
-                    model: SettingsData.barConfigs.map((config, index) => config.name || I18n.tr("Bar %1").arg(index + 1))
-                    currentIndex: {
-                        const index = SettingsData.barConfigs.findIndex(config => config.id === topBarTab.selectedBarId);
-                        return Math.max(0, index);
-                    }
-                    onSelectionChanged: (index, selected) => {
-                        if (!selected || index < 0 || index >= SettingsData.barConfigs.length)
-                            return;
-                        topBarTab.selectedBarId = SettingsData.barConfigs[index].id;
-                    }
-                }
-            }
-
-            SettingsCard {
-                iconName: "dashboard"
-                title: I18n.tr("Configurations")
-                settingKey: "barConfigurations"
-                visible: !topBarTab.appearanceOnly
-
-                RowLayout {
-                    width: parent.width
-                    spacing: Theme.spacingM
-
-                    StyledText {
-                        text: I18n.tr("Manage up to 4 independent bar configurations. Each bar has its own position, widgets, styling, and display assignment.")
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceVariantText
-                        wrapMode: Text.WordWrap
-                        Layout.fillWidth: true
-                    }
-
-                    SettingsButton {
-                        text: I18n.tr("Add Bar")
-                        iconName: "add"
-                        buttonHeight: 32
-                        visible: SettingsData.barConfigs.length < 4
-                        onClicked: topBarTab.createNewBar()
-                    }
-                }
-
-                Column {
-                    width: parent.width
-                    spacing: Theme.spacingS
-
-                    Repeater {
-                        model: SettingsData.barConfigs
-
-                        Rectangle {
-                            id: barCard
-                            required property var modelData
-                            required property int index
-
-                            width: parent.width
-                            height: barCardContent.implicitHeight + Theme.spacingM * 2
-                            radius: Theme.cornerRadius
-                            color: topBarTab.selectedBarId === modelData.id ? Theme.withAlpha(Theme.primary, 0.15) : Theme.surfaceVariant
-                            border.width: topBarTab.selectedBarId === modelData.id ? 2 : 0
-                            border.color: Theme.primary
-
-                            Row {
-                                id: barCardContent
-                                anchors.fill: parent
-                                anchors.margins: Theme.spacingM
-                                spacing: Theme.spacingM
-
-                                Column {
-                                    width: parent.width - deleteBtn.width - Theme.spacingM
-                                    spacing: Theme.spacingXS / 2
-
-                                    StyledText {
-                                        text: barCard.modelData.name || "Bar " + (barCard.index + 1)
-                                        font.pixelSize: Theme.fontSizeMedium
-                                        font.weight: Font.Medium
-                                        color: Theme.surfaceText
-                                        width: parent.width
-                                        horizontalAlignment: Text.AlignLeft
-                                    }
-
-                                    Row {
-                                        width: parent.width
-                                        spacing: Theme.spacingS
-
-                                        StyledText {
-                                            text: {
-                                                SettingsData.barConfigs;
-                                                const cfg = SettingsData.getBarConfig(barCard.modelData.id);
-                                                switch (cfg?.position ?? SettingsData.Position.Top) {
-                                                case SettingsData.Position.Top:
-                                                    return I18n.tr("Top");
-                                                case SettingsData.Position.Bottom:
-                                                    return I18n.tr("Bottom");
-                                                case SettingsData.Position.Left:
-                                                    return I18n.tr("Left");
-                                                case SettingsData.Position.Right:
-                                                    return I18n.tr("Right");
-                                                default:
-                                                    return I18n.tr("Top");
-                                                }
-                                            }
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.surfaceVariantText
-                                            horizontalAlignment: Text.AlignLeft
-                                        }
-
-                                        StyledText {
-                                            text: "•"
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.surfaceVariantText
-                                            horizontalAlignment: Text.AlignLeft
-                                        }
-
-                                        StyledText {
-                                            text: {
-                                                SettingsData.barConfigs;
-                                                const cfg = SettingsData.getBarConfig(barCard.modelData.id);
-                                                const prefs = cfg?.screenPreferences || ["all"];
-                                                if (prefs.includes("all") || (typeof prefs[0] === "string" && prefs[0] === "all"))
-                                                    return I18n.tr("All displays");
-                                                return prefs.length === 1 ? I18n.tr("%1 display").arg(prefs.length) : I18n.tr("%1 displays").arg(prefs.length);
-                                            }
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.surfaceVariantText
-                                            horizontalAlignment: Text.AlignLeft
-                                        }
-
-                                        StyledText {
-                                            text: "•"
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.surfaceVariantText
-                                            horizontalAlignment: Text.AlignLeft
-                                        }
-
-                                        StyledText {
-                                            text: {
-                                                SettingsData.barConfigs;
-                                                const cfg = SettingsData.getBarConfig(barCard.modelData.id);
-                                                const left = cfg?.leftWidgets?.length || 0;
-                                                const center = SettingsData.isIslandBarConfig(cfg) ? 0 : (cfg?.centerWidgets?.length || 0);
-                                                const right = cfg?.rightWidgets?.length || 0;
-                                                return I18n.tr("%1 widgets").replace("%1", left + center + right);
-                                            }
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.surfaceVariantText
-                                            horizontalAlignment: Text.AlignLeft
-                                        }
-
-                                        StyledText {
-                                            text: "•"
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.surfaceVariantText
-                                            horizontalAlignment: Text.AlignLeft
-                                            visible: {
-                                                SettingsData.barConfigs;
-                                                const cfg = SettingsData.getBarConfig(barCard.modelData.id);
-                                                return !cfg?.enabled && (barCard.modelData.id !== "default" || SettingsData.isIslandBarConfig(cfg));
-                                            }
-                                        }
-
-                                        StyledText {
-                                            text: I18n.tr("Disabled")
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.error
-                                            horizontalAlignment: Text.AlignLeft
-                                            visible: {
-                                                SettingsData.barConfigs;
-                                                const cfg = SettingsData.getBarConfig(barCard.modelData.id);
-                                                return !cfg?.enabled && (barCard.modelData.id !== "default" || SettingsData.isIslandBarConfig(cfg));
-                                            }
-                                        }
-
-                                        StyledText {
-                                            text: "•"
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            color: Theme.surfaceVariantText
-                                            horizontalAlignment: Text.AlignLeft
-                                            visible: SettingsData.isIslandBarConfig(barCard.modelData)
-                                        }
-
-                                        StyledText {
-                                            text: I18n.tr("Island")
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            font.weight: Font.Medium
-                                            color: Theme.primary
-                                            horizontalAlignment: Text.AlignLeft
-                                            visible: SettingsData.isIslandBarConfig(barCard.modelData)
-                                        }
-                                    }
-                                }
-
-                                DankActionButton {
-                                    id: deleteBtn
-                                    buttonSize: 32
-                                    iconName: "delete"
-                                    iconSize: 16
-                                    backgroundColor: Theme.withAlpha(Theme.error, 0.15)
-                                    iconColor: Theme.error
-                                    visible: barCard.modelData.id !== "default"
-                                    enabled: SettingsData.getBarKindConfigs().length > 1 || SettingsData.isIslandBarConfig(barCard.modelData)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    onClicked: topBarTab.deleteBar(barCard.modelData.id)
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                z: -1
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: topBarTab.selectedBarId = barCard.modelData.id
-                            }
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Theme.shortDuration
-                                    easing.type: Theme.standardEasing
-                                }
-                            }
-
-                            Behavior on border.width {
-                                NumberAnimation {
-                                    duration: Theme.shortDuration
-                                    easing.type: Theme.standardEasing
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            SettingsCard {
                 settingKey: "barEnable"
+                tags: ["bar", "name", "rename", "ipc", "toggle"]
                 iconName: selectedBarConfig?.enabled ? "visibility" : "visibility_off"
-                title: topBarTab.selectedBarIsIsland ? I18n.tr("Enable Island") : I18n.tr("Enable Bar")
+                title: I18n.tr("Bar settings")
                 visible: !topBarTab.appearanceOnly
+
+                BarNameField {
+                    width: parent.width
+                    config: topBarTab.selectedBarConfig
+                }
 
                 SettingsToggleRow {
-                    text: topBarTab.selectedBarIsIsland ? I18n.tr("Toggle the Island on this instance's displays") : I18n.tr("Toggle visibility of this bar configuration")
+                    text: topBarTab.selectedBarIsIsland ? I18n.tr("Enable Island") : I18n.tr("Enable Bar")
                     checked: {
                         selectedBarId;
                         return selectedBarConfig?.enabled ?? false;
                     }
-                    onToggled: toggled => topBarTab.toggleBarEnabled(selectedBarId)
+                    onToggled: toggled => SettingsData.setBarEnabled(selectedBarId, toggled)
                 }
             }
 
@@ -673,7 +201,7 @@ Item {
                 iconName: "vertical_align_center"
                 title: I18n.tr("Position")
                 settingKey: "barPosition"
-                visible: !topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: !topBarTab.appearanceOnly && (selectedBarConfig?.enabled ?? false)
 
                 SettingsControlledBy {
                     target: "island"
@@ -709,7 +237,6 @@ Item {
                             SettingsData.updateBarConfig(selectedBarId, {
                                 position: topBarTab.positionChoices[index]
                             });
-                            notifyHorizontalBarChange();
                         }
                     }
                 }
@@ -721,7 +248,7 @@ Item {
                 settingKey: "barDisplay"
                 collapsible: true
                 expanded: false
-                visible: !topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: !topBarTab.appearanceOnly && (selectedBarConfig?.enabled ?? false)
 
                 StyledText {
                     width: parent.width
@@ -828,7 +355,7 @@ Item {
                 settingKey: "barVisibility"
                 collapsible: true
                 expanded: true
-                visible: !topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: !topBarTab.appearanceOnly && (selectedBarConfig?.enabled ?? false)
 
                 SettingsControlledBy {
                     target: "island"
@@ -850,7 +377,6 @@ Item {
                         SettingsData.updateBarConfig(selectedBarId, {
                             autoHide: toggled
                         });
-                        notifyHorizontalBarChange();
                     }
                 }
 
@@ -902,7 +428,6 @@ Item {
                             SettingsData.updateBarConfig(selectedBarId, {
                                 autoHideStrict: toggled
                             });
-                            notifyHorizontalBarChange();
                         }
                     }
 
@@ -941,7 +466,6 @@ Item {
                         SettingsData.updateBarConfig(selectedBarId, {
                             visible: toggled
                         });
-                        notifyHorizontalBarChange();
                     }
                 }
 
@@ -1010,7 +534,6 @@ Item {
                         SettingsData.updateBarConfig(selectedBarId, {
                             useOverlayLayer: toggled
                         });
-                        notifyHorizontalBarChange();
                     }
                 }
             }
@@ -1020,7 +543,7 @@ Item {
                 iconName: "opacity"
                 title: I18n.tr("Opacity")
                 settingKey: "barTransparency"
-                visible: topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: topBarTab.appearanceOnly && !!selectedBarConfig
 
                 SettingsSliderRow {
                     id: barTransparencySlider
@@ -1081,7 +604,7 @@ Item {
                 iconName: "space_bar"
                 title: I18n.tr("Spacing")
                 settingKey: "barSpacing"
-                visible: topBarTab.appearanceOnly && (selectedBarConfig?.enabled ?? false)
+                visible: topBarTab.appearanceOnly && !!selectedBarConfig
 
                 SettingsControlledBy {
                     visible: topBarTab.selectedBarFrameStyled || topBarTab.islandOwnsSelectedBarTop
@@ -1327,7 +850,7 @@ Item {
                 iconName: "text_fields"
                 title: I18n.tr("Font Scale")
                 description: I18n.tr("Scale TopBar font sizes independently")
-                visible: topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: topBarTab.appearanceOnly && !!selectedBarConfig
                 minimum: 50
                 maximum: 200
                 value: Math.round((selectedBarConfig?.fontScale ?? 1.0) * 100)
@@ -1354,7 +877,7 @@ Item {
                 iconName: "interests"
                 title: I18n.tr("Icon Scale")
                 description: I18n.tr("Scale TopBar icon sizes independently")
-                visible: topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: topBarTab.appearanceOnly && !!selectedBarConfig
                 minimum: 50
                 maximum: 200
                 value: Math.round((selectedBarConfig?.iconScale ?? 1.0) * 100)
@@ -1381,7 +904,7 @@ Item {
                 settingKey: "barCorners"
                 collapsible: true
                 expanded: true
-                visible: topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: topBarTab.appearanceOnly && !!selectedBarConfig
 
                 SettingsControlledBy {
                     visible: topBarTab.selectedBarFrameStyled || topBarTab.islandOwnsSelectedBarTop
@@ -1525,7 +1048,7 @@ Item {
                 iconName: "touch_app"
                 title: I18n.tr("Hover Popouts")
                 description: I18n.tr("Open widget popouts by hovering over the bar. Moving to another widget switches the popout.")
-                visible: !topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: !topBarTab.appearanceOnly && (selectedBarConfig?.enabled ?? false)
                 enabled: !(selectedBarConfig?.clickThrough ?? false)
                 opacity: (selectedBarConfig?.clickThrough ?? false) ? 0.5 : 1.0
                 checked: selectedBarConfig?.hoverPopouts ?? false
@@ -1571,7 +1094,7 @@ Item {
                 iconName: "fit_screen"
                 title: I18n.tr("Maximize Detection")
                 description: I18n.tr("Remove gaps and border when windows are maximized")
-                visible: !topBarTab.appearanceOnly && selectedBarConfig?.enabled && (CompositorService.isNiri || CompositorService.isHyprland || CompositorService.isMango)
+                visible: !topBarTab.appearanceOnly && (selectedBarConfig?.enabled ?? false) && (CompositorService.isNiri || CompositorService.isHyprland || CompositorService.isMango)
                 checked: selectedBarConfig?.maximizeDetection ?? true
                 onToggled: checked => SettingsData.updateBarConfig(selectedBarId, {
                         maximizeDetection: checked
@@ -1583,7 +1106,7 @@ Item {
                 iconName: "battery_horiz_075"
                 title: I18n.tr("Battery Colors", "bar appearance: battery indicator color card")
                 settingKey: "batteryColorMode"
-                visible: topBarTab.appearanceOnly && selectedBarConfig?.enabled && BatteryService.batteryAvailable
+                visible: topBarTab.appearanceOnly && !!selectedBarConfig && BatteryService.batteryAvailable
 
                 SettingsButtonGroupRow {
                     tags: ["battery", "color", "level", "theme", "icon", "meter", "indicator"]
@@ -1606,7 +1129,7 @@ Item {
                 iconName: "filter_b_and_w"
                 title: I18n.tr("System Tray Icon Tint")
                 settingKey: "trayIconTint"
-                visible: topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: topBarTab.appearanceOnly && !!selectedBarConfig
 
                 StyledText {
                     text: I18n.tr("Choose monochrome or a theme color tint for system tray icons")
@@ -1706,7 +1229,7 @@ Item {
                 settingKey: "barBorder"
                 iconName: "border_style"
                 title: I18n.tr("Border")
-                visible: topBarTab.appearanceOnly && selectedBarConfig?.enabled && !topBarTab.selectedBarFrameSanitized && !topBarTab.islandOwnsSelectedBarTop
+                visible: topBarTab.appearanceOnly && !!selectedBarConfig && !topBarTab.selectedBarFrameSanitized && !topBarTab.islandOwnsSelectedBarTop
                 checked: selectedBarConfig?.borderEnabled ?? false
                 onToggled: checked => SettingsData.updateBarConfig(selectedBarId, {
                         borderEnabled: checked
@@ -1800,7 +1323,7 @@ Item {
                 settingKey: "barWidgetOutline"
                 iconName: "highlight"
                 title: I18n.tr("Widget Outline")
-                visible: topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: topBarTab.appearanceOnly && !!selectedBarConfig
                 checked: selectedBarConfig?.widgetOutlineEnabled ?? false
                 onToggled: checked => SettingsData.updateBarConfig(selectedBarId, {
                         widgetOutlineEnabled: checked
@@ -1905,7 +1428,7 @@ Item {
                 settingKey: "barShadow"
                 collapsible: true
                 expanded: false
-                visible: topBarTab.appearanceOnly && (selectedBarConfig?.enabled ?? false) && !topBarTab.selectedBarFrameSanitized && !topBarTab.islandOwnsSelectedBarTop
+                visible: topBarTab.appearanceOnly && !!selectedBarConfig && !topBarTab.selectedBarFrameSanitized && !topBarTab.islandOwnsSelectedBarTop
 
                 readonly property bool shadowActive: (selectedBarConfig?.shadowIntensity ?? 0) > 0
                 readonly property bool barShadowsEnabled: (SettingsData.m3ElevationEnabled ?? true) && (SettingsData.barElevationEnabled ?? true)
@@ -2139,7 +1662,7 @@ Item {
                 tags: ["scroll", "wheel", "workspace", "axis"]
                 title: I18n.tr("Scroll Wheel")
                 description: I18n.tr("Control workspaces and columns by scrolling on the bar")
-                visible: !topBarTab.appearanceOnly && selectedBarConfig?.enabled
+                visible: !topBarTab.appearanceOnly && (selectedBarConfig?.enabled ?? false)
                 checked: selectedBarConfig?.scrollEnabled ?? true
                 onToggled: checked => SettingsData.updateBarConfig(selectedBarId, {
                         scrollEnabled: checked

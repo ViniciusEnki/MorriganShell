@@ -45,7 +45,6 @@ Item {
         return SettingsData.isIslandBarConfig(SettingsData.getBarConfig(selectedBarId));
     }
 
-    property bool hasMultipleBars: SettingsData.barConfigs.length > 1
     property int pluginCatalogRevision: 0
 
     property string highlightedId: ""
@@ -1171,37 +1170,12 @@ Item {
         widgetSelectionPopupLoader.item.show();
     }
 
-    Column {
+    TopBarPageHeader {
         id: headerColumn
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        spacing: Theme.spacingS
-        visible: widgetsTab.parentModal?.topBarSubPage === "topbar_widgets"
-        height: visible ? implicitHeight : 0
-
-        Row {
-            width: parent.width
-            spacing: Theme.spacingM
-            visible: widgetsTab.parentModal?.topBarSubPage === "topbar_widgets"
-
-            DankActionButton {
-                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
-                iconSize: Theme.iconSize
-                iconColor: Theme.surfaceText
-                buttonSize: 36
-                anchors.verticalCenter: parent.verticalCenter
-                onClicked: widgetsTab.parentModal?.goBackTopBarHub()
-            }
-
-            StyledText {
-                text: I18n.tr("Widgets")
-                font.pixelSize: Theme.fontSizeLarge
-                font.weight: Font.Medium
-                color: Theme.surfaceText
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
+        showBack: widgetsTab.parentModal?.topBarSubPage === "topbar_widgets"
+        title: I18n.tr("Widgets")
+        selectBar: true
+        onBack: widgetsTab.parentModal?.goBackTopBarHub()
     }
 
     DankFlickable {
@@ -1217,64 +1191,10 @@ Item {
 
         Column {
             id: mainColumn
-            topPadding: 4
+            topPadding: Theme.spacingXS
             width: parent.width
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingXL
-
-            StyledRect {
-                width: parent.width
-                height: barSelectorContent.implicitHeight + Theme.spacingL * 2
-                radius: Theme.cornerRadius
-                color: Theme.floatingWindowNestedSurface
-                border.color: Theme.outlineMedium
-                border.width: Theme.layerOutlineWidth
-                visible: hasMultipleBars
-
-                Column {
-                    id: barSelectorContent
-                    anchors.fill: parent
-                    anchors.margins: Theme.spacingL
-                    spacing: Theme.spacingM
-
-                    Row {
-                        width: parent.width
-                        spacing: Theme.spacingM
-
-                        DankIcon {
-                            name: "toolbar"
-                            size: Theme.iconSize
-                            color: Theme.primary
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        StyledText {
-                            text: I18n.tr("Select Bar")
-                            font.pixelSize: Theme.fontSizeLarge
-                            font.weight: Font.Medium
-                            color: Theme.surfaceText
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-
-                    DankButtonGroup {
-                        id: barSelectorGroup
-                        width: parent.width
-                        model: SettingsData.barConfigs.map(cfg => cfg.name || ("Bar " + (SettingsData.barConfigs.indexOf(cfg) + 1)))
-                        currentIndex: {
-                            const idx = SettingsData.barConfigs.findIndex(cfg => cfg.id === selectedBarId);
-                            return idx >= 0 ? idx : 0;
-                        }
-                        checkEnabled: false
-                        onSelectionChanged: (index, selected) => {
-                            if (!selected)
-                                return;
-                            if (index >= 0 && index < SettingsData.barConfigs.length)
-                                selectedBarId = SettingsData.barConfigs[index].id;
-                        }
-                    }
-                }
-            }
 
             StyledRect {
                 width: parent.width
@@ -1366,7 +1286,7 @@ Item {
 
                     StyledText {
                         width: parent.width
-                        text: I18n.tr("Drag widgets to reorder within sections. Use the eye icon to hide/show widgets (maintains spacing), or X to remove them completely.")
+                        text: I18n.tr("Drag to reorder. The eye hides a widget and keeps its space. The × removes it.")
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.surfaceVariantText
                         wrapMode: Text.WordWrap

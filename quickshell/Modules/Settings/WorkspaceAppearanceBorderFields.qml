@@ -23,20 +23,20 @@ Column {
         settingKey: root.borderColorKey
         tags: ["workspace", "focused", "border", "color", "custom"].concat(root.extraTags)
         options: root.borderColorOptions
-        currentMode: SettingsData[root.borderColorKey]
-        customColor: SettingsData[root.borderCustomColorKey] || "#6750A4"
-        onModeSelected: mode => SettingsData.set(root.borderColorKey, mode)
-        onCustomColorSelected: selectedColor => SettingsData.set(root.borderCustomColorKey, selectedColor.toString())
+        currentMode: SettingsUiState.workspaces[root.borderColorKey]
+        customColor: SettingsUiState.workspaces[root.borderCustomColorKey] || "#6750A4"
+        onModeSelected: mode => SettingsUiState.setWorkspace(root.borderColorKey, mode)
+        onCustomColorSelected: selectedColor => SettingsUiState.setWorkspace(root.borderCustomColorKey, selectedColor.toString())
     }
 
     SettingsSliderRow {
         width: parent.width - parent.leftPadding
         text: I18n.tr("Thickness")
-        value: SettingsData[root.borderThicknessKey]
+        value: SettingsUiState.workspaces[root.borderThicknessKey]
         minimum: 1
         maximum: 6
         unit: "px"
         defaultValue: 2
-        onSliderValueChanged: newValue => SettingsData.set(root.borderThicknessKey, newValue)
+        onSliderValueChanged: newValue => SettingsUiState.setWorkspace(root.borderThicknessKey, newValue)
     }
 }

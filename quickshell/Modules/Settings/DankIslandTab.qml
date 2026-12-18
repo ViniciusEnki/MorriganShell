@@ -65,37 +65,12 @@ Item {
         return index >= 0 ? index : Math.max(0, values.indexOf(fallback));
     }
 
-    Column {
+    TopBarPageHeader {
         id: headerColumn
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        spacing: Theme.spacingS
-        visible: root.parentModal?.topBarSubPage === "dank_island"
-        height: visible ? implicitHeight : 0
-
-        Row {
-            width: parent.width
-            spacing: Theme.spacingM
-            visible: root.parentModal?.topBarSubPage === "dank_island"
-
-            DankActionButton {
-                iconName: I18n.isRtl ? "chevron_right" : "chevron_left"
-                iconSize: Theme.iconSize
-                iconColor: Theme.surfaceText
-                buttonSize: 36
-                anchors.verticalCenter: parent.verticalCenter
-                onClicked: root.parentModal?.goBackTopBarHub()
-            }
-
-            StyledText {
-                text: I18n.tr("Island")
-                font.pixelSize: Theme.fontSizeLarge
-                font.weight: Font.Medium
-                color: Theme.surfaceText
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
+        showBack: root.parentModal?.topBarSubPage === "dank_island"
+        title: I18n.tr("Island")
+        contextLabel: root.config?.name ?? ""
+        onBack: root.parentModal?.goBackTopBarHub()
     }
 
     DankFlickable {
@@ -124,6 +99,15 @@ Item {
                 settingKey: "islandInstance"
                 tags: ["island", "layout", "standard", "frame", "mode", "bar"]
 
+                StyledText {
+                    width: parent.width
+                    text: I18n.tr("Layout for %1").arg(SettingsUiState.selectedBar?.name ?? "")
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: Theme.surfaceVariantText
+                    font.pixelSize: Theme.fontSizeSmall
+                }
+
                 SettingsLayoutPicker {}
 
                 SettingsButtonGroupRow {
@@ -146,9 +130,7 @@ Item {
                     text: I18n.tr("Enable Island")
                     description: I18n.tr("Toggle the Island on this instance's displays")
                     checked: root.islandEnabled
-                    onToggled: checked => SettingsData.updateBarConfig(root.selectedIslandId, {
-                            enabled: checked
-                        })
+                    onToggled: checked => SettingsData.setBarEnabled(root.selectedIslandId, checked)
                 }
             }
 

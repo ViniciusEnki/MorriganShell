@@ -266,12 +266,12 @@ SettingsCard {
             tags: ["workspace", "border", "outline", "focused", "ring"]
             text: I18n.tr("Focused Border")
             description: I18n.tr("Show an outline ring around the focused workspace indicator")
-            checked: SettingsData.workspaceFocusedBorderEnabled
-            onToggled: checked => SettingsData.set("workspaceFocusedBorderEnabled", checked)
+            checked: SettingsUiState.workspaces.workspaceFocusedBorderEnabled
+            onToggled: checked => SettingsUiState.setWorkspace("workspaceFocusedBorderEnabled", checked)
         }
 
         WorkspaceAppearanceBorderFields {
-            visible: SettingsData.workspaceFocusedBorderEnabled
+            visible: SettingsUiState.workspaces.workspaceFocusedBorderEnabled
             borderColorOptions: root.borderColorOptions
             borderColorKey: "workspaceFocusedBorderColor"
             borderCustomColorKey: "workspaceFocusedBorderCustomColor"
@@ -300,8 +300,8 @@ SettingsCard {
             tags: ["workspace", "unfocused", "monitor", "display", "separate", "color"]
             text: I18n.tr("Separate Appearance for Unfocused Display(s)")
             description: I18n.tr("Use different workspace colors on displays that are not focused")
-            checked: SettingsData.workspaceUnfocusedMonitorSeparateAppearance
-            onToggled: checked => SettingsData.set("workspaceUnfocusedMonitorSeparateAppearance", checked)
+            checked: SettingsUiState.workspaces.workspaceUnfocusedMonitorSeparateAppearance
+            onToggled: checked => SettingsUiState.setWorkspace("workspaceUnfocusedMonitorSeparateAppearance", checked)
         }
 
         Rectangle {
@@ -317,7 +317,7 @@ SettingsCard {
             width: parent.width
             spacing: Theme.spacingM
             visible: BarWidgetService.focusedScreenDetectionSupported
-            enabled: SettingsData.workspaceUnfocusedMonitorSeparateAppearance
+            enabled: SettingsUiState.workspaces.workspaceUnfocusedMonitorSeparateAppearance
             opacity: enabled ? 1 : 0.5
 
             WorkspaceAppearanceColorOptions {
@@ -350,12 +350,12 @@ SettingsCard {
                 tags: ["workspace", "border", "outline", "focused", "ring", "unfocused", "monitor", "display"]
                 text: I18n.tr("Focused Border")
                 description: I18n.tr("Show an outline ring around the focused workspace indicator")
-                checked: SettingsData.workspaceUnfocusedMonitorBorderEnabled
-                onToggled: checked => SettingsData.set("workspaceUnfocusedMonitorBorderEnabled", checked)
+                checked: SettingsUiState.workspaces.workspaceUnfocusedMonitorBorderEnabled
+                onToggled: checked => SettingsUiState.setWorkspace("workspaceUnfocusedMonitorBorderEnabled", checked)
             }
 
             WorkspaceAppearanceBorderFields {
-                visible: SettingsData.workspaceUnfocusedMonitorBorderEnabled
+                visible: SettingsUiState.workspaces.workspaceUnfocusedMonitorBorderEnabled
                 borderColorOptions: root.borderColorOptions
                 extraTags: ["unfocused", "monitor", "display"]
                 borderColorKey: "workspaceUnfocusedMonitorBorderColor"
