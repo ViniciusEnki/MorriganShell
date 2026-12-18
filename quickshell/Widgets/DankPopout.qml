@@ -9,6 +9,11 @@ Item {
     property string layerNamespace: "dms:popout"
     property Component content: null
     property Component overlayContent: null
+    property var surfaceColorOverride: null
+    property bool surfaceBlurAllowed: true
+    property bool surfaceShadowAllowed: true
+    property var surfaceRadiusOverride: null
+    property var surfaceBorderOverride: null
     property real popupWidth: 400
     property real popupHeight: 300
     property real triggerX: 0

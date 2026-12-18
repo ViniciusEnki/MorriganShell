@@ -669,6 +669,7 @@ Item {
 
         WindowBlur {
             id: popoutBlur
+            blurEnabled: Theme.connectedSurfaceBlurEnabled && root.popoutHandle?.surfaceBlurAllowed !== false
             targetWindow: contentWindow
             readonly property real s: Math.min(1, contentContainer.scaleValue)
             readonly property real op: Math.max(0, Math.min(1, (morph.value - 0.08) * 1.6))
@@ -680,7 +681,7 @@ Item {
             blurY: revealClipActive ? contentContainer.y : contentContainer.y + contentContainer.height * (1 - visibleScale) * 0.5 + Theme.snap(contentContainer.animY, root.dpr)
             blurWidth: root.shouldBeVisible ? (revealClipActive ? contentContainer.width : contentContainer.width * visibleScale) : 0
             blurHeight: root.shouldBeVisible ? (revealClipActive ? contentContainer.height : contentContainer.height * visibleScale) : 0
-            blurRadius: Theme.cornerRadius
+            blurRadius: root.popoutHandle?.surfaceRadiusOverride ?? Theme.cornerRadius
             clipEnabled: revealClipActive
             clipX: contentContainer.x + contentContainer.revealX
             clipY: contentContainer.y + contentContainer.revealY
@@ -871,9 +872,9 @@ Item {
                         level: root.shadowLevel
                         direction: root.effectiveShadowDirection
                         fallbackOffset: root.shadowFallbackOffset
-                        targetRadius: Theme.cornerRadius
-                        targetColor: Theme.withAlpha(Theme.surfaceContainer, Theme.popupTransparency)
-                        shadowEnabled: Theme.elevationEnabled && SettingsData.popoutElevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1" && !(root.suspendShadowWhileResizing && root._resizeActive)
+                        targetRadius: root.popoutHandle?.surfaceRadiusOverride ?? Theme.cornerRadius
+                        targetColor: root.popoutHandle?.surfaceColorOverride ?? Theme.withAlpha(Theme.surfaceContainer, Theme.popupTransparency)
+                        shadowEnabled: root.popoutHandle?.surfaceShadowAllowed !== false && Theme.elevationEnabled && SettingsData.popoutElevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1" && !(root.suspendShadowWhileResizing && root._resizeActive)
                     }
 
                     Item {
@@ -955,10 +956,10 @@ Item {
                         opacity: contentWrapper.publishedOpacity
                         scale: root.fluidStandaloneActive ? 1 : contentWrapper.scale
                         visible: contentWrapper.visible
-                        radius: Theme.cornerRadius
+                        radius: root.popoutHandle?.surfaceRadiusOverride ?? Theme.cornerRadius
                         color: "transparent"
-                        border.color: BlurService.borderColor
-                        border.width: BlurService.borderWidth
+                        border.color: root.popoutHandle?.surfaceBorderOverride?.color ?? BlurService.borderColor
+                        border.width: root.popoutHandle?.surfaceBorderOverride?.width ?? BlurService.borderWidth
                         z: 100
                     }
                 }
