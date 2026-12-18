@@ -6,6 +6,7 @@ import qs.Widgets
 
 Item {
     id: root
+    property bool showScrollBar: true
 
     property string selectedFilterKey: "all"
     property var keyboardController: null
@@ -227,6 +228,7 @@ Item {
         }
 
         DankListView {
+            showScrollBar: root.showScrollBar
             id: historyListView
             width: parent.width
             height: parent.height - filterChips.height - Theme.spacingS

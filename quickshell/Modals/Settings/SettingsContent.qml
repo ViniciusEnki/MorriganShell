@@ -679,12 +679,29 @@ FocusScope {
             focus: active
 
             sourceComponent: SettingsPageContainer {
-                pageComponent: NotificationsTab {}
+                pageComponent: NotificationsTab {
+                    parentModal: root.parentModal
+                }
             }
 
             onActiveChanged: {
                 if (active && item)
                     Qt.callLater(() => item.forceActiveFocus());
+            }
+        }
+
+        Loader {
+            anchors.fill: parent
+            active: root.currentIndex === 68
+            visible: active
+            focus: active
+
+            sourceComponent: SettingsPageContainer {
+                pageComponent: Component {
+                    NotificationAppearanceTab {
+                        parentModal: root.parentModal
+                    }
+                }
             }
         }
 

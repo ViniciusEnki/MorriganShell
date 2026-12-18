@@ -503,6 +503,7 @@ var SPEC = {
     notificationPopupPosition: { def: 0 },
     notificationAnimationSpeed: { def: 1, onChange: "pushThemeConfig" },
     notificationCustomAnimationDuration: { def: 400, onChange: "pushThemeConfig" },
+    notificationCenterScrollEnabled: { def: true },
     notificationHistoryEnabled: { def: true },
     notificationHistoryMaxCount: { def: 50 },
     notificationHistoryMaxAgeDays: { def: 7 },

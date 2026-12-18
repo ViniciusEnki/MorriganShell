@@ -6,8 +6,11 @@ import qs.Services
 
 Item {
     id: root
+    // Legacy keys now control only the scrollbar.
+    readonly property bool showScrollBar: SettingsData.notificationCenterScrollEnabled && displayOptions?.scrollEnabled !== false
 
     required property var host
+    property var displayOptions: null
     property var externalKeyboardController: null
     property real cachedHeaderHeight: 32
 
@@ -89,7 +92,7 @@ Item {
         id: contentColumn
 
         anchors.fill: parent
-        anchors.margins: Theme.spacingL
+        anchors.margins: root.displayOptions ? Theme.spacingS : Theme.spacingL
         focus: true
 
         Column {
@@ -102,6 +105,8 @@ Item {
                 id: notificationHeader
 
                 objectName: "notificationHeader"
+                displayOptions: root.displayOptions
+                onDurationRequested: anchor => { if (root.displayOptions) root.host.showDuration(anchor); }
                 transientSurfaceTracker: root.host.transientSurfaceTracker ?? null
                 tapToClose: root.host.headerTogglesClose ?? false
                 onHeaderTapped: root.host.close()
@@ -119,6 +124,7 @@ Item {
 
                 KeyboardNavigatedNotificationList {
                     id: notificationList
+                    showScrollBar: root.showScrollBar
 
                     objectName: "notificationList"
                     anchors.fill: parent
@@ -136,6 +142,7 @@ Item {
 
             HistoryNotificationList {
                 id: historyList
+                showScrollBar: root.showScrollBar
 
                 visible: notificationHeader.currentTab === 1
                 width: parent.width

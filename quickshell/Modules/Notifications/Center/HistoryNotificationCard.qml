@@ -3,6 +3,7 @@ import Quickshell
 import qs.Common
 import qs.Services
 import qs.Widgets
+import qs.Modules.Notifications.Popup
 
 Rectangle {
     id: root
@@ -20,12 +21,14 @@ Rectangle {
         });
     }
 
-    readonly property bool compactMode: SettingsData.notificationCompactMode
-    readonly property real cardPadding: compactMode ? Theme.notificationCardPaddingCompact : Theme.notificationCardPadding
-    readonly property real iconSize: compactMode ? Theme.notificationIconSizeCompact : Theme.notificationIconSizeNormal
-    readonly property real contentSpacing: compactMode ? Theme.spacingXS : Theme.spacingS
-    readonly property real collapsedContentHeight: iconSize + cardPadding
-    readonly property real baseCardHeight: cardPadding * 2 + collapsedContentHeight
+    readonly property NotificationPopupStyle appearance: historyItem?.urgency === 2 ? NotificationStyle.critical : NotificationStyle.normal
+    readonly property bool highlighted: cardHoverHandler.hovered
+    readonly property bool compactMode: appearance.compact
+    readonly property real cardPadding: appearance.verticalPadding
+    readonly property real iconSize: appearance.iconSize
+    readonly property real messageHeight: Math.max(message.implicitHeight, iconSize, appearance.closeSize)
+    readonly property real baseCardHeight: appearance.centerHeight(false, messageHeight)
+    HoverHandler { id: cardHoverHandler }
 
     function formatHistoryTime(timestamp) {
         NotificationService.timeUpdateTick;
@@ -58,8 +61,9 @@ Rectangle {
     }
 
     width: parent ? parent.width : 400
-    height: baseCardHeight + contentItem.extraHeight
-    radius: Theme.cornerRadius
+    height: baseCardHeight
+    radius: appearance.radius
+    scale: highlighted ? appearance.hoverScale : 1
     clip: false
     readonly property bool shadowsAllowed: Theme.elevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1"
 
@@ -79,21 +83,17 @@ Rectangle {
     color: {
         if (isSelected && keyboardNavigationActive)
             return Theme.primaryPressed;
-        return Theme.notificationFloatingSurfaceHigh;
+        return appearance.stateColor("background", "hoverBackground", highlighted, Theme.readableSurface);
     }
     border.color: {
         if (isSelected && keyboardNavigationActive)
             return Theme.withAlpha(Theme.primary, 0.5);
-        if (historyItem.urgency === 2)
-            return Theme.primarySelected;
-        return Theme.outlineMedium;
+        return appearance.stateColor("borderColor", "hoverBorder", highlighted, appearance.critical ? Theme.withAlpha(appearance.accentColor, 0.3) : BlurService.borderColor);
     }
     border.width: {
         if (isSelected && keyboardNavigationActive)
             return 1.5;
-        if (historyItem.urgency === 2)
-            return 2;
-        return Theme.layerOutlineWidth;
+        return appearance.outlineWidth(highlighted, appearance.critical ? 2 : BlurService.borderWidth);
     }
 
     Behavior on border.color {
@@ -104,42 +104,22 @@ Rectangle {
         }
     }
 
-    Rectangle {
+    NotificationAccent {
         anchors.fill: parent
         radius: parent.radius
-        visible: historyItem.urgency === 2
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop {
-                position: 0.0
-                color: Theme.primary
-            }
-            GradientStop {
-                position: 0.02
-                color: Theme.primary
-            }
-            GradientStop {
-                position: 0.021
-                color: "transparent"
-            }
-        }
+        appearance: root.appearance
     }
 
     Item {
         id: contentItem
 
-        readonly property real expandedTextHeight: descriptionText.contentHeight
-        readonly property real collapsedLineCount: compactMode ? 1 : 2
-        readonly property real collapsedLineHeight: descriptionText.font.pixelSize * 1.2 * collapsedLineCount
-        readonly property real extraHeight: (descriptionExpanded && expandedTextHeight > collapsedLineHeight + 2) ? (expandedTextHeight - collapsedLineHeight) : 0
-
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.topMargin: cardPadding
-        anchors.leftMargin: Theme.spacingL
-        anchors.rightMargin: Theme.spacingL + Theme.notificationHoverRevealMargin
-        height: collapsedContentHeight + extraHeight
+        anchors.leftMargin: root.appearance.horizontalPadding
+        anchors.rightMargin: root.appearance.horizontalPadding + root.appearance.headerReserve
+        height: root.messageHeight
 
         DankCircularImage {
             id: iconContainer
@@ -147,8 +127,13 @@ Rectangle {
 
             width: iconSize
             height: iconSize
+            radius: root.appearance.iconRadius
+            imageRadius: radius
+            color: root.appearance.iconBackground
+            border.width: root.appearance.values.iconBorderWidth ?? 0
+            border.color: root.appearance.resolve("iconBorder", Theme.outline)
             anchors.left: parent.left
-            anchors.top: parent.top
+            anchors.verticalCenter: parent.verticalCenter
 
             imageSource: NotificationService.notificationImageSource(historyItem.image || "", historyItem.appIcon || "")
             hasImage: NotificationService.notificationHasImage(historyItem.image || "")
@@ -156,17 +141,6 @@ Rectangle {
             fallbackText: {
                 const appName = historyItem.appName || "?";
                 return appName.charAt(0).toUpperCase();
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -2
-                radius: width / 2
-                color: "transparent"
-                border.color: root.color
-                border.width: 5
-                visible: parent.hasImage
-                antialiasing: true
             }
         }
 
@@ -176,57 +150,35 @@ Rectangle {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: contentSpacing
             color: "transparent"
 
             Column {
+                id: message
                 width: parent.width
-                anchors.top: parent.top
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.notificationContentSpacing
 
-                Row {
+                StyledText {
                     width: parent.width
-                    spacing: Theme.spacingXS
+                    visible: text.length > 0
+                    text: [root.appearance.showApp ? historyItem.appName : "", root.appearance.showTime ? root.formatHistoryTime(historyItem.timestamp) : ""].filter(Boolean).join(" • ")
+                    color: root.appearance.stateColor("text", "hoverText", root.highlighted, Theme.surfaceTextMedium)
+                    font.pixelSize: Theme.fontSizeSmall
+                    elide: Text.ElideRight
+                }
 
-                    Item {
-                        width: Math.max(0, parent.width - historySeparator.implicitWidth - Math.max(historyTimeText.implicitWidth, 72) - parent.spacing * 2)
-                        height: historyTitleText.implicitHeight
-                        visible: historyTitleText.text.length > 0
-
-                        StyledText {
-                            id: historyTitleText
-                            anchors.fill: parent
-                            text: {
-                                let title = historyItem.summary || "";
-                                const appName = historyItem.appName || "";
-                                const prefix = appName + " • ";
-                                if (appName && title.toLowerCase().startsWith(prefix.toLowerCase())) {
-                                    title = title.substring(prefix.length);
-                                }
-                                return title;
-                            }
-                            color: Theme.surfaceText
-                            font.pixelSize: Theme.fontSizeMedium
-                            font.weight: Font.Medium
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                        }
+                StyledText {
+                    width: parent.width
+                    text: {
+                        const title = historyItem.summary || "";
+                        const prefix = (historyItem.appName || "") + " • ";
+                        return title.toLowerCase().startsWith(prefix.toLowerCase()) ? title.substring(prefix.length) : title;
                     }
-                    StyledText {
-                        id: historySeparator
-                        text: (historyTitleText.text.length > 0 && historyTimeText.text.length > 0) ? " • " : ""
-                        color: Theme.surfaceTextMedium
-                        font.pixelSize: Theme.fontSizeSmall
-                        font.weight: Font.Normal
-                    }
-                    StyledText {
-                        id: historyTimeText
-                        text: root.formatHistoryTime(historyItem.timestamp)
-                        color: Theme.surfaceTextMedium
-                        font.pixelSize: Theme.fontSizeSmall
-                        font.weight: Font.Normal
-                        visible: text.length > 0
-                    }
+                    color: root.appearance.stateColor("text", "hoverText", root.highlighted, Theme.surfaceText)
+                    font.pixelSize: root.appearance.summarySize
+                    font.weight: Font.Medium
+                    elide: Text.ElideRight
+                    visible: text.length > 0
                 }
 
                 StyledText {
@@ -235,8 +187,8 @@ Rectangle {
 
                     text: historyItem.htmlBody || historyItem.body || ""
                     textFormat: Text.StyledText
-                    color: Theme.surfaceVariantText
-                    font.pixelSize: Theme.fontSizeSmall
+                    color: root.appearance.stateColor("text", "hoverText", root.highlighted, Theme.surfaceVariantText)
+                    font.pixelSize: root.appearance.bodySize
                     width: parent.width
                     elide: descriptionExpanded ? Text.ElideNone : Text.ElideRight
                     maximumLineCount: descriptionExpanded ? -1 : (compactMode ? 1 : 2)
@@ -271,14 +223,12 @@ Rectangle {
         }
     }
 
-    DankActionButton {
+    NotificationCloseButton {
+        appearance: root.appearance
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: cardPadding
-        anchors.rightMargin: Theme.spacingL
-        iconName: "close"
-        iconSize: compactMode ? 16 : 18
-        buttonSize: compactMode ? 24 : 28
+        anchors.rightMargin: root.appearance.horizontalPadding
         onClicked: NotificationService.removeFromHistory(historyItem.id)
     }
 }

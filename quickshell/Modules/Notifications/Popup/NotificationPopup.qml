@@ -44,7 +44,7 @@ PanelWindow {
         blurY: content.y + content.cardInset + swipeTx.y + tx.y + innerH * (1 - s) * 0.5
         blurWidth: !win._finalized && !win.connectedFrameMode ? innerW * s : 0
         blurHeight: !win._finalized && !win.connectedFrameMode ? innerH * s : 0
-        blurRadius: win.connectedFrameMode ? Theme.connectedSurfaceRadius : Theme.cornerRadius
+        blurRadius: win.cardRadius
         // Slide-out translates the card past the surface edge; intersecting with the
         // resting bounds keeps the committed region on the visible content instead of
         // leaving a stray blur sliver at the edge (#2917).
@@ -106,7 +106,6 @@ PanelWindow {
             return Math.round(entryTravel * 1.35);
         return Anims.slidePx;
     }
-    readonly property string clearText: I18n.tr("Dismiss")
     property bool descriptionExpanded: false
     readonly property bool hasExpandableBody: (notificationData?.htmlBody || "").replace(/<[^>]*>/g, "").trim().length > 0
     readonly property bool bodyClickInvokesAction: SettingsData.notificationPopupBodyInvokesAction && (notificationData?.actions?.length ?? 0) > 0
@@ -115,16 +114,15 @@ PanelWindow {
             popupChromeGeometryChanged();
     }
 
+    readonly property NotificationPopupStyle appearance: notificationData?.urgency === NotificationUrgency.Critical ? NotificationStyle.critical : NotificationStyle.normal
     readonly property bool compactMode: SettingsData.notificationCompactMode
-    readonly property real cardPadding: compactMode ? Theme.notificationCardPaddingCompact : Theme.notificationCardPadding
-    readonly property real popupIconSize: compactMode ? Theme.notificationIconSizeCompact : Theme.notificationIconSizeNormal
-    readonly property real contentSpacing: compactMode ? Theme.spacingXS : Theme.spacingS
-    readonly property real contentBottomClearance: 8
-    readonly property real actionButtonHeight: compactMode ? 20 : 24
-    readonly property real collapsedContentHeight: Math.max(popupIconSize, Theme.fontSizeSmall * 1.2 + Theme.fontSizeMedium * 1.2 + Theme.fontSizeSmall * 1.2 * (compactMode ? 1 : 2)) + contentBottomClearance
-    readonly property real privacyCollapsedContentHeight: Math.max(popupIconSize, Theme.fontSizeSmall * 1.2 + Theme.fontSizeMedium * 1.2) + contentBottomClearance
-    readonly property real basePopupHeight: cardPadding * 2 + collapsedContentHeight + actionButtonHeight + contentSpacing
-    readonly property real basePopupHeightPrivacy: cardPadding * 2 + privacyCollapsedContentHeight + actionButtonHeight + contentSpacing
+    readonly property real cardPadding: win.appearance.verticalPadding + win.appearance.topGap
+    readonly property real headerReserve: win.appearance.headerReserve + (hasExpandableBody ? expandButton.width + Theme.spacingXS : 0)
+    readonly property real sidePadding: win.appearance.horizontalPadding
+    readonly property real popupIconSize: win.appearance.iconSize
+    readonly property real cardRadius: connectedFrameMode ? Theme.connectedSurfaceRadius : win.appearance.radius
+    readonly property real basePopupHeight: win.appearance.baseHeight
+    readonly property real basePopupHeightPrivacy: basePopupHeight - win.appearance.collapsedHeight + win.appearance.privateHeight
 
     signal entered
     signal exitStarted
@@ -204,19 +202,21 @@ PanelWindow {
     WlrLayershell.exclusiveZone: -1
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     color: "transparent"
-    readonly property real contentImplicitWidth: screen ? Math.min(400, Math.max(320, screen.width * 0.23)) : 380
+    readonly property real contentImplicitWidth: win.appearance.widthFor(screen?.width)
     readonly property real contentImplicitHeight: {
+        if (!win.appearance.showActions)
+            return win.appearance.surfaceHeight(notificationContent.height) + content.cardInset * 2;
         if (SettingsData.notificationPopupPrivacyMode && !descriptionExpanded)
             return basePopupHeightPrivacy;
         if (!descriptionExpanded)
             return basePopupHeight;
         const bodyTextHeight = expandedBodyMeasure.contentHeight || bodyText.contentHeight || 0;
-        const collapsedBodyHeight = Theme.fontSizeSmall * 1.2 * (compactMode ? 1 : 2);
+        const collapsedBodyHeight = win.appearance.bodyHeight;
         if (bodyTextHeight > collapsedBodyHeight + 2)
             return basePopupHeight + bodyTextHeight - collapsedBodyHeight;
         return basePopupHeight;
     }
-    readonly property real targetAlignedHeight: Theme.px(Math.max(0, contentImplicitHeight), dpr)
+    readonly property real targetAlignedHeight: Theme.px(Math.max(win.appearance.values.minimumHeight ?? 0, contentImplicitHeight), dpr)
     property real renderedAlignedHeight: heightSpring.value
     property real allocatedAlignedHeight: targetAlignedHeight
     readonly property bool inlineGeometryGrowing: targetAlignedHeight >= renderedAlignedHeight
@@ -310,7 +310,7 @@ PanelWindow {
         if (SettingsData.notificationPopupPrivacyMode)
             descriptionExpanded = false;
         if (hasValidData) {
-            Qt.callLater(() => enterX.restart());
+            Qt.callLater(enterX.restart);
         } else {
             forceExit();
         }
@@ -615,7 +615,7 @@ PanelWindow {
         visible: !win._finalized && !chromeOnlyExit
         transformOrigin: Item.Center
 
-        property real chromeScale: (!win.inlineHeightAnimating && cardHoverHandler.hovered) ? 1.01 : 1.0
+        property real chromeScale: (!win.inlineHeightAnimating && cardHoverHandler.hovered) ? win.appearance.hoverScale : 1.0
 
         Behavior on chromeScale {
             NumberAnimation {
@@ -647,7 +647,7 @@ PanelWindow {
 
         readonly property bool shadowsAllowed: win.popupWindowShadowActive
         readonly property var elevLevel: cardHoverHandler.hovered ? Theme.elevationLevel4 : Theme.elevationLevel3
-        readonly property real cardInset: Theme.snap(4, win.dpr)
+        readonly property real cardInset: Theme.snap(win.appearance.inset, win.dpr)
         readonly property real shadowRenderPadding: shadowsAllowed ? Theme.snap(Math.max(16, shadowBlurPx + Math.max(Math.abs(shadowOffsetX), Math.abs(shadowOffsetY)) + 8), win.dpr) : 0
         property real shadowBlurPx: shadowsAllowed ? (elevLevel && elevLevel.blurPx !== undefined ? elevLevel.blurPx : 12) : 0
         property real shadowOffsetX: shadowsAllowed ? Theme.elevationOffsetX(elevLevel) : 0
@@ -692,52 +692,26 @@ PanelWindow {
             sourceY: content.shadowRenderPadding + content.cardInset
             sourceWidth: Math.max(0, content.width - (content.cardInset * 2))
             sourceHeight: Math.max(0, content.height - (content.cardInset * 2))
-            targetRadius: win.connectedFrameMode ? Theme.connectedSurfaceRadius : Theme.cornerRadius
-            targetColor: win.connectedFrameMode ? Theme.notificationFloatingSurface : Theme.readableSurface
-            borderColor: win.notificationData && win.notificationData.urgency === NotificationUrgency.Critical ? Theme.withAlpha(Theme.primary, 0.3) : Theme.withAlpha(Theme.outline, 0.08)
-            borderWidth: win.notificationData && win.notificationData.urgency === NotificationUrgency.Critical ? 2 : 0
+            targetRadius: win.cardRadius
+            targetColor: win.appearance.stateColor("background", "hoverBackground", win.hovered, win.connectedFrameMode ? Theme.notificationFloatingSurface : Theme.readableSurface)
+            borderWidth: 0
         }
 
-        // Keep critical accent outside shadow rendering so connected mode still shows it.
-        Rectangle {
-            x: content.cardInset
-            y: content.cardInset
-            width: Math.max(0, content.width - content.cardInset * 2)
-            height: Math.max(0, content.height - content.cardInset * 2)
-            radius: win.connectedFrameMode ? Theme.connectedSurfaceRadius : Theme.cornerRadius
-            visible: win.notificationData && win.notificationData.urgency === NotificationUrgency.Critical
-            opacity: 1
-            clip: true
+        NotificationAccent {
+            appearance: win.appearance
+            anchors.fill: parent
+            anchors.margins: content.cardInset
+            radius: win.cardRadius
             scale: content.chromeScale
-            transformOrigin: Item.Center
-
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-
-                GradientStop {
-                    position: 0
-                    color: Theme.primary
-                }
-
-                GradientStop {
-                    position: 0.02
-                    color: Theme.primary
-                }
-
-                GradientStop {
-                    position: 0.021
-                    color: "transparent"
-                }
-            }
         }
 
         Rectangle {
             anchors.fill: parent
             anchors.margins: content.cardInset
-            radius: win.connectedFrameMode ? Theme.connectedSurfaceRadius : Theme.cornerRadius
+            radius: win.cardRadius
             color: "transparent"
-            border.color: win.connectedFrameMode ? Theme.withAlpha(BlurService.borderColor, 0) : BlurService.borderColor
-            border.width: win.connectedFrameMode ? 0 : BlurService.borderWidth
+            border.color: win.appearance.stateColor("borderColor", "hoverBorder", win.hovered, win.appearance.critical ? Theme.withAlpha(win.appearance.accentColor, 0.3) : BlurService.borderColor)
+            border.width: win.appearance.outlineWidth(win.hovered, win.appearance.critical ? 2 : (win.connectedFrameMode ? 0 : BlurService.borderWidth))
             z: 100
             scale: content.chromeScale
             transformOrigin: Item.Center
@@ -767,25 +741,13 @@ PanelWindow {
                 }
             }
 
-            // Timeout progress bar: drains as the dismiss timer runs; inset by
-            // the corner radius and frozen while hovered or during exit.
-            Rectangle {
+            NotificationProgressBar {
                 id: timeoutBar
 
-                readonly property bool active: SettingsData.notificationShowTimeoutBar && notificationData && notificationData.timer && notificationData.timer.interval > 0
-                property real progress: 1
-                readonly property real surfaceRadius: win.connectedFrameMode ? Theme.connectedSurfaceRadius : Theme.cornerRadius
-
+                appearance: win.appearance
+                surfaceRadius: win.cardRadius
+                readonly property bool active: appearance.showProgress && notificationData && notificationData.timer && notificationData.timer.interval > 0
                 visible: active && progress > 0
-                anchors.left: parent.left
-                anchors.leftMargin: surfaceRadius
-                anchors.bottom: parent.bottom
-                width: Math.max(0, parent.width - surfaceRadius * 2) * progress
-                height: Math.max(2, Theme.snap(3, win.dpr))
-                radius: height / 2
-                z: 50
-                opacity: 0.9
-                color: notificationData && notificationData.urgency === NotificationUrgency.Critical ? Theme.error : Theme.primary
 
                 NumberAnimation {
                     id: progressAnim
@@ -819,10 +781,10 @@ PanelWindow {
                 id: expandedBodyMeasure
 
                 visible: false
-                width: Math.max(0, backgroundContainer.width - Theme.spacingL - (Theme.spacingL + Theme.notificationHoverRevealMargin) - popupIconSize - Theme.spacingM)
+                width: Math.max(0, backgroundContainer.width - win.sidePadding - (win.sidePadding + win.headerReserve) - popupIconSize - Theme.spacingM)
                 text: notificationData ? (notificationData.htmlBody || "") : ""
                 textFormat: Text.StyledText
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: win.appearance.bodySize
                 elide: Text.ElideNone
                 horizontalAlignment: Text.AlignLeft
                 maximumLineCount: -1
@@ -832,37 +794,30 @@ PanelWindow {
             Item {
                 id: notificationContent
 
-                readonly property real expandedTextHeight: expandedBodyMeasure.contentHeight || bodyText.contentHeight || 0
-                readonly property real collapsedBodyHeight: Theme.fontSizeSmall * 1.2 * (compactMode ? 1 : 2)
-                readonly property real effectiveCollapsedHeight: (SettingsData.notificationPopupPrivacyMode && !descriptionExpanded) ? win.privacyCollapsedContentHeight : win.collapsedContentHeight
-                readonly property real extraHeight: (descriptionExpanded && expandedTextHeight > collapsedBodyHeight + 2) ? (expandedTextHeight - collapsedBodyHeight) : 0
-
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.topMargin: cardPadding
-                anchors.leftMargin: Theme.spacingL
-                anchors.rightMargin: Theme.spacingL + Theme.notificationHoverRevealMargin
-                height: effectiveCollapsedHeight + extraHeight
+                anchors.leftMargin: win.sidePadding
+                anchors.rightMargin: win.sidePadding + win.headerReserve
+                // The column already includes the visible header, line wrapping and row spacing.
+                height: Math.max(textContainer.implicitHeight, iconContainer.height, closeButton.height, expandButton.visible ? expandButton.height : 0)
                 clip: SettingsData.notificationPopupPrivacyMode && !descriptionExpanded
 
                 DankCircularImage {
                     id: iconContainer
                     cacheImages: false
+                    color: win.appearance.iconBackground
+                    radius: win.appearance.iconRadius
+                    imageInset: Math.max(2, border.width)
+                    imageRadius: Math.max(0, radius - imageInset)
+                    border.width: win.appearance.values.iconBorderWidth ?? 0
+                    border.color: win.appearance.resolve("iconBorder", Theme.outline)
 
                     width: popupIconSize
                     height: popupIconSize
                     anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.topMargin: {
-                        if (SettingsData.notificationPopupPrivacyMode && !descriptionExpanded) {
-                            const headerSummary = Theme.fontSizeSmall * 1.2 + Theme.fontSizeMedium * 1.2;
-                            return Math.max(0, headerSummary / 2 - popupIconSize / 2);
-                        }
-                        if (descriptionExpanded)
-                            return Math.max(0, Theme.fontSizeSmall * 1.2 + (Theme.fontSizeMedium * 1.2 + Theme.fontSizeSmall * 1.2 * (compactMode ? 1 : 2)) / 2 - popupIconSize / 2);
-                        return Math.max(0, Theme.fontSizeSmall * 1.2 + (textContainer.height - Theme.fontSizeSmall * 1.2) / 2 - popupIconSize / 2);
-                    }
+                    anchors.verticalCenter: parent.verticalCenter
 
                     imageSource: notificationData?.displayImage ?? ""
                     hasImage: notificationData?.hasDisplayImage ?? false
@@ -890,38 +845,40 @@ PanelWindow {
                     anchors.left: iconContainer.right
                     anchors.leftMargin: Theme.spacingM
                     anchors.right: parent.right
-                    anchors.top: parent.top
+                    anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.notificationContentSpacing
 
                     Row {
                         id: headerRow
                         width: parent.width
-                        spacing: Theme.spacingXS
+                        spacing: headerSeparator.text.length ? Theme.spacingXS : 0
                         visible: headerAppNameText.text.length > 0 || headerTimeText.text.length > 0
 
                         StyledText {
                             id: headerAppNameText
-                            text: notificationData ? (notificationData.appName || "") : ""
-                            color: Theme.surfaceTextMedium
+                            text: win.appearance.showApp ? (notificationData?.appName ?? "") : ""
+                            color: win.appearance.stateColor("text", "hoverText", win.hovered, Theme.surfaceTextMedium)
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Font.Normal
                             elide: Text.ElideRight
                             maximumLineCount: 1
-                            width: Math.min(implicitWidth, parent.width - headerSeparator.implicitWidth - headerTimeText.implicitWidth - parent.spacing * 2)
+                            width: Math.max(0, Math.min(implicitWidth, parent.width - headerSeparator.implicitWidth - headerTimeText.width - parent.spacing * 2))
                         }
 
                         StyledText {
                             id: headerSeparator
                             text: (headerAppNameText.text.length > 0 && headerTimeText.text.length > 0) ? " • " : ""
-                            color: Theme.surfaceTextMedium
+                            color: win.appearance.stateColor("text", "hoverText", win.hovered, Theme.surfaceTextMedium)
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Font.Normal
                         }
 
                         StyledText {
                             id: headerTimeText
-                            text: notificationData ? (notificationData.timeStr || "") : ""
-                            color: Theme.surfaceTextMedium
+                            width: Math.max(0, Math.min(implicitWidth, parent.width - headerSeparator.implicitWidth - parent.spacing * 2))
+                            elide: Text.ElideRight
+                            text: win.appearance.showTime ? (notificationData?.timeStr ?? "") : ""
+                            color: win.appearance.stateColor("text", "hoverText", win.hovered, Theme.surfaceTextMedium)
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Font.Normal
                         }
@@ -929,8 +886,8 @@ PanelWindow {
 
                     StyledText {
                         text: notificationData ? (notificationData.summary || "") : ""
-                        color: Theme.surfaceText
-                        font.pixelSize: SettingsData.notificationSummaryFontSize || Theme.fontSizeMedium
+                        color: win.appearance.stateColor("text", "hoverText", win.hovered, Theme.surfaceText)
+                        font.pixelSize: win.appearance.summarySize
                         font.weight: Font.Medium
                         width: parent.width
                         elide: Text.ElideRight
@@ -945,15 +902,14 @@ PanelWindow {
 
                         text: notificationData ? (notificationData.htmlBody || "") : ""
                         textFormat: Text.StyledText
-                        color: Theme.surfaceVariantText
-                        font.pixelSize: SettingsData.notificationBodyFontSize || Theme.fontSizeSmall
+                        color: win.appearance.stateColor("text", "hoverText", win.hovered, Theme.surfaceVariantText)
+                        font.pixelSize: win.appearance.bodySize
                         width: parent.width
                         elide: descriptionExpanded ? Text.ElideNone : Text.ElideRight
                         horizontalAlignment: Text.AlignLeft
                         maximumLineCount: descriptionExpanded ? -1 : (compactMode ? 1 : 2)
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                        visible: text.length > 0
-                        opacity: (SettingsData.notificationPopupPrivacyMode && !descriptionExpanded) ? 0 : 1
+                        visible: text.length > 0 && (!SettingsData.notificationPopupPrivacyMode || descriptionExpanded)
                         linkColor: Theme.primary
                         onLinkActivated: link => Qt.openUrlExternally(link)
 
@@ -986,7 +942,7 @@ PanelWindow {
 
                     StyledText {
                         text: I18n.tr("Message Content", "notification privacy mode placeholder")
-                        color: Theme.surfaceVariantText
+                        color: win.appearance.stateColor("text", "hoverText", win.hovered, Theme.surfaceVariantText)
                         font.pixelSize: Theme.fontSizeSmall
                         width: parent.width
                         visible: SettingsData.notificationPopupPrivacyMode && !descriptionExpanded && win.hasExpandableBody
@@ -994,16 +950,14 @@ PanelWindow {
                 }
             }
 
-            DankActionButton {
+            NotificationCloseButton {
                 id: closeButton
+                appearance: win.appearance
 
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.topMargin: cardPadding
-                anchors.rightMargin: Theme.spacingL
-                iconName: "close"
-                iconSize: compactMode ? 14 : 16
-                buttonSize: compactMode ? 20 : 24
+                anchors.rightMargin: win.sidePadding
                 z: 15
 
                 onClicked: {
@@ -1030,107 +984,23 @@ PanelWindow {
                 }
             }
 
-            Row {
-                visible: cardHoverHandler.hovered
-                opacity: visible ? 1 : 0
-                anchors.right: clearButton.visible ? clearButton.left : parent.right
-                anchors.rightMargin: clearButton.visible ? contentSpacing : Theme.spacingL
-                anchors.top: notificationContent.bottom
-                anchors.topMargin: contentSpacing
-                spacing: contentSpacing
-                z: 20
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Theme.shortDuration
-                        easing.type: Theme.standardEasing
-                    }
-                }
-
-                Repeater {
-                    model: notificationData ? (notificationData.actions || []) : []
-
-                    Rectangle {
-                        property bool isHovered: false
-
-                        width: Math.max(actionText.implicitWidth + Theme.spacingM, Theme.notificationActionMinWidth)
-                        height: actionButtonHeight
-                        radius: Theme.notificationButtonCornerRadius
-                        color: isHovered ? Theme.withAlpha(Theme.primary, Theme.stateLayerHover) : Theme.withAlpha(Theme.primary, 0)
-
-                        StyledText {
-                            id: actionText
-
-                            text: modelData.text || "Open"
-                            color: parent.isHovered ? Theme.primary : Theme.surfaceVariantText
-                            font.pixelSize: Theme.fontSizeSmall
-                            font.weight: Font.Medium
-                            anchors.centerIn: parent
-                            elide: Text.ElideRight
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            acceptedButtons: Qt.LeftButton
-                            onEntered: parent.isHovered = true
-                            onExited: parent.isHovered = false
-                            onClicked: {
-                                if (modelData && modelData.invoke)
-                                    modelData.invoke();
-                                dismissPopupReliably();
-                            }
-                        }
-                    }
-                }
-            }
-
-            Rectangle {
-                id: clearButton
-
-                property bool isHovered: false
-                readonly property int actionCount: notificationData ? (notificationData.actions || []).length : 0
-
-                visible: actionCount < 3 && cardHoverHandler.hovered
-                opacity: visible ? 1 : 0
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Theme.shortDuration
-                        easing.type: Theme.standardEasing
-                    }
-                }
+            NotificationActions {
+                appearance: win.appearance
+                visible: win.appearance.showActions && cardHoverHandler.hovered
+                anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.rightMargin: Theme.spacingL
-                anchors.top: notificationContent.bottom
-                anchors.topMargin: contentSpacing
-                width: Math.max(clearTextLabel.implicitWidth + Theme.spacingM, Theme.notificationActionMinWidth)
-                height: actionButtonHeight
-                radius: Theme.notificationButtonCornerRadius
-                color: isHovered ? Theme.withAlpha(Theme.primary, Theme.stateLayerHover) : Theme.withAlpha(Theme.primary, 0)
+                anchors.margins: win.sidePadding
+                y: win.targetAlignedHeight - content.cardInset * 2 - win.appearance.bottomPadding - win.appearance.bottomGap - height
                 z: 20
-
-                StyledText {
-                    id: clearTextLabel
-
-                    text: win.clearText
-                    color: clearButton.isHovered ? Theme.primary : Theme.surfaceVariantText
-                    font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.Medium
-                    anchors.centerIn: parent
+                actions: win.notificationData?.actions ?? []
+                onTriggered: action => {
+                    if (action.invoke)
+                        action.invoke();
+                    win.dismissPopupReliably();
                 }
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.LeftButton
-                    onEntered: clearButton.isHovered = true
-                    onExited: clearButton.isHovered = false
-                    onClicked: {
-                        if (notificationData && !win.exiting)
-                            NotificationService.dismissNotification(notificationData);
-                    }
+                onDismissed: {
+                    if (win.notificationData && !win.exiting)
+                        NotificationService.dismissNotification(win.notificationData);
                 }
             }
 

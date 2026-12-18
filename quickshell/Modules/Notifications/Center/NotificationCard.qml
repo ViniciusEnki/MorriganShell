@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Services.Notifications
 import qs.Common
+import qs.Modules.Notifications.Popup
 import qs.Services
 import qs.Widgets
 
@@ -33,22 +34,21 @@ Rectangle {
     property bool listLevelScaleAnimationsEnabled: true
     property var transientSurfaceTracker: null
 
-    readonly property bool compactMode: SettingsData.notificationCompactMode
-    readonly property real cardPadding: compactMode ? Theme.notificationCardPaddingCompact : Theme.notificationCardPadding
-    readonly property real iconSize: compactMode ? Theme.notificationIconSizeCompact : Theme.notificationIconSizeNormal
-    readonly property real contentSpacing: compactMode ? Theme.spacingXS : Theme.spacingS
-    readonly property real collapsedDismissOffset: 5
+    readonly property NotificationPopupStyle appearance: notificationGroup?.latestNotification?.urgency === NotificationUrgency.Critical ? NotificationStyle.critical : NotificationStyle.normal
+    readonly property bool highlighted: cardHoverHandler.hovered
+    readonly property bool compactMode: appearance.compact
+    readonly property real cardPadding: appearance.verticalPadding
+    readonly property real iconSize: appearance.iconSize
+    readonly property real messageHeight: Math.max(message.implicitHeight, iconSize, appearance.closeSize)
+    readonly property real baseCardHeight: appearance.centerHeight(true, messageHeight)
     readonly property real badgeSize: compactMode ? 16 : 18
-    readonly property real actionButtonHeight: compactMode ? 20 : 24
-    readonly property real collapsedContentHeight: Math.max(iconSize, Theme.fontSizeSmall * 1.2 + Theme.fontSizeMedium * 1.2 + Theme.fontSizeSmall * 1.2 * (compactMode ? 1 : 2))
-    readonly property real baseCardHeight: cardPadding * 2 + collapsedContentHeight + actionButtonHeight + contentSpacing
     readonly property bool connectedFrameMode: FrameTransitionState.effectiveConnectedFrameModeActive
 
     width: parent ? parent.width : 400
-    height: expanded ? (expandedContent.height + cardPadding * 2) : (baseCardHeight + collapsedContent.extraHeight)
-    readonly property real targetHeight: expanded ? (expandedContent.height + cardPadding * 2) : (baseCardHeight + collapsedContent.extraHeight)
-    radius: connectedFrameMode ? Theme.connectedSurfaceRadius : Theme.cornerRadius
-    scale: lightweight ? 1 : (cardHoverHandler.hovered ? 1.004 : 1.0) * listLevelAdjacentScaleInfluence
+    height: expanded ? (expandedContent.height + cardPadding * 2) : baseCardHeight
+    readonly property real targetHeight: expanded ? (expandedContent.height + cardPadding * 2) : baseCardHeight
+    radius: connectedFrameMode ? Theme.connectedSurfaceRadius : appearance.radius
+    scale: (highlighted ? appearance.hoverScale : 1) * listLevelAdjacentScaleInfluence
     readonly property bool shadowsAllowed: !lightweight && Theme.elevationEnabled && Quickshell.env("DMS_DISABLE_LAYER") !== "true" && Quickshell.env("DMS_DISABLE_LAYER") !== "1"
     readonly property var shadowElevation: Theme.elevationLevel1
     readonly property real baseShadowBlurPx: (shadowElevation && shadowElevation.blurPx !== undefined) ? shadowElevation.blurPx : 4
@@ -154,7 +154,7 @@ Rectangle {
         if (keyboardNavigationActive && expanded && selectedNotificationIndex >= 0) {
             return Theme.primaryHoverLight;
         }
-        return Theme.notificationFloatingSurfaceHigh;
+        return appearance.stateColor("background", "hoverBackground", highlighted, Theme.readableSurface);
     }
     border.color: {
         if (isGroupSelected && keyboardNavigationActive) {
@@ -163,10 +163,7 @@ Rectangle {
         if (keyboardNavigationActive && expanded && selectedNotificationIndex >= 0) {
             return Theme.primaryPressed;
         }
-        if (notificationGroup?.latestNotification?.urgency === NotificationUrgency.Critical) {
-            return Theme.primarySelected;
-        }
-        return Theme.outlineMedium;
+        return appearance.stateColor("borderColor", "hoverBorder", highlighted, appearance.critical ? Theme.withAlpha(appearance.accentColor, 0.3) : BlurService.borderColor);
     }
     border.width: {
         if (isGroupSelected && keyboardNavigationActive) {
@@ -175,10 +172,7 @@ Rectangle {
         if (keyboardNavigationActive && expanded && selectedNotificationIndex >= 0) {
             return 1;
         }
-        if (notificationGroup?.latestNotification?.urgency === NotificationUrgency.Critical) {
-            return 2;
-        }
-        return Theme.layerOutlineWidth;
+        return appearance.outlineWidth(highlighted, appearance.critical ? 2 : BlurService.borderWidth);
     }
     clip: _clipAnimatedContent
 
@@ -228,43 +222,22 @@ Rectangle {
         visible: !root.lightweight
     }
 
-    Rectangle {
+    NotificationAccent {
         anchors.fill: parent
         radius: parent.radius
-        visible: notificationGroup?.latestNotification?.urgency === NotificationUrgency.Critical
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop {
-                position: 0.0
-                color: Theme.primary
-            }
-            GradientStop {
-                position: 0.02
-                color: Theme.primary
-            }
-            GradientStop {
-                position: 0.021
-                color: "transparent"
-            }
-        }
-        opacity: 1.0
+        appearance: root.appearance
     }
 
     Item {
         id: collapsedContent
 
-        readonly property real expandedTextHeight: descriptionText.contentHeight
-        readonly property real collapsedLineCount: compactMode ? 1 : 2
-        readonly property real collapsedLineHeight: Theme.fontSizeSmall * 1.2 * collapsedLineCount
-        readonly property real extraHeight: (descriptionExpanded && expandedTextHeight > collapsedLineHeight + 2) ? (expandedTextHeight - collapsedLineHeight) : 0
-
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.topMargin: cardPadding
-        anchors.leftMargin: Theme.spacingL
-        anchors.rightMargin: Theme.spacingL + Theme.notificationHoverRevealMargin
-        height: collapsedContentHeight + extraHeight
+        anchors.leftMargin: root.appearance.horizontalPadding
+        anchors.rightMargin: root.appearance.horizontalPadding + Math.max(root.appearance.headerReserve, fixedControls.width)
+        height: root.messageHeight
         visible: renderCollapsedContent
         opacity: root.collapsedContentOpacity
 
@@ -274,9 +247,13 @@ Rectangle {
 
             width: iconSize
             height: iconSize
+            radius: root.appearance.iconRadius
+            imageRadius: radius
+            color: root.appearance.iconBackground
+            border.width: root.appearance.values.iconBorderWidth ?? 0
+            border.color: root.appearance.resolve("iconBorder", Theme.outline)
             anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.topMargin: descriptionExpanded ? Math.max(0, Theme.fontSizeSmall * 1.2 + (Theme.fontSizeMedium * 1.2 + Theme.fontSizeSmall * 1.2 * (compactMode ? 1 : 2)) / 2 - iconSize / 2) : Math.max(0, Theme.fontSizeSmall * 1.2 + (textContainer.height - Theme.fontSizeSmall * 1.2) / 2 - iconSize / 2)
+            anchors.verticalCenter: parent.verticalCenter
 
             imageSource: notificationGroup?.latestNotification?.displayImage ?? ""
             hasImage: notificationGroup?.latestNotification?.hasDisplayImage ?? false
@@ -284,17 +261,6 @@ Rectangle {
             fallbackText: {
                 const appName = notificationGroup?.appName || "?";
                 return appName.charAt(0).toUpperCase();
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -2
-                radius: width / 2
-                color: "transparent"
-                border.color: root.color
-                border.width: 5
-                visible: parent.hasImage
-                antialiasing: true
             }
 
             Rectangle {
@@ -326,12 +292,12 @@ Rectangle {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: contentSpacing
             color: "transparent"
 
             Column {
+                id: message
                 width: parent.width
-                anchors.top: parent.top
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.notificationContentSpacing
 
                 Row {
@@ -342,27 +308,28 @@ Rectangle {
 
                     StyledText {
                         id: collapsedHeaderAppNameText
-                        text: notificationGroup?.appName || ""
-                        color: Theme.surfaceTextMedium
+                        text: root.appearance.showApp ? notificationGroup?.appName || "" : ""
+                        color: root.appearance.stateColor("text", "hoverText", root.highlighted, Theme.surfaceTextMedium)
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Font.Normal
                         elide: Text.ElideRight
                         maximumLineCount: 1
-                        width: Math.min(implicitWidth, parent.width - collapsedHeaderSeparator.implicitWidth - collapsedHeaderTimeText.implicitWidth - parent.spacing * 2)
+                        TextMetrics { id: collapsedAppMetrics; font: collapsedHeaderAppNameText.font; text: collapsedHeaderAppNameText.text }
+                        width: Math.max(0, Math.min(collapsedAppMetrics.advanceWidth, parent.width - collapsedHeaderSeparator.implicitWidth - collapsedHeaderTimeText.implicitWidth - parent.spacing * 2))
                     }
 
                     StyledText {
                         id: collapsedHeaderSeparator
                         text: (collapsedHeaderAppNameText.text.length > 0 && collapsedHeaderTimeText.text.length > 0) ? " • " : ""
-                        color: Theme.surfaceTextMedium
+                        color: root.appearance.stateColor("text", "hoverText", root.highlighted, Theme.surfaceTextMedium)
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Font.Normal
                     }
 
                     StyledText {
                         id: collapsedHeaderTimeText
-                        text: notificationGroup?.latestNotification?.timeStr || ""
-                        color: Theme.surfaceTextMedium
+                        text: root.appearance.showTime ? notificationGroup?.latestNotification?.timeStr || "" : ""
+                        color: root.appearance.stateColor("text", "hoverText", root.highlighted, Theme.surfaceTextMedium)
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Font.Normal
                     }
@@ -372,8 +339,8 @@ Rectangle {
                     id: collapsedTitleText
                     width: parent.width
                     text: notificationGroup?.latestNotification?.summary || ""
-                    color: Theme.surfaceText
-                    font.pixelSize: Theme.fontSizeMedium
+                    color: root.appearance.stateColor("text", "hoverText", root.highlighted, Theme.surfaceText)
+                    font.pixelSize: root.appearance.summarySize
                     font.weight: Font.Medium
                     elide: Text.ElideRight
                     maximumLineCount: 1
@@ -387,8 +354,8 @@ Rectangle {
 
                     text: fullText
                     textFormat: Text.StyledText
-                    color: Theme.surfaceVariantText
-                    font.pixelSize: Theme.fontSizeSmall
+                    color: root.appearance.stateColor("text", "hoverText", root.highlighted, Theme.surfaceVariantText)
+                    font.pixelSize: root.appearance.bodySize
                     width: parent.width
                     elide: Text.ElideRight
                     maximumLineCount: descriptionExpanded ? -1 : (compactMode ? 1 : 2)
@@ -436,8 +403,8 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.topMargin: cardPadding
-        anchors.leftMargin: Theme.spacingL
-        anchors.rightMargin: Theme.spacingL
+        anchors.leftMargin: root.appearance.horizontalPadding
+        anchors.rightMargin: root.appearance.horizontalPadding
         spacing: compactMode ? Theme.spacingXS : Theme.spacingS
         visible: renderExpandedContent
         opacity: root.expandedContentOpacity
@@ -449,13 +416,15 @@ Rectangle {
             Row {
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.rightMargin: Theme.spacingL + Theme.notificationHoverRevealMargin
+                anchors.rightMargin: root.appearance.horizontalPadding + Math.max(root.appearance.headerReserve, fixedControls.width)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingS
 
                 StyledText {
+                    width: Math.max(0, Math.min(implicitWidth, parent.width - root.badgeSize - parent.spacing))
                     text: notificationGroup?.appName || ""
-                    color: Theme.surfaceText
+                    color: root.appearance.stateColor("text", "hoverText", root.highlighted, Theme.surfaceText)
+                    visible: root.appearance.showApp
                     font.pixelSize: Theme.fontSizeLarge
                     font.weight: Font.Bold
                     anchors.verticalCenter: parent.verticalCenter
@@ -497,14 +466,13 @@ Rectangle {
                     required property int index
                     readonly property bool messageExpanded: NotificationService.expandedMessages[modelData?.notification?.id] || false
                     readonly property bool isSelected: root.selectedNotificationIndex === index
-                    readonly property bool actionsVisible: true
-                    readonly property real expandedIconSize: compactMode ? Theme.notificationExpandedIconSizeCompact : Theme.notificationExpandedIconSizeNormal
+                    readonly property NotificationPopupStyle profile: modelData?.urgency === NotificationUrgency.Critical ? NotificationStyle.critical : NotificationStyle.normal
+                    readonly property real expandedIconSize: profile.iconSize
 
                     HoverHandler {
                         id: expandedDelegateHoverHandler
                     }
-                    readonly property real expandedItemPadding: compactMode ? Theme.spacingS : Theme.spacingM
-                    readonly property real expandedBaseHeight: expandedItemPadding * 2 + Math.max(expandedIconSize, Theme.fontSizeSmall * 1.2 + Theme.fontSizeMedium * 1.2 + Theme.fontSizeSmall * 1.2 * 2) + actionButtonHeight + contentSpacing * 2
+                    readonly property real expandedBaseHeight: profile.centerHeight(true, expandedMessage.implicitHeight)
                     property bool __delegateInitialized: false
                     property real swipeOffset: 0
                     property bool isDismissing: false
@@ -549,18 +517,17 @@ Rectangle {
                             }
                         }
 
-                        height: {
-                            if (!messageExpanded)
-                                return expandedBaseHeight;
-                            const collapsedBodyHeight = bodyText.collapsedLineHeight;
-                            if (bodyText.implicitHeight > collapsedBodyHeight + 2)
-                                return expandedBaseHeight + bodyText.implicitHeight - collapsedBodyHeight;
-                            return expandedBaseHeight;
+                        height: expandedBaseHeight
+                        radius: profile.radius
+                        color: isSelected ? Theme.primaryPressed : profile.stateColor("background", "hoverBackground", expandedDelegateHoverHandler.hovered, Theme.readableSurface)
+                        border.color: isSelected ? Theme.withAlpha(Theme.primary, 0.4) : profile.stateColor("borderColor", "hoverBorder", expandedDelegateHoverHandler.hovered, profile.critical ? Theme.withAlpha(profile.accentColor, 0.3) : BlurService.borderColor)
+                        border.width: profile.outlineWidth(expandedDelegateHoverHandler.hovered, profile.critical ? 2 : BlurService.borderWidth)
+
+                        NotificationAccent {
+                            anchors.fill: parent
+                            appearance: expandedDelegateWrapper.profile
+                            radius: parent.radius
                         }
-                        radius: Theme.cornerRadius
-                        color: isSelected ? Theme.primaryPressed : Theme.notificationNestedSurface
-                        border.color: isSelected ? Theme.withAlpha(Theme.primary, 0.4) : Theme.outlineMedium
-                        border.width: 1
 
                         Behavior on border.color {
                             enabled: __delegateInitialized
@@ -581,8 +548,9 @@ Rectangle {
 
                         Item {
                             anchors.fill: parent
-                            anchors.margins: compactMode ? Theme.spacingS : Theme.spacingM
-                            anchors.bottomMargin: contentSpacing
+                            anchors.margins: expandedDelegateWrapper.profile.horizontalPadding
+                            anchors.topMargin: expandedDelegateWrapper.profile.verticalPadding
+                            anchors.bottomMargin: expandedDelegateWrapper.profile.bottomPadding
 
                             DankCircularImage {
                                 id: messageIcon
@@ -590,9 +558,14 @@ Rectangle {
 
                                 width: expandedIconSize
                                 height: expandedIconSize
+                                radius: expandedDelegateWrapper.profile.iconRadius
+                                imageRadius: radius
+                                color: expandedDelegateWrapper.profile.iconBackground
+                                border.width: expandedDelegateWrapper.profile.values.iconBorderWidth ?? 0
+                                border.color: expandedDelegateWrapper.profile.resolve("iconBorder", Theme.outline)
                                 anchors.left: parent.left
                                 anchors.top: parent.top
-                                anchors.topMargin: Theme.fontSizeSmall * 1.2 + (compactMode ? Theme.spacingXS : Theme.spacingS)
+                                anchors.topMargin: Math.max(0, (expandedMessage.implicitHeight - height) / 2)
 
                                 imageSource: modelData?.displayImage ?? ""
                                 fallbackIcon: modelData?.fallbackIconName ?? ""
@@ -607,16 +580,15 @@ Rectangle {
                                 anchors.left: messageIcon.right
                                 anchors.leftMargin: Theme.spacingM
                                 anchors.right: parent.right
-                                anchors.rightMargin: Theme.spacingM
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
 
                                 Column {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
+                                    id: expandedMessage
                                     anchors.top: parent.top
-                                    anchors.bottom: buttonArea.top
-                                    anchors.bottomMargin: contentSpacing
+                                    anchors.topMargin: Math.max(0, (expandedIconSize - implicitHeight) / 2)
                                     spacing: Theme.notificationContentSpacing
 
                                     Row {
@@ -627,27 +599,28 @@ Rectangle {
 
                                         StyledText {
                                             id: expandedDelegateHeaderAppNameText
-                                            text: modelData?.appName || ""
-                                            color: Theme.surfaceTextMedium
+                                            text: expandedDelegateWrapper.profile.showApp ? modelData?.appName || "" : ""
+                                            color: expandedDelegateWrapper.profile.stateColor("text", "hoverText", expandedDelegateHoverHandler.hovered, Theme.surfaceTextMedium)
                                             font.pixelSize: Theme.fontSizeSmall
                                             font.weight: Font.Normal
                                             elide: Text.ElideRight
                                             maximumLineCount: 1
-                                            width: Math.min(implicitWidth, parent.width - expandedDelegateHeaderSeparator.implicitWidth - expandedDelegateHeaderTimeText.implicitWidth - parent.spacing * 2)
+                                            TextMetrics { id: expandedDelegateAppMetrics; font: expandedDelegateHeaderAppNameText.font; text: expandedDelegateHeaderAppNameText.text }
+                                            width: Math.max(0, Math.min(expandedDelegateAppMetrics.advanceWidth, parent.width - expandedDelegateHeaderSeparator.implicitWidth - expandedDelegateHeaderTimeText.implicitWidth - parent.spacing * 2))
                                         }
 
                                         StyledText {
                                             id: expandedDelegateHeaderSeparator
                                             text: (expandedDelegateHeaderAppNameText.text.length > 0 && expandedDelegateHeaderTimeText.text.length > 0) ? " • " : ""
-                                            color: Theme.surfaceTextMedium
+                                            color: expandedDelegateWrapper.profile.stateColor("text", "hoverText", expandedDelegateHoverHandler.hovered, Theme.surfaceTextMedium)
                                             font.pixelSize: Theme.fontSizeSmall
                                             font.weight: Font.Normal
                                         }
 
                                         StyledText {
                                             id: expandedDelegateHeaderTimeText
-                                            text: modelData?.timeStr || ""
-                                            color: Theme.surfaceTextMedium
+                                            text: expandedDelegateWrapper.profile.showTime ? modelData?.timeStr || "" : ""
+                                            color: expandedDelegateWrapper.profile.stateColor("text", "hoverText", expandedDelegateHoverHandler.hovered, Theme.surfaceTextMedium)
                                             font.pixelSize: Theme.fontSizeSmall
                                             font.weight: Font.Normal
                                         }
@@ -657,8 +630,8 @@ Rectangle {
                                         id: expandedDelegateTitleText
                                         width: parent.width
                                         text: modelData?.summary || ""
-                                        color: Theme.surfaceText
-                                        font.pixelSize: Theme.fontSizeMedium
+                                        color: expandedDelegateWrapper.profile.stateColor("text", "hoverText", expandedDelegateHoverHandler.hovered, Theme.surfaceText)
+                                        font.pixelSize: expandedDelegateWrapper.profile.summarySize
                                         font.weight: Font.Medium
                                         elide: Text.ElideRight
                                         maximumLineCount: 1
@@ -668,13 +641,12 @@ Rectangle {
                                     StyledText {
                                         id: bodyText
                                         readonly property real collapsedLineCount: compactMode ? 1 : 2
-                                        readonly property real collapsedLineHeight: font.pixelSize * 1.2 * collapsedLineCount
                                         property bool hasMoreText: truncated
 
                                         text: modelData?.htmlBody || ""
                                         textFormat: Text.StyledText
-                                        color: Theme.surfaceVariantText
-                                        font.pixelSize: Theme.fontSizeSmall
+                                        color: expandedDelegateWrapper.profile.stateColor("text", "hoverText", expandedDelegateHoverHandler.hovered, Theme.surfaceVariantText)
+                                        font.pixelSize: expandedDelegateWrapper.profile.bodySize
                                         width: parent.width
                                         elide: messageExpanded ? Text.ElideNone : Text.ElideRight
                                         maximumLineCount: messageExpanded ? -1 : collapsedLineCount
@@ -713,106 +685,20 @@ Rectangle {
                                     }
                                 }
 
-                                Item {
+                                NotificationActions {
                                     id: buttonArea
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.bottom: parent.bottom
-                                    height: actionButtonHeight + contentSpacing
-
-                                    Row {
-                                        visible: expandedDelegateWrapper.actionsVisible
-                                        opacity: visible ? 1 : 0
-                                        anchors.right: parent.right
-                                        anchors.bottom: parent.bottom
-                                        spacing: contentSpacing
-
-                                        Behavior on opacity {
-                                            NumberAnimation {
-                                                duration: Theme.shortDuration
-                                                easing.type: Theme.standardEasing
-                                            }
-                                        }
-
-                                        Repeater {
-                                            model: modelData?.actions || []
-
-                                            Rectangle {
-                                                property bool isHovered: false
-
-                                                width: Math.max(expandedActionText.implicitWidth + Theme.spacingM, Theme.notificationActionMinWidth)
-                                                height: actionButtonHeight
-                                                radius: Theme.notificationButtonCornerRadius
-                                                color: isHovered ? Theme.withAlpha(Theme.primary, Theme.stateLayerHover) : Theme.withAlpha(Theme.primary, 0)
-
-                                                StyledText {
-                                                    id: expandedActionText
-                                                    text: {
-                                                        const baseText = modelData.text || I18n.tr("Open");
-                                                        if (keyboardNavigationActive && (isGroupSelected || selectedNotificationIndex >= 0))
-                                                            return `${baseText} (${index + 1})`;
-                                                        return baseText;
-                                                    }
-                                                    color: parent.isHovered ? Theme.primary : Theme.surfaceVariantText
-                                                    font.pixelSize: Theme.fontSizeSmall
-                                                    font.weight: Font.Medium
-                                                    anchors.centerIn: parent
-                                                    elide: Text.ElideRight
-                                                }
-
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onEntered: parent.isHovered = true
-                                                    onExited: parent.isHovered = false
-                                                    onClicked: {
-                                                        if (modelData && modelData.invoke) {
-                                                            modelData.invoke();
-                                                            PopoutService.closeNotificationCenter();
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            id: expandedDelegateDismissBtn
-                                            property bool isHovered: false
-
-                                            visible: expandedDelegateWrapper.actionsVisible
-                                            opacity: visible ? 1 : 0
-                                            width: Math.max(expandedClearText.implicitWidth + Theme.spacingM, Theme.notificationActionMinWidth)
-                                            height: actionButtonHeight
-                                            radius: Theme.notificationButtonCornerRadius
-                                            color: isHovered ? Theme.withAlpha(Theme.primary, Theme.stateLayerHover) : Theme.withAlpha(Theme.primary, 0)
-
-                                            Behavior on opacity {
-                                                NumberAnimation {
-                                                    duration: Theme.shortDuration
-                                                    easing.type: Theme.standardEasing
-                                                }
-                                            }
-
-                                            StyledText {
-                                                id: expandedClearText
-                                                text: I18n.tr("Dismiss")
-                                                color: parent.isHovered ? Theme.primary : Theme.surfaceVariantText
-                                                font.pixelSize: Theme.fontSizeSmall
-                                                font.weight: Font.Medium
-                                                anchors.centerIn: parent
-                                            }
-
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onEntered: parent.isHovered = true
-                                                onExited: parent.isHovered = false
-                                                onClicked: NotificationService.dismissNotification(modelData)
-                                            }
-                                        }
+                                    appearance: expandedDelegateWrapper.profile
+                                    visible: appearance.showActions
+                                    height: visible ? implicitHeight : 0
+                                    actions: expandedDelegateWrapper.modelData?.actions ?? []
+                                    onTriggered: action => {
+                                        action.invoke();
+                                        PopoutService.closeNotificationCenter();
                                     }
+                                    onDismissed: NotificationService.dismissNotification(expandedDelegateWrapper.modelData)
                                 }
                             }
                         }
@@ -864,93 +750,21 @@ Rectangle {
         }
     }
 
-    Row {
-        visible: renderCollapsedContent
+    NotificationActions {
+        appearance: root.appearance
+        visible: root.renderCollapsedContent && appearance.showActions
         opacity: root.collapsedContentOpacity
-        anchors.right: clearButton.visible ? clearButton.left : parent.right
-        anchors.rightMargin: clearButton.visible ? contentSpacing : Theme.spacingL
-        anchors.top: collapsedContent.bottom
-        anchors.topMargin: contentSpacing + collapsedDismissOffset
-        spacing: contentSpacing
-
-        Repeater {
-            model: notificationGroup?.latestNotification?.actions || []
-
-            Rectangle {
-                property bool isHovered: false
-
-                width: Math.max(collapsedActionText.implicitWidth + Theme.spacingM, Theme.notificationActionMinWidth)
-                height: actionButtonHeight
-                radius: Theme.notificationButtonCornerRadius
-                color: isHovered ? Theme.withAlpha(Theme.primary, Theme.stateLayerHover) : Theme.withAlpha(Theme.primary, 0)
-
-                StyledText {
-                    id: collapsedActionText
-                    text: {
-                        const baseText = modelData.text || I18n.tr("Open");
-                        if (keyboardNavigationActive && isGroupSelected) {
-                            return `${baseText} (${index + 1})`;
-                        }
-                        return baseText;
-                    }
-                    color: parent.isHovered ? Theme.primary : Theme.surfaceVariantText
-                    font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.Medium
-                    anchors.centerIn: parent
-                    elide: Text.ElideRight
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onEntered: parent.isHovered = true
-                    onExited: parent.isHovered = false
-                    onClicked: {
-                        if (modelData && modelData.invoke) {
-                            modelData.invoke();
-                            PopoutService.closeNotificationCenter();
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Rectangle {
-        id: clearButton
-
-        property bool isHovered: false
-        readonly property int actionCount: (notificationGroup?.latestNotification?.actions || []).length
-
-        visible: renderCollapsedContent && actionCount < 3
-        opacity: root.collapsedContentOpacity
+        anchors.left: parent.left
         anchors.right: parent.right
-        anchors.rightMargin: Theme.spacingL
-        anchors.top: collapsedContent.bottom
-        anchors.topMargin: contentSpacing + collapsedDismissOffset
-        width: Math.max(collapsedClearText.implicitWidth + Theme.spacingM, Theme.notificationActionMinWidth)
-        height: actionButtonHeight
-        radius: Theme.notificationButtonCornerRadius
-        color: isHovered ? Theme.withAlpha(Theme.primary, Theme.stateLayerHover) : Theme.withAlpha(Theme.primary, 0)
-
-        StyledText {
-            id: collapsedClearText
-            text: I18n.tr("Dismiss")
-            color: clearButton.isHovered ? Theme.primary : Theme.surfaceVariantText
-            font.pixelSize: Theme.fontSizeSmall
-            font.weight: Font.Medium
-            anchors.centerIn: parent
+        anchors.bottom: parent.bottom
+        anchors.margins: appearance.horizontalPadding
+        anchors.bottomMargin: appearance.bottomPadding
+        actions: root.notificationGroup?.latestNotification?.actions ?? []
+        onTriggered: action => {
+            action.invoke();
+            PopoutService.closeNotificationCenter();
         }
-
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onEntered: clearButton.isHovered = true
-            onExited: clearButton.isHovered = false
-            onClicked: NotificationService.dismissGroup(notificationGroup?.key || "")
-        }
+        onDismissed: NotificationService.dismissGroup(root.notificationGroup?.key || "")
     }
 
     MouseArea {
@@ -970,9 +784,9 @@ Rectangle {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: cardPadding
-        anchors.rightMargin: Theme.spacingL
-        width: compactMode ? 52 : 60
-        height: compactMode ? 24 : 28
+        anchors.rightMargin: root.appearance.horizontalPadding
+        width: root.appearance.closeSize + ((notificationGroup?.count || 0) > 1 ? (compactMode ? 28 : 32) : 0)
+        height: Math.max(root.appearance.closeSize, compactMode ? 24 : 28)
 
         DankActionButton {
             anchors.left: parent.left
@@ -988,12 +802,10 @@ Rectangle {
             }
         }
 
-        DankActionButton {
+        NotificationCloseButton {
+            appearance: root.appearance
             anchors.right: parent.right
             anchors.top: parent.top
-            iconName: "close"
-            iconSize: compactMode ? 16 : 18
-            buttonSize: compactMode ? 24 : 28
             onClicked: NotificationService.dismissGroup(notificationGroup?.key || "")
         }
     }

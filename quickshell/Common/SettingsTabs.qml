@@ -285,7 +285,16 @@ Singleton {
             "text": I18n.tr("Notification"),
             "icon": "notifications",
             "svgIcon": SettingsIcons.notification,
-            "tabIndex": 17
+            "tabIndex": 17,
+            "hideChildrenInSidebar": true,
+            "children": [
+                {
+                    "id": "notification_appearance",
+                    "text": I18n.tr("Popup Appearance"),
+                    "icon": "palette",
+                    "tabIndex": 68
+                }
+            ]
         },
         {
             "id": "sound",

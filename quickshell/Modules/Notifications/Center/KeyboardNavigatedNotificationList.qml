@@ -27,15 +27,7 @@ DankListView {
     readonly property real shadowHorizontalGutter: Theme.snap(Math.max(Theme.spacingS, Math.min(32, shadowBlurPx * 1.5 + 6)), 1)
     readonly property real shadowVerticalGutter: Theme.snap(Math.max(Theme.spacingXS, 6), 1)
     readonly property real delegateShadowGutter: Theme.snap(Math.max(Theme.spacingXS, 4), 1)
-    readonly property real estimatedCollapsedCardHeight: {
-        const compact = SettingsData.notificationCompactMode;
-        const padding = compact ? Theme.notificationCardPaddingCompact : Theme.notificationCardPadding;
-        const icon = compact ? Theme.notificationIconSizeCompact : Theme.notificationIconSizeNormal;
-        const body = Theme.fontSizeSmall * 1.2 + Theme.fontSizeMedium * 1.2 + Theme.fontSizeSmall * 1.2 * (compact ? 1 : 2);
-        const actionHeight = compact ? 20 : 24;
-        const contentSpacing = compact ? Theme.spacingXS : Theme.spacingS;
-        return padding * 2 + Math.max(icon, body) + actionHeight + contentSpacing + delegateShadowGutter;
-    }
+    readonly property real estimatedCollapsedCardHeight: NotificationStyle.normal.centerHeight(true) + delegateShadowGutter
 
     Component.onCompleted: {
         Qt.callLater(() => {

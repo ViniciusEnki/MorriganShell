@@ -32,13 +32,8 @@ QtObject {
             return "top";
         }
     }
-    readonly property real cardPadding: compactMode ? Theme.notificationCardPaddingCompact : Theme.notificationCardPadding
-    readonly property real popupIconSize: compactMode ? Theme.notificationIconSizeCompact : Theme.notificationIconSizeNormal
-    readonly property real actionButtonHeight: compactMode ? 20 : 24
-    readonly property real contentSpacing: compactMode ? Theme.spacingXS : Theme.spacingS
     readonly property real popupSpacing: notificationConnectedMode ? 0 : (compactMode ? 0 : Theme.spacingXS)
-    readonly property real collapsedContentHeight: Math.max(popupIconSize, Theme.fontSizeSmall * 1.2 + Theme.fontSizeMedium * 1.2 + Theme.fontSizeSmall * 1.2 * (compactMode ? 1 : 2))
-    readonly property int baseNotificationHeight: cardPadding * 2 + collapsedContentHeight + actionButtonHeight + contentSpacing + popupSpacing
+    readonly property int baseNotificationHeight: Math.max(NotificationStyle.normal.values.minimumHeight ?? 0, NotificationStyle.normal.baseHeight) + popupSpacing
     property var popupWindows: []
     property var destroyingWindows: new Set()
     property var pendingDestroys: []
@@ -291,7 +286,7 @@ QtObject {
         const x = p.getContentX ? p.getContentX() : 0;
         const y = p.getContentY ? p.getContentY() : 0;
         const w = p.alignedWidth || 0;
-        const h = Math.max(p.alignedHeight || 0, baseNotificationHeight);
+        const h = p.alignedHeight || p.targetAlignedHeight || baseNotificationHeight;
         if (w <= 0 || h <= 0)
             return null;
         const rect = {

@@ -12,6 +12,17 @@ Item {
     property var transientSurfaceTracker: null
     property bool tapToClose: false
 
+    property var displayOptions: null
+    readonly property bool embedded: !!displayOptions
+    readonly property bool narrow: embedded && width < 330
+    signal durationRequested(Item anchor)
+    function toggleDuration(anchor) {
+        if (embedded)
+            durationRequested(anchor);
+        else
+            showDndMenu = !showDndMenu;
+    }
+
     signal headerTapped
 
     signal settingsRequested
@@ -27,6 +38,8 @@ Item {
             root.showDndMenu = false;
         }
     }
+
+    onDisplayOptionsChanged: if (displayOptions?.showHistory === false) currentTab = 0
 
     onCurrentTabChanged: {
         if (currentTab === 1 && !SettingsData.notificationHistoryEnabled)
@@ -54,8 +67,14 @@ Item {
         spacing: Theme.spacingS
 
         Item {
+            id: heading
             width: parent.width
-            height: Math.max(titleRow.implicitHeight, actionsRow.implicitHeight)
+            readonly property bool showTitle: root.displayOptions?.showLabel !== false
+            readonly property bool stacked: showTitle && controlsHeight > 0
+                && (root.narrow || titleMetrics.advanceWidth + titleRow.implicitWidth + actionsRow.implicitWidth + 2 * Theme.spacingS > width)
+            readonly property real controlsHeight: Math.max(titleRow.implicitHeight, actionsRow.implicitHeight)
+            visible: showTitle || controlsHeight > 0
+            height: stacked ? title.height + Theme.spacingXS + controlsHeight : Math.max(title.visible ? title.height : 0, controlsHeight)
 
             MouseArea {
                 anchors.fill: parent
@@ -64,22 +83,47 @@ Item {
                 onClicked: root.headerTapped()
             }
 
+            TextMetrics {
+                id: titleMetrics
+                text: title.text
+                font: title.font
+            }
+
+            StyledText {
+                id: title
+                visible: heading.showTitle
+                anchors.left: parent.left
+                y: heading.stacked ? 0 : (parent.height - height) / 2
+                width: heading.stacked ? parent.width : Math.min(Math.ceil(titleMetrics.advanceWidth), parent.width)
+                wrapMode: Text.NoWrap
+                maximumLineCount: 1
+                elide: Text.ElideRight
+                text: I18n.tr("Notification Center")
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Font.Bold
+                color: Theme.surfaceText
+            }
+
             Row {
                 id: titleRow
                 anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: title.visible && !heading.stacked ? title.width + Theme.spacingS : 0
+                y: heading.stacked ? parent.height - height : (parent.height - height) / 2
                 spacing: Theme.spacingXS
-
-                StyledText {
-                    text: I18n.tr("Notifications")
-                    font.pixelSize: Theme.fontSizeLarge
-                    color: Theme.surfaceText
-                    font.weight: Font.Medium
-                    anchors.verticalCenter: parent.verticalCenter
-                }
 
                 DankActionButton {
                     id: doNotDisturbButton
+                    visible: root.displayOptions?.showIcon !== false
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 3
+                        width: 6
+                        height: width
+                        radius: 3
+                        color: Theme.error
+                        visible: root.embedded && root.displayOptions.showBadge !== false && NotificationService.unreadCount > 0
+                    }
                     iconName: SessionData.doNotDisturb ? "notifications_off" : "notifications"
                     iconColor: SessionData.doNotDisturb ? Theme.error : Theme.surfaceText
                     buttonSize: Theme.iconSize + Theme.spacingS
@@ -89,7 +133,7 @@ Item {
                             SessionData.setDoNotDisturb(false);
                             return;
                         }
-                        root.showDndMenu = !root.showDndMenu;
+                        root.toggleDuration(doNotDisturbButton);
                     }
                     onEntered: sharedTooltip.show(SessionData.doNotDisturb ? I18n.tr("Turn off Do Not Disturb") : I18n.tr("Do Not Disturb"), doNotDisturbButton, 0, 0, "bottom")
                     onExited: sharedTooltip.hide()
@@ -97,11 +141,12 @@ Item {
 
                 DankActionButton {
                     id: dndScheduleButton
+                    visible: root.displayOptions?.showDnd !== false && (!root.narrow || !doNotDisturbButton.visible)
                     iconName: root.showDndMenu ? "expand_less" : "schedule"
                     iconColor: root.showDndMenu ? Theme.primary : Theme.surfaceText
                     buttonSize: Theme.iconSize + Theme.spacingS
                     anchors.verticalCenter: parent.verticalCenter
-                    onClicked: root.showDndMenu = !root.showDndMenu
+                    onClicked: root.toggleDuration(dndScheduleButton)
                     onEntered: sharedTooltip.show(I18n.tr("Silence for a while"), dndScheduleButton, 0, 0, "bottom")
                     onExited: sharedTooltip.hide()
                 }
@@ -110,7 +155,7 @@ Item {
             Row {
                 id: actionsRow
                 anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
+                y: heading.stacked ? parent.height - height : (parent.height - height) / 2
                 spacing: Theme.spacingXS
 
                 DankActionButton {
@@ -128,6 +173,8 @@ Item {
 
                 DankActionButton {
                     id: settingsButton
+                    tooltipText: I18n.tr("Notification settings")
+                    visible: root.displayOptions?.showSettings !== false
                     iconName: "settings"
                     buttonSize: Theme.iconSize + Theme.spacingS
                     anchors.verticalCenter: parent.verticalCenter
@@ -139,7 +186,7 @@ Item {
                     width: clearButtonContent.implicitWidth + Theme.spacingM * 2
                     height: Theme.iconSize + Theme.spacingS
                     radius: Theme.cornerRadius
-                    visible: root.currentTab === 0 ? NotificationService.notifications.length > 0 : NotificationService.historyList.length > 0
+                    visible: root.displayOptions?.showClear !== false && (root.currentTab === 0 ? NotificationService.notifications.length > 0 : NotificationService.historyList.length > 0)
                     color: clearArea.containsMouse ? Theme.primaryHoverLight : Theme.nestedSurface
                     border.color: Theme.outlineMedium
                     border.width: Theme.layerOutlineWidth
@@ -157,6 +204,7 @@ Item {
                         }
 
                         StyledText {
+                            visible: !root.narrow
                             text: I18n.tr("Clear")
                             font.pixelSize: Theme.fontSizeSmall
                             color: clearArea.containsMouse ? Theme.primary : Theme.surfaceText
@@ -170,7 +218,10 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
+                        onEntered: if (root.narrow) sharedTooltip.show(I18n.tr("Clear"), clearAllButton, 0, 0, "top")
+                        onExited: sharedTooltip.hide()
                         onClicked: {
+                            sharedTooltip.hide();
                             if (root.currentTab === 0) {
                                 NotificationService.clearAllNotifications();
                             } else {
@@ -197,8 +248,8 @@ Item {
             buttonPadding: Theme.spacingM
             checkEnabled: false
             textSize: Theme.fontSizeSmall
-            visible: SettingsData.notificationHistoryEnabled
-            model: [I18n.tr("Current", "notification center tab") + " (" + NotificationService.notifications.length + ")", I18n.tr("History", "notification center tab") + " (" + NotificationService.historyList.length + ")"]
+            visible: SettingsData.notificationHistoryEnabled && root.displayOptions?.showHistory !== false
+            model: root.displayOptions?.showCount === false ? [I18n.tr("Current"), I18n.tr("History")] : [I18n.tr("Current", "notification center tab") + " (" + NotificationService.notifications.length + ")", I18n.tr("History", "notification center tab") + " (" + NotificationService.historyList.length + ")"]
             onSelectionChanged: (index, selected) => {
                 if (selected)
                     root.currentTab = index;

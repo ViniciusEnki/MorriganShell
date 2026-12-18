@@ -7,6 +7,8 @@ import qs.Modules.Settings.Widgets
 Item {
     id: root
 
+    property var parentModal: null
+
     Component.onCompleted: {
         if (SettingsData._pendingExpandNotificationRules) {
             SettingsData._pendingExpandNotificationRules = false;
@@ -199,6 +201,14 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingXL
 
+            SettingsNavCard {
+                width: parent.width
+                iconName: "palette"
+                title: I18n.tr("Popup Appearance")
+                description: I18n.tr("Customize normal and critical notifications in popups, the center and history")
+                onClicked: root.parentModal?.setTabIndex(68)
+            }
+
             SettingsCard {
                 width: parent.width
                 iconName: "notifications"
@@ -210,6 +220,7 @@ Item {
                     settingKey: "notificationSummaryFontSize"
                     tags: ["notification", "font", "summary", "size"]
                     text: I18n.tr("Summary Font Size")
+                    description: I18n.tr("Default size unless overridden in Popup Appearance")
                     options: [I18n.tr("Unset"), "10", "12", "14", "16", "18"]
                     currentValue: (SettingsData.notificationSummaryFontSize || I18n.tr("Unset")).toString()
                     onValueChanged: value => {
@@ -222,7 +233,7 @@ Item {
                     settingKey: "notificationBodyFontSize"
                     tags: ["notification", "font", "body", "size"]
                     text: I18n.tr("Body Font Size")
-                    description: I18n.tr("Set the font size for notification body text (htmlBody)")
+                    description: I18n.tr("Default size unless overridden in Popup Appearance")
                     options: [I18n.tr("Unset"), "10", "12", "14", "16", "18"]
                     currentValue: (SettingsData.notificationBodyFontSize || I18n.tr("Unset")).toString()
                     onValueChanged: value => {
@@ -312,8 +323,9 @@ Item {
                     tags: ["notification", "timeout", "progress", "bar", "timer", "countdown"]
                     text: I18n.tr("Timeout Progress Bar")
                     description: I18n.tr("Show a bar that drains as the popup's auto-dismiss timer runs")
-                    checked: SettingsData.notificationShowTimeoutBar
-                    onToggled: checked => SettingsData.set("notificationShowTimeoutBar", checked)
+                    checked: NotificationStyle.normal.showProgress
+                    enabled: NotificationStyle.writable
+                    onToggled: checked => NotificationStyle.normal.set("showProgress", checked)
                 }
 
                 SettingsToggleRow {
@@ -575,8 +587,6 @@ Item {
 
                                     DankToggle {
                                         id: enableToggle
-                                        width: 40
-                                        height: 24
                                         hideText: true
                                         checked: modelData.enabled !== false
                                         onToggled: checked => SettingsData.updateNotificationRuleField(index, "enabled", checked)
@@ -737,8 +747,6 @@ Item {
 
                                     DankToggle {
                                         id: bypassDndToggle
-                                        width: 40
-                                        height: 24
                                         hideText: true
                                         checked: modelData.bypassDnd === true
                                         onToggled: checked => SettingsData.updateNotificationRuleField(index, "bypassDnd", checked)
@@ -932,6 +940,15 @@ Item {
                 iconName: "history"
                 title: I18n.tr("History Settings")
                 settingKey: "notificationHistory"
+
+                SettingsToggleRow {
+                    settingKey: "notificationCenterScrollEnabled"
+                    tags: ["notification", "scroll", "history"]
+                    text: I18n.tr("Show notification scrollbar")
+                    description: I18n.tr("Show the scrollbar in notifications and history")
+                    checked: SettingsData.notificationCenterScrollEnabled
+                    onToggled: checked => SettingsData.set("notificationCenterScrollEnabled", checked)
+                }
 
                 SettingsToggleRow {
                     settingKey: "notificationHistoryEnabled"
