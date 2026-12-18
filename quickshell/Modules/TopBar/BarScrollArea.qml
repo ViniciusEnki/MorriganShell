@@ -8,6 +8,7 @@ import "../../Common/WheelInput.js" as WheelInput
 MouseArea {
     id: root
 
+    property bool reverseScrolling: SettingsData.reverseScrolling
     property bool scrollEnabled: true
     property string xBehavior: "column"
     property string yBehavior: "workspace"
@@ -47,7 +48,7 @@ MouseArea {
     }
 
     function fire(accumulated, behavior) {
-        const reverse = SettingsData.reverseScrolling ? -1 : 1;
+        const reverse = root.reverseScrolling ? -1 : 1;
         const direction = accumulated * reverse < 0 ? 1 : -1;
         if (!handleScrollAction(behavior, direction))
             return;

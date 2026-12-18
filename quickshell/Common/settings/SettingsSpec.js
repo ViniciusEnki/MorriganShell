@@ -151,6 +151,7 @@ var SPEC = {
     wallpaperBackgroundCustomColor: { def: "#000000", coerce: Util.coerceColor, onChange: "pushThemeConfig" },
 
     // Frame
+    keepEnabledWithoutDemand: { def: false },
     frameEnabled: { def: false, onChange: "updateCompositorLayoutAndTheme" },
     frameThickness: { def: 16, onChange: "updateCompositorLayout" },
     barInsetPaddingShared: { def: -1, onChange: "updateCompositorLayout" },
@@ -358,7 +359,7 @@ var SPEC = {
     workspaceScrolling: { def: false },
     showWorkspaceApps: { def: false },
     workspaceDragReorder: { def: true },
-    maxWorkspaceIcons: { def: 3 },
+    maxWorkspaceIcons: { def: 3, coerce: v => Number.isInteger(v) ? Math.max(0, Math.min(99, v)) : 3 },
     workspaceAppIconSizeOffset: { def: 0 },
     groupWorkspaceApps: { def: true },
     groupActiveWorkspaceApps: { def: false },
@@ -620,7 +621,7 @@ var SPEC = {
             shadowIntensity: 0,
             shadowOpacity: 60,
             shadowColorMode: "default",
-            shadowCustomColor: { def: "#000000", coerce: Util.coerceColor },
+            shadowCustomColor: "#000000",
             clickThrough: false,
             hoverPopouts: false,
             hoverPopoutDelay: 150
@@ -775,3 +776,7 @@ function set(root, key, value, saveFn, hooks) {
     }
     saveFn();
 }
+// Legacy shell-wide defaults are copied once into each independent bar.
+var WORKSPACE_KEYS = Object.keys(SPEC).filter(key => /^(workspace|showWorkspace)/.test(key)
+    || ["maxWorkspaceIcons", "groupWorkspaceApps", "groupActiveWorkspaceApps",
+        "showOccupiedWorkspacesOnly", "reverseScrolling", "dwlShowAllTags"].includes(key));

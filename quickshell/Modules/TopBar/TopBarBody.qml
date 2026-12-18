@@ -1158,6 +1158,7 @@ Item {
                         xBehavior: barConfig?.scrollXBehavior ?? "column"
                         yBehavior: barConfig?.scrollYBehavior ?? "workspace"
                         screenName: barWindow.screenName
+                        reverseScrolling: barWindow.barConfig?.workspaces?.reverseScrolling ?? SettingsData.reverseScrolling
                         onWorkspaceSwitchRequested: direction => topBarContent.switchWorkspace(direction)
                     }
 

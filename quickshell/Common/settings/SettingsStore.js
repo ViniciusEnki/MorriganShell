@@ -138,7 +138,7 @@ function extractPins(obj) {
 
 // Frame/bar keys that are now part of the aggregate state
 var AGGREGATE_KEYS = [
-    "frameEnabled", "frameMode", "frameRounding", "frameThickness",
+    "frameEnabled", "keepEnabledWithoutDemand", "frameMode", "frameRounding", "frameThickness",
     "frameBarSize", "frameOpacity", "frameColor", "frameBarInsetPadding",
     "frameBlurEnabled", "frameCloseGaps", "frameLauncherEmergeSide",
     "frameLauncherArcExtender", "frameLauncherEdgeHover", "frameShowOnOverview",
@@ -217,7 +217,7 @@ function parse(root, jsonObj) {
             barInsetPaddingSyncAll: getValue("barInsetPaddingSyncAll") ?? false
         };
 
-        var bars = getValue("barConfigs");
+        var bars = getValue("barConfigs") ?? [];
         var frameStyleBackups = getValue("connectedFrameBarStyleBackups") ?? ({});
 
         // Migrate a legacy object-map barConfigs to a valid array.
@@ -271,6 +271,7 @@ function parse(root, jsonObj) {
         // Migrate the new per-bar layout field for existing configurations.
         // Bars without a layout inherit from island flag or global frameEnabled.
         var frameEnabled = getValue("frameEnabled") === true;
+        if (!Array.isArray(bars)) bars = [];
         for (var i = 0; i < bars.length; i++) {
             var bar = bars[i];
             if (bar && typeof bar === "object") {
@@ -311,6 +312,9 @@ function toJson(root, interfaceValues) {
         if (SPEC[k].persist === false) continue;
         if (k === "pluginSettings") continue;
         
+        // Explicit exports are self-contained. Normal saves use BarSettings.
+        if (!interfaceValues && (k === "barConfigs" || k === "connectedFrameBarStyleBackups"))
+            continue;
         var value;
         if (SpecModule.isInterfaceKey(k)) {
             // Only explicit exports include the active Settings Interface overrides.
@@ -327,6 +331,7 @@ function toJson(root, interfaceValues) {
             value = root[k];
         }
         
+        if (SPEC[k].coerce === Util.coerceColor) value = Util.coerceColor(value);
         if (k === "desktopWidgetInstances") value = withoutInstancePositions(value);
         if (k === "builtInPluginSettings") value = withoutSessionBackedPluginState(value);
         if (!Util.isDefault(value, SPEC[k].def)) {

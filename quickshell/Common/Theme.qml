@@ -26,7 +26,7 @@ Singleton {
 
     // Computed popup distance from themeConfig
     readonly property real popupDistance: {
-        const defaultBar = BarSettings.getPrimaryBarConfig?.();
+        const defaultBar = SettingsData.getPrimaryBarConfig();
         if (!defaultBar)
             return 4;
         const useAuto = defaultBar.popupGapsAuto ?? true;

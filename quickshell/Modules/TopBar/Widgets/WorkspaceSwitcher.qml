@@ -1,4 +1,5 @@
 import QtQuick
+import "WorkspaceSlots.js" as Slots
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
@@ -19,6 +20,7 @@ Item {
     property real widgetHeight: 30
     property real barThickness: 48
     property var barConfig: null
+    readonly property var preferences: barConfig?.workspaces ?? SettingsData.workspaceSettingsFor(null)
     property var blurBarWindow: null
     property var hyprlandOverviewLoader: null
     property var parentScreen: null
@@ -47,7 +49,7 @@ Item {
     }
 
     readonly property string effectiveScreenName: {
-        if (!SettingsData.workspaceFollowFocus)
+        if (!root.preferences.workspaceFollowFocus)
             return root.screenName;
         return BarWidgetService.getFocusedScreenName() || root.screenName;
     }
@@ -57,7 +59,7 @@ Item {
         const focused = BarWidgetService.getFocusedScreenName();
         return focused === "" || root.screenName === "" || focused === root.screenName;
     }
-    readonly property bool useUnfocusedAppearance: !isFocusedMonitor && SettingsData.workspaceUnfocusedMonitorSeparateAppearance && BarWidgetService.focusedScreenDetectionSupported
+    readonly property bool useUnfocusedAppearance: !isFocusedMonitor && root.preferences.workspaceUnfocusedMonitorSeparateAppearance && BarWidgetService.focusedScreenDetectionSupported
 
     readonly property var extProjection: (useExtWorkspace && parentScreen) ? WindowManager.screenProjection(CompositorService.isAqueous ? Quickshell.screens.find(s => s.name === effectiveScreenName) || parentScreen : parentScreen) : null
     readonly property bool useExtWorkspace: {
@@ -88,42 +90,10 @@ Item {
     }
 
     Connections {
-        target: CompositorService
-        function onCompositorChanged() {
-            root._placeholderPool = [];
-            root._hyprSlotPool = {};
-        }
-        function onIsHyprlandChanged() {
-            if (CompositorService.isHyprland) {
-                root.reconcileHyprlandSlots();
-            }
-        }
-        function onWorkspacesChanged() {
-            if (CompositorService.isHyprland) {
-                root.reconcileHyprlandSlots();
-            }
-        }
-    }
-
-    Connections {
-        target: SettingsData
-        function onWorkspacePaddingCountChanged() {
-            if (CompositorService.isHyprland)
-                root.reconcileHyprlandSlots();
-            else
-                root._reconciledPlaceholderList = root.reconcilePlaceholderPool(root.getBaseWorkspaceList());
-        }
-        function onShowWorkspacePaddingChanged() {
-            if (CompositorService.isHyprland)
-                root.reconcileHyprlandSlots();
-            else
-                root._reconciledPlaceholderList = root.reconcilePlaceholderPool(root.getBaseWorkspaceList());
-        }
-        function onWorkspacePreservePositionsChanged() {
-            if (CompositorService.isHyprland)
-                root.reconcileHyprlandSlots();
-            else
-                root._reconciledPlaceholderList = root.reconcilePlaceholderPool(root.getBaseWorkspaceList());
+        target: CompositorService.isHyprland ? Hyprland : null
+        function onRawEvent(event) {
+            if (["activewindow", "activewindowv2", "workspace", "workspacev2"].includes(event.name))
+                Qt.callLater(root.reconcileHyprlandSlots);
         }
     }
 
@@ -158,15 +128,15 @@ Item {
 
     // Cap the effective workspace padding count to the configured range (2-10)
     // to prevent computational issues with extremely large values.
-    readonly property int effectiveWorkspacePaddingCount: Math.min(Math.max(SettingsData.workspacePaddingCount, 2), 10)
+    readonly property int effectiveWorkspacePaddingCount: Math.min(Math.max(root.preferences.workspacePaddingCount, 2), 10)
 
     // New settings for workspace switcher behavior
-    readonly property bool workspaceUniformSize: SettingsData.workspaceUniformSize
-    readonly property bool workspacePreservePositions: SettingsData.workspacePreservePositions
+    readonly property bool workspaceUniformSize: root.preferences.workspaceUniformSize
+    readonly property bool workspacePreservePositions: root.preferences.workspacePreservePositions
 
     function getBaseWorkspaceList() {
         if (useAqueous) {
-            return AqueousService.workspacesForOutput(effectiveScreenName).filter(ws => !SettingsData.showOccupiedWorkspacesOnly || ws.active || AqueousService.toplevels.some(w => w.aqueousWorkspaceId === ws.id));
+            return AqueousService.workspacesForOutput(effectiveScreenName).filter(ws => !root.preferences.showOccupiedWorkspacesOnly || ws.active || AqueousService.toplevels.some(w => w.aqueousWorkspaceId === ws.id));
         }
         if (useExtWorkspace) {
             return getExtWorkspaceWorkspaces();
@@ -189,9 +159,14 @@ Item {
         }
     }
 
-    readonly property var workspaceList: CompositorService.isHyprland
-        ? _hyprlandReconciledList
-        : (SettingsData.showWorkspacePadding ? _reconciledPlaceholderList : getBaseWorkspaceList())
+    // Track compositor, monitor, occupancy and settings even with no delegates.
+    readonly property var baseWorkspaces: getBaseWorkspaceList()
+    readonly property var paddedWorkspaces: preferences.showWorkspacePadding
+        ? Slots.padded(baseWorkspaces, effectiveWorkspacePaddingCount, workspacePreservePositions,
+            getWorkspacePosition, placeholderFor)
+        : baseWorkspaces
+    readonly property var workspaceList: CompositorService.isHyprland ? _hyprlandReconciledList : paddedWorkspaces
+    onPaddedWorkspacesChanged: Qt.callLater(root.reconcileHyprlandSlots)
 
     function getSwayWorkspaces() {
         const workspaces = I3.workspaces?.values || [];
@@ -213,12 +188,12 @@ Item {
             };
         }
 
-        if (!root.screenName || SettingsData.workspaceFollowFocus) {
-            return workspaces.slice().sort(swayWorkspaceOrder).map(mapWorkspace);
+        if (!root.screenName || root.preferences.workspaceFollowFocus) {
+            return workspaces.map(mapWorkspace).sort(swayWorkspaceOrder);
         }
 
         const monitorWorkspaces = workspaces.filter(ws => ws.monitor?.name === root.screenName);
-        return monitorWorkspaces.length > 0 ? monitorWorkspaces.sort(swayWorkspaceOrder).map(mapWorkspace) : [
+        return monitorWorkspaces.length > 0 ? monitorWorkspaces.map(mapWorkspace).sort(swayWorkspaceOrder) : [
             {
                 "num": 1
             }
@@ -252,12 +227,12 @@ Item {
     }
 
     function getSwayActiveWorkspace() {
-        if (!root.screenName || SettingsData.workspaceFollowFocus) {
+        if (!root.screenName || root.preferences.workspaceFollowFocus) {
             const focusedWs = I3.workspaces?.values?.find(ws => ws.focused === true);
             return focusedWs ? swayWorkspaceKey(focusedWs) : 1;
         }
 
-        const focusedWs = I3.workspaces?.values?.find(ws => ws.monitor?.name === root.screenName && ws.focused === true);
+        const focusedWs = I3.workspaces?.values?.find(ws => ws.monitor?.name === root.screenName && (ws.active || ws.focused));
         return focusedWs ? swayWorkspaceKey(focusedWs) : 1;
     }
 
@@ -273,7 +248,7 @@ Item {
     function hyprlandWorkspaceSelector(ws) {
         if (!ws)
             return 1;
-        return ws.id > 0 ? ws.id : "name:" + (ws.name ?? "");
+        return ws.workspaceId > 0 ? ws.workspaceId : "name:" + (ws.name ?? "");
     }
 
     // A hotplug can leave the workspace→monitor mapping stale so nothing matches this screen;
@@ -314,13 +289,13 @@ Item {
             ];
         }
 
-        if (!root.screenName || SettingsData.workspaceFollowFocus) {
+        if (!root.screenName || root.preferences.workspaceFollowFocus) {
             filtered = filtered.slice().sort(hyprlandWorkspaceOrder);
         } else {
             filtered = hyprlandMonitorWorkspaces(filtered);
         }
 
-        if (!SettingsData.showOccupiedWorkspacesOnly) {
+        if (!root.preferences.showOccupiedWorkspacesOnly) {
             return filtered;
         }
 
@@ -335,7 +310,7 @@ Item {
     }
 
     function getHyprlandActiveWorkspace() {
-        if (!root.screenName || SettingsData.workspaceFollowFocus) {
+        if (!root.screenName || root.preferences.workspaceFollowFocus) {
             return Hyprland.focusedWorkspace?.id || 1;
         }
 
@@ -345,7 +320,7 @@ Item {
 
     function getWorkspaceIcons(ws) {
         _desktopEntriesUpdateTrigger;
-        if (!SettingsData.showWorkspaceApps || !ws || useExtWorkspace || (useAqueous && ws._placeholder)) {
+        if (!root.preferences.showWorkspaceApps || !ws || useExtWorkspace || (useAqueous && ws._placeholder)) {
             return [];
         }
 
@@ -358,7 +333,7 @@ Item {
                 if (wsNumber <= 0) {
                     return [];
                 }
-                const workspace = NiriService.allWorkspaces.find(w => w.idx + 1 === wsNumber && w.output === root.effectiveScreenName);
+                const workspace = NiriService.allWorkspaces.find(w => w.idx === wsNumber && w.output === root.effectiveScreenName);
                 if (!workspace) {
                     return [];
                 }
@@ -370,7 +345,7 @@ Item {
                 targetWorkspaceId = ws.id;
             }
         } else if (CompositorService.isHyprland) {
-            targetWorkspaceId = ws.id !== undefined ? ws.id : ws;
+            targetWorkspaceId = ws.workspaceId;
         } else if (root.isMango) {
             if (typeof ws !== "object" || ws.tag === undefined) {
                 return [];
@@ -431,7 +406,7 @@ Item {
 
             const keyBase = (w.app_id || w.appId || w.class || w.windowClass || "unknown");
             const moddedId = Paths.moddedAppId(keyBase);
-            const groupThisWs = SettingsData.groupWorkspaceApps && (!isActiveWs || SettingsData.groupActiveWorkspaceApps);
+            const groupThisWs = root.preferences.groupWorkspaceApps && (!isActiveWs || root.preferences.groupActiveWorkspaceApps);
             const key = groupThisWs ? moddedId : (w.aqueousKey || `${moddedId}_${i}`);
 
             if (!byApp[key]) {
@@ -513,7 +488,7 @@ Item {
         QtObject {
             property var ws: null
             property var _placeholderTarget: undefined
-            readonly property var id: ws ? ws.id : -1
+            readonly property int workspaceId: ws?.id ?? -1
             readonly property string name: ws?.name ?? ""
             readonly property bool urgent: ws?.urgent ?? false
         }
@@ -530,149 +505,44 @@ Item {
         return slot;
     }
 
-    function hyprlandSlotList(raw) {
-        if (!SettingsData.showWorkspacePadding) {
-            return raw.map(ws => _hyprSlot(ws.id > 0 ? ws.id : "name:" + (ws.name ?? ""), ws));
-        }
-
-        if (root.workspacePreservePositions) {
-            // Preserve positions: place workspaces at their correct positions, fill gaps with placeholders
-            const maxId = raw.reduce((max, ws) => Math.max(max, ws.id ?? 0), 0);
-            const totalSlots = Math.max(root.effectiveWorkspacePaddingCount, maxId);
-            const result = [];
-            for (let i = 0; i < totalSlots; i++) {
-                const ws = raw.find(ws => ws.id === i + 1);
-                if (ws) {
-                    const slot = _hyprSlot(ws.id > 0 ? ws.id : "name:" + (ws.name ?? ""), ws);
-                    slot._placeholderTarget = undefined;
-                    result.push(slot);
-                } else {
-                    const slot = _hyprSlot(i + 1, null);
-                    slot._placeholderTarget = i + 1;
-                    result.push(slot);
-                }
-            }
-            return result;
-        } else {
-            // Compact mode: pad at the end
-            const slots = raw.map(ws => _hyprSlot(ws.id > 0 ? ws.id : "name:" + (ws.name ?? ""), ws));
-            let nextId = raw.reduce((max, ws) => Math.max(max, ws.id ?? 0), 0);
-            while (slots.length < root.effectiveWorkspacePaddingCount) {
-                const slot = _hyprSlot(++nextId, null);
-                slot._placeholderTarget = nextId;
-                slots.push(slot);
-            }
-            return slots;
-        }
-    }
-
-    // Reconciled Hyprland slot list, updated by reconcileHyprlandSlots()
     property var _hyprlandReconciledList: []
 
     function reconcileHyprlandSlots() {
         if (!CompositorService.isHyprland)
             return;
-        const raw = getHyprlandWorkspaces();
-        _hyprlandReconciledList = hyprlandSlotList(raw);
+        _hyprlandReconciledList = paddedWorkspaces.map(ws => {
+            const target = ws._placeholderTarget;
+            const key = target ?? (ws.id > 0 ? ws.id : "name:" + ws.name);
+            const slot = _hyprSlot(key, target === undefined ? ws : null);
+            slot._placeholderTarget = target;
+            return slot;
+        });
     }
 
-    // Stable placeholder instances so ScriptModel (identity-diffed) reuses padding delegates instead of recreating them on workspace churn
-    property var _placeholderPool: []
-    property var _reconciledPlaceholderList: []
+    // Key by destination, not visual index. Gaps need not be contiguous.
+    readonly property var placeholderPool: new Map()
 
-    function reconcilePlaceholderPool(list) {
-        if (!SettingsData.showWorkspacePadding)
-            return list;
-
-        const result = [];
-        if (!root.workspacePreservePositions) {
-            // Compact mode: add placeholders at the end
-            const padded = list.slice();
-            let slot = 0;
-            let maxExisting = 0;
-            for (const ws of list) {
-                const pos = getWorkspacePosition(ws);
-                if (pos > maxExisting) maxExisting = pos;
-            }
-            let nextTarget = maxExisting + 1;
-            while (padded.length < root.effectiveWorkspacePaddingCount) {
-                if (root._placeholderPool.length <= slot)
-                    root._placeholderPool.push(root._makePlaceholder(nextTarget));
-                root._placeholderPool[slot]._placeholderTarget = nextTarget;
-                padded.push(root._placeholderPool[slot]);
-                slot++;
-                nextTarget++;
-            }
-            return padded;
-        }
-
-        // Preserve positions mode: place workspaces at their correct positions
-        let maxPos = 0;
-        for (const ws of list) {
-            const pos = getWorkspacePosition(ws);
-            if (pos > maxPos) maxPos = pos;
-        }
-        const totalSlots = Math.max(root.effectiveWorkspacePaddingCount, maxPos);
-        for (let i = 0; i < totalSlots; i++) {
-            const ws = list.find(ws => getWorkspacePosition(ws) === i + 1);
-            if (ws) {
-                result.push(ws);
-            } else {
-                if (root._placeholderPool.length <= i)
-                    root._placeholderPool.push(root._makePlaceholder(i + 1));
-                root._placeholderPool[i]._placeholderTarget = i + 1;
-                result.push(root._placeholderPool[i]);
-            }
-        }
-        return result;
-    }
-
-    function padWorkspaces(list) {
-        // Return pre-reconciled list if available, otherwise compute (fallback for initial eval)
-        return _reconciledPlaceholderList.length > 0 ? _reconciledPlaceholderList : reconcilePlaceholderPool(list);
+    function placeholderFor(target) {
+        const key = CompositorService.compositor + ":" + useExtWorkspace + ":" + useAqueous + ":" + target;
+        if (!placeholderPool.has(key))
+            placeholderPool.set(key, _makePlaceholder(target));
+        return placeholderPool.get(key);
     }
 
     function getWorkspacePosition(ws) {
         if (root.useAqueous) return ws?.number ?? 0;
-        if (root.useExtWorkspace) return parseInt(ws?.id ?? ws?.name ?? "0") || 0;
-        if (CompositorService.isNiri) return (ws?.idx ?? -1) + 1;
+        if (root.useExtWorkspace) return Number(ws?.name) || 0;
+        if (CompositorService.isNiri) return ws?.idx ?? 0;
         if (CompositorService.isHyprland) return ws?.id ?? 0;
-        if (root.isMango) return ws?.tag ?? 0;
+        if (root.isMango) return (ws?.tag ?? -1) + 1;
         if (CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle) return ws?.num ?? 0;
         return 0;
     }
 
     function getNiriWorkspaces() {
-        if (NiriService.allWorkspaces.length === 0) {
-            return [
-                {
-                    "id": 1,
-                    "idx": 0,
-                    "name": ""
-                },
-                {
-                    "id": 2,
-                    "idx": 1,
-                    "name": ""
-                }
-            ];
-        }
-
-        const fallbackWorkspaces = [
-            {
-                "id": 1,
-                "idx": 0,
-                "name": ""
-            },
-            {
-                "id": 2,
-                "idx": 1,
-                "name": ""
-            }
-        ];
-
+        const fallbackWorkspaces = [{ id: 1, idx: 1, name: "" }];
         let workspaces;
-        if (!root.screenName || SettingsData.workspaceFollowFocus) {
+        if (!root.screenName || root.preferences.workspaceFollowFocus) {
             const currentWorkspaces = NiriService.getCurrentOutputWorkspaces();
             workspaces = currentWorkspaces.length > 0 ? currentWorkspaces : fallbackWorkspaces;
         } else {
@@ -682,7 +552,7 @@ Item {
 
         workspaces = workspaces.slice().sort((a, b) => a.idx - b.idx);
 
-        if (!SettingsData.showOccupiedWorkspacesOnly) {
+        if (!root.preferences.showOccupiedWorkspacesOnly) {
             return workspaces;
         }
 
@@ -698,7 +568,7 @@ Item {
             return 1;
         }
 
-        if (!root.screenName || SettingsData.workspaceFollowFocus) {
+        if (!root.screenName || root.preferences.workspaceFollowFocus) {
             return NiriService.getCurrentWorkspaceNumber();
         }
 
@@ -715,7 +585,7 @@ Item {
         if (!output || !output.tags || output.tags.length === 0)
             return [];
 
-        if (SettingsData.dwlShowAllTags) {
+        if (root.preferences.dwlShowAllTags && !root.preferences.showOccupiedWorkspacesOnly) {
             return output.tags.map(tag => ({
                         "tag": tag.tag,
                         "state": tag.state,
@@ -781,7 +651,7 @@ Item {
     readonly property real padding: (root.barConfig?.removeWidgetPadding ?? false) ? 0 : Theme.snap((root.barConfig?.widgetPadding ?? 12) * (widgetHeight / 30), dpr)
     readonly property real visualWidth: isVertical ? widgetHeight : (workspaceRow.implicitWidth + padding * 2)
     readonly property real visualHeight: isVertical ? (workspaceRow.implicitHeight + padding * 2) : widgetHeight
-    readonly property real appIconSize: Theme.barIconSize(barThickness, -6 + SettingsData.workspaceAppIconSizeOffset, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
+    readonly property real appIconSize: Theme.barIconSize(barThickness, -6 + root.preferences.workspaceAppIconSizeOffset, root.barConfig?.maximizeWidgetIcons, root.barConfig?.iconScale)
 
     function getRealWorkspaces() {
         return root.workspaceList.filter(ws => {
@@ -790,7 +660,7 @@ Item {
             if (CompositorService.isNiri)
                 return ws && ws.idx !== -1;
             if (CompositorService.isHyprland)
-                return ws && ws.id !== -1;
+                return ws && ws.workspaceId !== -1;
             if (root.isMango)
                 return ws && ws.tag !== -1;
             if (CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle)
@@ -809,7 +679,7 @@ Item {
             : CompositorService.isNiri
                 ? data.idx === -1
                 : CompositorService.isHyprland
-                    ? data.id === -1
+                    ? data.workspaceId === -1
                     : root.isMango
                         ? data.tag === -1
                         : (CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle)
@@ -841,7 +711,7 @@ Item {
                 NiriService.switchToWorkspace(data.id);
             break;
         case "hyprland":
-            if (data.id && data.id !== -1) {
+            if (data.workspaceId && data.workspaceId !== -1) {
                 HyprlandService.focusWorkspace(hyprlandWorkspaceSelector(data));
             }
             break;
@@ -875,7 +745,10 @@ Item {
 
         switch (CompositorService.compositor) {
         case "niri":
-            NiriService.switchToWorkspace(target);
+            // Niri IDs are unrelated to the one-based index on each output.
+            const workspace = NiriService.allWorkspaces.find(ws => ws.idx === target && ws.output === root.effectiveScreenName);
+            if (workspace)
+                NiriService.switchToWorkspace(workspace.id);
             break;
         case "hyprland":
             HyprlandService.focusWorkspace(target);
@@ -886,7 +759,7 @@ Item {
         case "sway":
         case "scroll":
         case "miracle":
-            CompositorService.dispatchSwayWorkspace(target);
+            CompositorService.dispatchSwayWorkspace({ num: target });
             break;
         }
     }
@@ -966,7 +839,7 @@ Item {
                 return;
             }
 
-            const currentIndex = realWorkspaces.findIndex(ws => ws.id === root.currentWorkspace);
+            const currentIndex = realWorkspaces.findIndex(ws => ws.workspaceId === root.currentWorkspace);
             const validIndex = currentIndex === -1 ? 0 : currentIndex;
             const nextIndex = direction > 0 ? Math.min(validIndex + 1, realWorkspaces.length - 1) : Math.max(validIndex - 1, 0);
 
@@ -1016,7 +889,7 @@ Item {
         if (CompositorService.isNiri)
             return (modelData?.idx !== undefined && modelData?.idx !== -1) ? modelData.idx : "";
         if (CompositorService.isHyprland)
-            return modelData?.id > 0 ? modelData.id : (modelData?.name ?? "");
+            return modelData?.workspaceId > 0 ? modelData.workspaceId : (modelData?.name ?? "");
         if (root.isMango)
             return (modelData?.tag !== undefined) ? (modelData.tag + 1) : "";
         if (CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle)
@@ -1031,7 +904,7 @@ Item {
         } else if (CompositorService.isNiri) {
             isPlaceholder = modelData?.idx === -1;
         } else if (CompositorService.isHyprland) {
-            isPlaceholder = modelData?.id === -1;
+            isPlaceholder = modelData?.workspaceId === -1;
         } else if (root.isMango) {
             isPlaceholder = modelData?.tag === -1;
         } else if (CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle) {
@@ -1041,10 +914,10 @@ Item {
         }
 
         if (isPlaceholder)
-            return index + 1;
+            return modelData._placeholderTarget ?? index + 1;
 
         let workspaceName = "";
-        if (SettingsData.showWorkspaceName) {
+        if (root.preferences.showWorkspaceName) {
             workspaceName = modelData?.name ?? "";
 
             if (workspaceName && workspaceName !== "") {
@@ -1057,9 +930,9 @@ Item {
         }
 
         if (workspaceName) {
-            if (SettingsData.showWorkspaceIndex) {
+            if (root.preferences.showWorkspaceIndex) {
                 const indexLabel = getWorkspaceIndexFallback(modelData, index);
-                return indexLabel ? `${indexLabel}: ${workspaceName}` : workspaceName;
+                return indexLabel && String(indexLabel) !== workspaceName ? `${indexLabel}: ${workspaceName}` : workspaceName;
             }
             return workspaceName;
         }
@@ -1069,7 +942,7 @@ Item {
 
     readonly property bool hasNativeWorkspaceSupport: useAqueous || CompositorService.isNiri || CompositorService.isHyprland || root.isMango || CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle
     readonly property bool hasWorkspaces: getRealWorkspaces().length > 0
-    readonly property bool shouldShow: (hasNativeWorkspaceSupport || (useExtWorkspace && hasWorkspaces)) && SettingsData.showWorkspaceSwitcher
+    readonly property bool shouldShow: (hasNativeWorkspaceSupport || (useExtWorkspace && hasWorkspaces)) && root.preferences.showWorkspaceSwitcher
 
     width: shouldShow ? (isVertical ? barThickness : visualWidth) : 0
     height: shouldShow ? (isVertical ? visualHeight : barThickness) : 0
@@ -1188,7 +1061,7 @@ Item {
 
             const delta = wheel.angleDelta.y;
             const isTouchpad = WheelInput.isTouchpad(wheel);
-            const reverse = SettingsData.reverseScrolling ? -1 : 1;
+            const reverse = root.preferences.reverseScrolling ? -1 : 1;
 
             if (isTouchpad) {
                 touchpadAccumulator += delta;
@@ -1352,7 +1225,7 @@ Item {
                     if (CompositorService.isNiri)
                         return !!(modelData && modelData.idx === root.currentWorkspace);
                     if (CompositorService.isHyprland) {
-                        const wsId = modelData?.id;
+                        const wsId = modelData?.workspaceId;
                         const isPlaceholder = wsId === -1 && modelData._placeholderTarget !== undefined;
                         const targetId = isPlaceholder ? modelData._placeholderTarget : wsId;
                         return !!(modelData && targetId === root.currentWorkspace);
@@ -1363,12 +1236,12 @@ Item {
                         return !!(modelData && root.swayWorkspaceKey(modelData) === root.currentWorkspace);
                     return modelData === root.currentWorkspace;
                 }
-                readonly property bool isDotsStyle: SettingsData.workspaceSwitcherStyle === "dots"
+                readonly property bool isDotsStyle: root.preferences.workspaceSwitcherStyle === "dots"
                 property bool isOccupied: {
                     if (root.useAqueous)
                         return AqueousService.toplevels.some(w => w.aqueousWorkspaceId === modelData?.id);
                     if (CompositorService.isHyprland)
-                        return Array.from(Hyprland.toplevels?.values || []).some(tl => tl.workspace?.id === modelData?.id);
+                        return Array.from(Hyprland.toplevels?.values || []).some(tl => tl.workspace?.id === modelData?.workspaceId);
                     if (root.isMango)
                         return modelData.clients > 0;
                     if (CompositorService.isNiri)
@@ -1381,7 +1254,7 @@ Item {
                     if (CompositorService.isNiri)
                         return !!(modelData && modelData.idx === -1);
                     if (CompositorService.isHyprland)
-                        return !!(modelData && modelData.id === -1);
+                        return !!(modelData && modelData.workspaceId === -1);
                     if (root.isMango)
                         return !!(modelData && modelData.tag === -1);
                     if (CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle)
@@ -1413,13 +1286,13 @@ Item {
                     const name = modelData?.name;
                     if (!name)
                         return null;
-                    return SettingsData.getWorkspaceNameIcon(name);
+                    return root.preferences.workspaceNameIcons[name] ?? null;
                 }
                 readonly property bool loadedHasIcon: loadedIconData !== null
                 property var loadedIcons: []
 
                 readonly property int stableIconCount: {
-                    if (!SettingsData.showWorkspaceApps || isPlaceholder)
+                    if (!root.preferences.showWorkspaceApps || isPlaceholder)
                         return 0;
 
                     if (root.useAqueous)
@@ -1431,7 +1304,7 @@ Item {
                     } else if (CompositorService.isNiri) {
                         targetWorkspaceId = modelData?.id;
                     } else if (CompositorService.isHyprland) {
-                        targetWorkspaceId = modelData?.id;
+                        targetWorkspaceId = modelData?.workspaceId;
                     } else if (root.isMango) {
                         targetWorkspaceId = modelData?.tag;
                     } else if (CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle) {
@@ -1476,26 +1349,26 @@ Item {
                         }
                     }
 
-                    return (SettingsData.groupWorkspaceApps && (!isActive || SettingsData.groupActiveWorkspaceApps)) ? groupedCount : totalCount;
+                    return (root.preferences.groupWorkspaceApps && (!isActive || root.preferences.groupActiveWorkspaceApps)) ? groupedCount : totalCount;
                 }
 
-                readonly property real baseWidth: delegateRoot.isDotsStyle ? (root.workspaceUniformSize ? widgetHeight * 0.45 : (isActive ? widgetHeight * 0.7 : widgetHeight * 0.45)) : (root.isVertical ? (SettingsData.showWorkspaceApps ? Math.max(widgetHeight * 0.7, root.appIconSize + Theme.spacingXS * 2) : widgetHeight * 0.5) : (root.workspaceUniformSize ? Math.max(root.widgetHeight * 0.7, root.appIconSize * 1.2) : (isActive ? Math.max(root.widgetHeight * 1.05, root.appIconSize * 1.6) : Math.max(root.widgetHeight * 0.7, root.appIconSize * 1.2))))
-                readonly property real baseHeight: delegateRoot.isDotsStyle ? (root.workspaceUniformSize ? widgetHeight * 0.45 : (isActive ? widgetHeight * 0.7 : widgetHeight * 0.45)) : (root.isVertical ? (root.workspaceUniformSize ? Math.max(root.widgetHeight * 0.7, root.appIconSize * 1.2) : (isActive ? Math.max(root.widgetHeight * 1.05, root.appIconSize * 1.6) : Math.max(root.widgetHeight * 0.7, root.appIconSize * 1.2))) : (SettingsData.showWorkspaceApps ? Math.max(widgetHeight * 0.7, root.appIconSize + Theme.spacingXS * 2) : widgetHeight * 0.5))
-                readonly property bool hasWorkspaceName: SettingsData.showWorkspaceName && modelData?.name && modelData.name !== ""
-                readonly property bool workspaceNamesEnabled: SettingsData.showWorkspaceName && (root.useAqueous || CompositorService.isNiri || CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle)
+                readonly property real baseWidth: delegateRoot.isDotsStyle ? (root.workspaceUniformSize ? widgetHeight * 0.45 : (isActive ? widgetHeight * 0.7 : widgetHeight * 0.45)) : (root.isVertical ? (root.preferences.showWorkspaceApps ? Math.max(widgetHeight * 0.7, root.appIconSize + Theme.spacingXS * 2) : widgetHeight * 0.5) : (root.workspaceUniformSize ? Math.max(root.widgetHeight * 0.7, root.appIconSize * 1.2) : (isActive ? Math.max(root.widgetHeight * 1.05, root.appIconSize * 1.6) : Math.max(root.widgetHeight * 0.7, root.appIconSize * 1.2))))
+                readonly property real baseHeight: delegateRoot.isDotsStyle ? (root.workspaceUniformSize ? widgetHeight * 0.45 : (isActive ? widgetHeight * 0.7 : widgetHeight * 0.45)) : (root.isVertical ? (root.workspaceUniformSize ? Math.max(root.widgetHeight * 0.7, root.appIconSize * 1.2) : (isActive ? Math.max(root.widgetHeight * 1.05, root.appIconSize * 1.6) : Math.max(root.widgetHeight * 0.7, root.appIconSize * 1.2))) : (root.preferences.showWorkspaceApps ? Math.max(widgetHeight * 0.7, root.appIconSize + Theme.spacingXS * 2) : widgetHeight * 0.5))
+                readonly property bool hasWorkspaceName: root.preferences.showWorkspaceName && !!modelData?.name
+                readonly property bool workspaceNamesEnabled: root.preferences.showWorkspaceName && (root.useAqueous || CompositorService.isNiri || CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle)
                 readonly property real contentImplicitWidth: appIconsLoader.item?.contentWidth ?? 0
                 readonly property real contentImplicitHeight: appIconsLoader.item?.contentHeight ?? 0
 
                 readonly property real iconsExtraWidth: {
-                    if (!root.isVertical && SettingsData.showWorkspaceApps && stableIconCount > 0) {
-                        const numIcons = Math.min(stableIconCount, SettingsData.maxWorkspaceIcons);
+                    if (!root.isVertical && root.preferences.showWorkspaceApps && stableIconCount > 0) {
+                        const numIcons = Math.min(stableIconCount, root.preferences.maxWorkspaceIcons);
                         return numIcons * root.appIconSize + (numIcons > 0 ? (numIcons - 1) * Theme.spacingXS : 0) + (isActive ? Theme.spacingXS : 0);
                     }
                     return 0;
                 }
                 readonly property real iconsExtraHeight: {
-                    if (root.isVertical && SettingsData.showWorkspaceApps && stableIconCount > 0) {
-                        const numIcons = Math.min(stableIconCount, SettingsData.maxWorkspaceIcons);
+                    if (root.isVertical && root.preferences.showWorkspaceApps && stableIconCount > 0) {
+                        const numIcons = Math.min(stableIconCount, root.preferences.maxWorkspaceIcons);
                         return numIcons * root.appIconSize + (numIcons > 0 ? (numIcons - 1) * Theme.spacingXS : 0) + (isActive ? Theme.spacingXS : 0);
                     }
                     return 0;
@@ -1559,28 +1432,28 @@ Item {
                     return root.useUnfocusedAppearance ? unfocusedCustom : focusedCustom;
                 }
 
-                readonly property color unfocusedColor: colorFromMode(effectiveColorMode(SettingsData.workspaceUnfocusedColorMode, SettingsData.workspaceUnfocusedMonitorUnfocusedColorMode), Theme.surfaceTextAlpha, effectiveCustomColor(SettingsData.workspaceUnfocusedCustomColor, SettingsData.workspaceUnfocusedMonitorUnfocusedCustomColor), Theme.surfaceTextAlpha)
+                readonly property color unfocusedColor: colorFromMode(effectiveColorMode(root.preferences.workspaceUnfocusedColorMode, root.preferences.workspaceUnfocusedMonitorUnfocusedColorMode), Theme.surfaceTextAlpha, effectiveCustomColor(root.preferences.workspaceUnfocusedCustomColor, root.preferences.workspaceUnfocusedMonitorUnfocusedCustomColor), Theme.surfaceTextAlpha)
 
                 readonly property color activeColor: {
-                    const mode = effectiveColorMode(SettingsData.workspaceColorMode, SettingsData.workspaceUnfocusedMonitorColorMode);
+                    const mode = effectiveColorMode(root.preferences.workspaceColorMode, root.preferences.workspaceUnfocusedMonitorColorMode);
                     if (mode === "none")
                         return unfocusedColor;
-                    return colorFromMode(mode, Theme.primary, effectiveCustomColor(SettingsData.workspaceFocusedCustomColor, SettingsData.workspaceUnfocusedMonitorFocusedCustomColor), Theme.primary);
+                    return colorFromMode(mode, Theme.primary, effectiveCustomColor(root.preferences.workspaceFocusedCustomColor, root.preferences.workspaceUnfocusedMonitorFocusedCustomColor), Theme.primary);
                 }
 
                 readonly property color occupiedColor: {
-                    const mode = effectiveColorMode(SettingsData.workspaceOccupiedColorMode, SettingsData.workspaceUnfocusedMonitorOccupiedColorMode);
+                    const mode = effectiveColorMode(root.preferences.workspaceOccupiedColorMode, root.preferences.workspaceUnfocusedMonitorOccupiedColorMode);
                     if (mode === "none")
                         return unfocusedColor;
-                    return colorFromMode(mode, unfocusedColor, effectiveCustomColor(SettingsData.workspaceOccupiedCustomColor, SettingsData.workspaceUnfocusedMonitorOccupiedCustomColor), Theme.secondary);
+                    return colorFromMode(mode, unfocusedColor, effectiveCustomColor(root.preferences.workspaceOccupiedCustomColor, root.preferences.workspaceUnfocusedMonitorOccupiedCustomColor), Theme.secondary);
                 }
 
-                readonly property color urgentColor: colorFromMode(effectiveColorMode(SettingsData.workspaceUrgentColorMode, SettingsData.workspaceUnfocusedMonitorUrgentColorMode), Theme.error, effectiveCustomColor(SettingsData.workspaceUrgentCustomColor, SettingsData.workspaceUnfocusedMonitorUrgentCustomColor), Theme.error)
+                readonly property color urgentColor: colorFromMode(effectiveColorMode(root.preferences.workspaceUrgentColorMode, root.preferences.workspaceUnfocusedMonitorUrgentColorMode), Theme.error, effectiveCustomColor(root.preferences.workspaceUrgentCustomColor, root.preferences.workspaceUnfocusedMonitorUrgentCustomColor), Theme.error)
 
-                readonly property color focusedBorderColor: colorFromMode(effectiveColorMode(SettingsData.workspaceFocusedBorderColor, SettingsData.workspaceUnfocusedMonitorBorderColor), Theme.primary, effectiveCustomColor(SettingsData.workspaceFocusedBorderCustomColor, SettingsData.workspaceUnfocusedMonitorBorderCustomColor), Theme.primary)
+                readonly property color focusedBorderColor: colorFromMode(effectiveColorMode(root.preferences.workspaceFocusedBorderColor, root.preferences.workspaceUnfocusedMonitorBorderColor), Theme.primary, effectiveCustomColor(root.preferences.workspaceFocusedBorderCustomColor, root.preferences.workspaceUnfocusedMonitorBorderCustomColor), Theme.primary)
 
-                readonly property bool focusedBorderEnabledForMonitor: root.useUnfocusedAppearance ? SettingsData.workspaceUnfocusedMonitorBorderEnabled : SettingsData.workspaceFocusedBorderEnabled
-                readonly property int focusedBorderThicknessForMonitor: root.useUnfocusedAppearance ? SettingsData.workspaceUnfocusedMonitorBorderThickness : SettingsData.workspaceFocusedBorderThickness
+                readonly property bool focusedBorderEnabledForMonitor: root.useUnfocusedAppearance ? root.preferences.workspaceUnfocusedMonitorBorderEnabled : root.preferences.workspaceFocusedBorderEnabled
+                readonly property int focusedBorderThicknessForMonitor: root.useUnfocusedAppearance ? root.preferences.workspaceUnfocusedMonitorBorderThickness : root.preferences.workspaceFocusedBorderThickness
 
                 function getContrastingIconColor(bgColor) {
                     return Theme.isLightColor(bgColor, 0.4) ? Qt.rgba(0.15, 0.15, 0.15, 1) : Qt.rgba(0.8, 0.8, 0.8, 1);
@@ -1623,7 +1496,9 @@ Item {
                 MouseArea {
                     id: mouseArea
                     anchors.fill: parent
-                    readonly property bool clickablePlaceholder: isPlaceholder && modelData?._placeholderTarget !== undefined
+                    readonly property bool clickablePlaceholder: isPlaceholder && !root.useExtWorkspace
+                        && modelData?._placeholderTarget !== undefined && (!CompositorService.isNiri
+                            || NiriService.allWorkspaces.some(ws => ws.output === root.effectiveScreenName && ws.idx === modelData._placeholderTarget))
                     hoverEnabled: !isPlaceholder || clickablePlaceholder
                     cursorShape: isPlaceholder && !clickablePlaceholder ? Qt.ArrowCursor : (dragHandler.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor)
                     enabled: !isPlaceholder || clickablePlaceholder
@@ -1633,14 +1508,14 @@ Item {
                     property bool mousePressed: false
 
                     onPressed: mouse => {
-                        if (mouse.button === Qt.LeftButton && CompositorService.isNiri && SettingsData.workspaceDragReorder && !isPlaceholder) {
+                        if (mouse.button === Qt.LeftButton && CompositorService.isNiri && root.preferences.workspaceDragReorder && !isPlaceholder) {
                             mousePressed = true;
                             dragHandler.dragStartPos = Qt.point(mouse.x, mouse.y);
                         }
                     }
 
                     onPositionChanged: mouse => {
-                        if (!mousePressed || !CompositorService.isNiri || !SettingsData.workspaceDragReorder || isPlaceholder)
+                        if (!mousePressed || !CompositorService.isNiri || !root.preferences.workspaceDragReorder || isPlaceholder)
                             return;
 
                         if (!dragHandler.dragging) {
@@ -1712,7 +1587,7 @@ Item {
                                 if (modelData && modelData.id !== undefined) {
                                     NiriService.switchToWorkspace(modelData.id);
                                 }
-                            } else if (CompositorService.isHyprland && modelData?.id) {
+                            } else if (CompositorService.isHyprland && modelData?.workspaceId) {
                                 HyprlandService.focusWorkspace(root.hyprlandWorkspaceSelector(modelData));
                             } else if (root.isMango && modelData?.tag !== undefined) {
                                 MangoService.switchToTag(root.screenName, modelData.tag);
@@ -1764,7 +1639,7 @@ Item {
                             delegateRoot.loadedIsUrgent = wsData?.urgent ?? false;
                         }
 
-                        if (SettingsData.showWorkspaceApps) {
+                        if (root.preferences.showWorkspaceApps) {
                             if (root.isMango || CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle) {
                                 delegateRoot.loadedIcons = root.getWorkspaceIcons(modelData);
                             } else if (CompositorService.isNiri) {
@@ -1933,7 +1808,7 @@ Item {
                     Loader {
                         id: appIconsLoader
                         anchors.fill: parent
-                        active: SettingsData.showWorkspaceApps || SettingsData.showWorkspaceIndex || SettingsData.showWorkspaceName || loadedHasIcon
+                        active: root.preferences.showWorkspaceApps || root.preferences.showWorkspaceIndex || root.preferences.showWorkspaceName || loadedHasIcon
                         sourceComponent: Item {
                             id: contentRoot
                             readonly property real contentWidth: contentRow.item?.implicitWidth ?? 0
@@ -1950,7 +1825,7 @@ Item {
                                 id: rowLayout
                                 Row {
                                     spacing: Theme.spacingXS
-                                    visible: loadedIcons.length > 0 || SettingsData.showWorkspaceIndex || SettingsData.showWorkspaceName || loadedHasIcon
+                                    visible: loadedIcons.length > 0 || root.preferences.showWorkspaceIndex || root.preferences.showWorkspaceName || loadedHasIcon
 
                                     Item {
                                         visible: loadedHasIcon && loadedIconData?.type === "icon"
@@ -1983,7 +1858,7 @@ Item {
                                     }
 
                                     Item {
-                                        visible: ((SettingsData.showWorkspaceIndex || SettingsData.showWorkspaceName) && !loadedHasIcon) || (loadedHasIcon && SettingsData.showWorkspaceName && hasWorkspaceName)
+                                        visible: ((root.preferences.showWorkspaceIndex || root.preferences.showWorkspaceName) && !loadedHasIcon) || (loadedHasIcon && root.preferences.showWorkspaceName && hasWorkspaceName)
                                         width: wsIndexText.implicitWidth
                                         height: root.appIconSize
 
@@ -1999,14 +1874,14 @@ Item {
 
                                     Repeater {
                                         model: ScriptModel {
-                                            values: loadedIcons.slice(0, SettingsData.maxWorkspaceIcons)
+                                            values: loadedIcons.slice(0, root.preferences.maxWorkspaceIcons)
                                         }
                                         delegate: Item {
                                             width: root.appIconSize
                                             height: root.appIconSize
                                             readonly property var windowId: modelData.windowId
                                             readonly property string windowSession: modelData.windowSession || ""
-                                            readonly property bool appHighlightActive: SettingsData.workspaceActiveAppHighlightEnabled && modelData.active
+                                            readonly property bool appHighlightActive: root.preferences.workspaceActiveAppHighlightEnabled && modelData.active
                                             readonly property color appBorderColor: appHighlightActive ? focusedBorderColor : Theme.primarySelected
                                             readonly property color appGlyphColor: appHighlightActive ? focusedBorderColor : Theme.primary
                                             readonly property real appOpacity: modelData.active ? 1.0 : rowAppHover.hovered ? 0.8 : 0.6
@@ -2126,7 +2001,7 @@ Item {
                                 id: columnLayout
                                 Column {
                                     spacing: Theme.spacingXS
-                                    visible: loadedIcons.length > 0 || SettingsData.showWorkspaceIndex || SettingsData.showWorkspaceName || loadedHasIcon
+                                    visible: loadedIcons.length > 0 || root.preferences.showWorkspaceIndex || root.preferences.showWorkspaceName || loadedHasIcon
 
                                     DankIcon {
                                         visible: loadedHasIcon && loadedIconData?.type === "icon"
@@ -2147,7 +2022,7 @@ Item {
                                     }
 
                                     StyledText {
-                                        visible: (SettingsData.showWorkspaceIndex || SettingsData.showWorkspaceName) && !loadedHasIcon
+                                        visible: (root.preferences.showWorkspaceIndex || root.preferences.showWorkspaceName) && !loadedHasIcon
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: root.getWorkspaceIndex(modelData, index)
                                         color: (isActive || isUrgent) ? Theme.withAlpha(Theme.surfaceContainer, 0.95) : isPlaceholder ? Theme.surfaceTextAlpha : Theme.surfaceTextMedium
@@ -2157,14 +2032,14 @@ Item {
 
                                     Repeater {
                                         model: ScriptModel {
-                                            values: loadedIcons.slice(0, SettingsData.maxWorkspaceIcons)
+                                            values: loadedIcons.slice(0, root.preferences.maxWorkspaceIcons)
                                         }
                                         delegate: Item {
                                             width: root.appIconSize
                                             height: root.appIconSize
                                             readonly property var windowId: modelData.windowId
                                             readonly property string windowSession: modelData.windowSession || ""
-                                            readonly property bool appHighlightActive: SettingsData.workspaceActiveAppHighlightEnabled && modelData.active
+                                            readonly property bool appHighlightActive: root.preferences.workspaceActiveAppHighlightEnabled && modelData.active
                                             readonly property color appBorderColor: appHighlightActive ? focusedBorderColor : Theme.primarySelected
                                             readonly property color appGlyphColor: appHighlightActive ? focusedBorderColor : Theme.primary
                                             readonly property real appOpacity: modelData.active ? 1.0 : colAppHover.hovered ? 0.8 : 0.6
@@ -2296,6 +2171,9 @@ Item {
                 }
                 Connections {
                     target: root
+                    function onPreferencesChanged() {
+                        updateAllData();
+                    }
                     function onCurrentWorkspaceChanged() {
                         updateAllData();
                     }
@@ -2315,72 +2193,8 @@ Item {
                 }
                 Connections {
                     target: SettingsData
-                    function onShowWorkspaceAppsChanged() {
-                        updateAllData();
-                    }
-                    function onWorkspaceNameIconsChanged() {
-                        updateAllData();
-                    }
                     function onAppIdSubstitutionsChanged() {
                         updateAllData();
-                    }
-                    function onGroupWorkspaceAppsChanged() {
-                        updateAllData();
-                    }
-                    function onGroupActiveWorkspaceAppsChanged() {
-                        updateAllData();
-                    }
-                }
-                Connections {
-                    target: MangoService
-                    enabled: root.isMango
-                    function onStateChanged() {
-                        root._reconciledPlaceholderList = root.reconcilePlaceholderPool(root.getBaseWorkspaceList());
-                    }
-                }
-                Connections {
-                    target: NiriService
-                    enabled: CompositorService.isNiri
-                    function onAllWorkspacesChanged() {
-                        root._reconciledPlaceholderList = root.reconcilePlaceholderPool(root.getBaseWorkspaceList());
-                    }
-                }
-                Connections {
-                    target: Hyprland.workspaces
-                    enabled: CompositorService.isHyprland
-                    function onValuesChanged() {
-                        root.reconcileHyprlandSlots();
-                    }
-                }
-                Connections {
-                    target: CompositorService.isHyprland ? Hyprland : null
-                    enabled: CompositorService.isHyprland
-                    function onRawEvent(event) {
-                        if (event.name === "activewindow" || event.name === "activewindowv2" ||
-                            event.name === "workspace" || event.name === "workspacev2") {
-                            root.reconcileHyprlandSlots();
-                        }
-                    }
-                }
-                Connections {
-                    target: I3.workspaces
-                    enabled: (CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle)
-                    function onValuesChanged() {
-                        root._reconciledPlaceholderList = root.reconcilePlaceholderPool(root.getBaseWorkspaceList());
-                    }
-                }
-                Connections {
-                    target: AqueousService
-                    function onStateChanged() {
-                        if (root.useAqueous) {
-                            root._reconciledPlaceholderList = root.reconcilePlaceholderPool(root.getBaseWorkspaceList());
-                        }
-                    }
-                }
-                property var _extWindowsetsTrigger: root.useExtWorkspace ? WindowManager.windowsets : null
-                on_ExtWindowsetsTriggerChanged: {
-                    if (root.useExtWorkspace) {
-                        root._reconciledPlaceholderList = root.reconcilePlaceholderPool(root.getBaseWorkspaceList());
                     }
                 }
             }
@@ -2410,8 +2224,6 @@ Item {
             // Hyprland workspaces may not be ready immediately; retry after a short delay
             retryTimer100.running = true;
             retryTimer500.running = true;
-        } else {
-            _reconciledPlaceholderList = reconcilePlaceholderPool(getBaseWorkspaceList());
         }
     }
 

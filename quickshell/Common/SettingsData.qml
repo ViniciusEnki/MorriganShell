@@ -168,9 +168,11 @@ Singleton {
     readonly property bool qtengineActive: Quickshell.env("QT_QPA_PLATFORMTHEME") === "qtengine" || Quickshell.env("QT_QPA_PLATFORMTHEME_QT6") === "qtengine"
 
     property bool _loading: false
+    property bool _applyHooksDuringLoad: true
     property bool _pluginSettingsLoading: false
     property bool _parseError: false
     property bool _settingsFileMissing: false
+    property var _legacyBarSettings: ({})
     property bool _pluginParseError: false
     property bool _hasLoaded: false
     property bool _isReadOnly: false
@@ -268,6 +270,14 @@ Singleton {
     property real floatingWindowForegroundTransparency: 1.0
     property bool dmsWindowsFloating: true
     readonly property var _legacyInterfaceSettings: interfaceStore.legacy
+
+    Connections {
+        target: BarSettings
+        function onStorageError(message) {
+            root.log.error(message);
+            Qt.callLater(() => ToastService.showError(I18n.tr("TopBar storage error"), message));
+        }
+    }
 
     SettingsInterfaceStore {
         id: interfaceStore
@@ -2158,7 +2168,14 @@ Singleton {
             if (backupsChanged || !deepEqual(candidate.frameStyleBackups, originalState.frameStyleBackups))
                 changedKeys.push("frameStyleBackups");
 
-            // 8. Publish the new state (atomic swap)
+            // Reject bad identities before writing any file or publishing a transaction.
+            const names = candidate.bars.map(bar => bar.name?.trim());
+            if (!candidate.bars.some(bar => bar.id === "default") || names.some(name => !name)
+                || new Set(names).size !== names.length)
+                throw new Error("Invalid bar names or missing default bar");
+            candidate.bars.forEach((bar, index) => bar.name = names[index]);
+            if (!BarSettings.save(candidate))
+                throw new Error("Cannot persist TopBar transaction");
             _publishTopBarState(candidate);
 
             // 9. Update compositor layout if frame config actually changed
@@ -2499,12 +2516,12 @@ Singleton {
                     });
                 }
 
+                _reconcileFrameEnabled(candidate);
                 _publishTopBarState(candidate);
 
                 // Reconcile frame style backups when frame enabling/mode changes
                 // affect connected-mode state (capture or restore as needed).
                 if (key === "frameEnabled" || key === "frameMode") {
-                    _reconcileFrameEnabled(candidate);
                     _reconcileConnectedFrameBarStyles();
                 }
 
@@ -2587,8 +2604,6 @@ Singleton {
             for (const key of frameKeys) {
                 if (frameObj[key] !== undefined && settingsObj[key] === undefined) {
                     settingsObj[key] = frameObj[key];
-                    // Use set() which updates the aggregate state
-                    set(key, frameObj[key]);
                     migrated = true;
                 }
             }
@@ -2597,8 +2612,7 @@ Singleton {
                 log.info("Migrated frame settings from frame_settings.json to settings.json");
                 // Update settingsFile with merged settings
                 settingsFile.setText(JSON.stringify(settingsObj, null, 2));
-                // Remove the legacy file after successful migration and write
-                fv.remove();
+                // Preserve the legacy file as a fallback.
             }
         } catch (e) {
             // File not found or other error - not a critical failure
@@ -2612,6 +2626,7 @@ Singleton {
     FileView {
         id: _frameSettingsFile
         path: root._frameSettingsPath
+        printErrors: false
         preload: false
         blockLoading: true
         blockWrites: true
@@ -2632,6 +2647,10 @@ Singleton {
             const txt = settingsFile.text();
             let obj = (txt && txt.trim()) ? JSON.parse(txt) : null;
 
+            if (!settingsFile.loaded && !_settingsFileMissing)
+                throw new Error("Cannot read settings.json");
+            if (obj !== null && (typeof obj !== "object" || Array.isArray(obj)))
+                throw new Error("Invalid settings object");
             const oldVersion = obj?.configVersion ?? 0;
             const legacyPins = oldVersion < 13 ? Store.extractPins(obj) : null;
             const sessionPayload = oldVersion < 15 ? Store.extractSessionPayload(obj) : null;
@@ -2674,12 +2693,18 @@ Singleton {
             // Parse with hooks disabled during initial load
             _applyHooksDuringLoad = false;
             interfaceStore.load(obj, settingsFile.loaded || _settingsFileMissing);
-            Store.parse(root, obj);
+            _legacyBarSettings = { barConfigs: obj?.barConfigs, connectedFrameBarStyleBackups: obj?.connectedFrameBarStyleBackups };
+            const settings = BarSettings.load(obj ?? {}, true);
+            Store.parse(root, Object.assign({ barConfigs: [] }, settings));
 
             // Normalize special properties after parse
-            _normalizeBarConfigs();
             _ensureMainBar();
+            _normalizeBarConfigs();
             _normalizeColors();
+            if (BarSettings.save(_appliedTopBarState) && _pendingMigration) {
+                delete _pendingMigration.barConfigs;
+                delete _pendingMigration.connectedFrameBarStyleBackups;
+            }
 
             // Apply all post-load hooks in correct order
             _applyPostLoadHooks();
@@ -2689,6 +2714,13 @@ Singleton {
         } catch (e) {
             _parseError = true;
             interfaceStore.load(null, false);
+            // A broken general file must not hide previously migrated bars.
+            if (!_appliedTopBarState) {
+                const saved = BarSettings.load({}, false);
+                Store.parse(root, Object.assign({ barConfigs: [] }, saved));
+                _ensureMainBar();
+                _normalizeBarConfigs();
+            }
             const msg = e.message;
             log.error("Failed to parse settings.json - file will not be overwritten. Error:", msg);
             Qt.callLater(() => ToastService.showError(I18n.tr("Failed to parse %1").arg("settings.json"), msg));
@@ -2701,40 +2733,33 @@ Singleton {
         Qt.callLater(() => _reconcileConnectedFrameBarStyles());
     }
 
-    // Build the aggregated TopBar state from current legacy property values (used for migration/fallback)
-    function _initializeAggregatedTopBarState() {
-        const frame = {
-            enabled: frameEnabled,
-            mode: frameMode,
-            rounding: frameRounding,
-            thickness: frameThickness,
-            barSize: frameBarSize,
-            opacity: frameOpacity,
-            color: frameColor,
-            barInsetPadding: frameBarInsetPadding,
-            blurEnabled: frameBlurEnabled,
-            closeGaps: frameCloseGaps,
-            launcherEmergeSide: frameLauncherEmergeSide,
-            launcherArcExtender: frameLauncherArcExtender,
-            launcherEdgeHover: frameLauncherEdgeHover,
-            showOnOverview: frameShowOnOverview,
-            screenPreferences: frameScreenPreferences,
-            barInsetPaddingShared: barInsetPaddingShared,
-            barInsetPaddingSyncAll: barInsetPaddingSyncAll
-        };
-        const bars = barConfigs;
-        const frameStyleBackups = connectedFrameBarStyleBackups;
-
-        _appliedTopBarState = {
-            frame: frame,
-            bars: bars,
-            frameStyleBackups: frameStyleBackups,
-            revision: 0
-        };
+    function workspaceSettingsFor(config) {
+        const values = {};
+        for (const key of Spec.WORKSPACE_KEYS) {
+            const spec = Spec.SPEC[key];
+            const raw = config?.workspaces?.[key] ?? root[key] ?? spec.def;
+            const value = spec.coerce ? spec.coerce(raw) : raw;
+            values[key] = typeof value === typeof spec.def ? value : spec.def;
+        }
+        return values;
     }
 
-    // Flag to prevent hooks from firing during load
-    property bool _applyHooksDuringLoad: true
+    function availableBarName(preferred, bars = barConfigs) {
+        const base = typeof preferred === "string" && preferred.trim() ? preferred.trim() : "Bar";
+        let name = base;
+        for (let suffix = 2; bars.some(bar => bar.name === name); suffix++)
+            name = base + " " + suffix;
+        return name;
+    }
+
+    function validBarName(id, name) {
+        return typeof name === "string" && name.trim().length > 0
+            && !barConfigs.some(bar => bar.id !== id && bar.name === name.trim());
+    }
+
+    function setBarEnabled(id, enabled) {
+        return updateBarConfig(id, enabled ? { enabled: true, visible: true } : { enabled: false });
+    }
 
     // Normalize barConfigs widget arrays - ensure they have valid structure
     // Lists.update() handles both string and object formats, so we preserve objects
@@ -2742,14 +2767,25 @@ Singleton {
     function _normalizeBarConfigs() {
         if (!_appliedTopBarState || !Array.isArray(_appliedTopBarState.bars))
             return;
-        const bars = _appliedTopBarState.bars;
+        const candidate = deepClone(_appliedTopBarState);
+        const bars = candidate.bars;
         for (let i = 0; i < bars.length; i++) {
             const cfg = bars[i];
-            if (!cfg)
-                continue;
+            if (!BarSettings.validId(cfg.id) || bars.slice(0, i).some(b => b.id === cfg.id)) {
+                let suffix = i + 1;
+                while (bars.some(b => b.id === "bar" + suffix))
+                    suffix++;
+                cfg.id = "bar" + suffix;
+            }
+            cfg.name = availableBarName(cfg.name, bars.slice(0, i));
+            cfg.workspaces = workspaceSettingsFor(cfg);
+            cfg.enabled = cfg.enabled ?? true;
+            cfg.visible = cfg.visible ?? true;
             // Normalize leftWidgets, centerWidgets, rightWidgets
             ["leftWidgets", "centerWidgets", "rightWidgets"].forEach(key => {
-                if (Array.isArray(cfg[key])) {
+                if (!Array.isArray(cfg[key])) {
+                    cfg[key] = [];
+                } else {
                     cfg[key] = cfg[key].map(w => {
                         if (typeof w === "string")
                             return w; // Keep string format
@@ -2760,6 +2796,7 @@ Singleton {
                 }
             });
         }
+        _publishTopBarState(candidate);
     }
 
     // Ensure the canonical Main Bar (id: "default") always exists in barConfigs.
@@ -2778,20 +2815,9 @@ Singleton {
         if (hasMainBar)
             return;
 
-        // Get the canonical Main Bar definition from BarSettings
-        const canonicalMainBar = BarSettings.barConfigs?.[0];
-        if (!canonicalMainBar || canonicalMainBar.id !== "default")
-            return;
-
         const candidate = deepClone(_appliedTopBarState);
-        candidate.revision = (candidate.revision ?? 0) + 1;
-        candidate.bars = [].concat(candidate.bars || []).concat([deepClone(canonicalMainBar)]);
-
+        candidate.bars.push(deepClone(Spec.SPEC.barConfigs.def[0]));
         _publishTopBarState(candidate);
-
-        // Persist immediately during load: saveSettings() returns early while _loading is true
-        _selfWrite = true;
-        settingsFile.setText(JSON.stringify(Store.toJson(root), null, 2));
     }
 
     // Normalize color properties from Qt color objects to hex strings
@@ -3027,7 +3053,11 @@ Singleton {
     function saveSettings() {
         if (_loading || _parseError || !_hasLoaded)
             return;
-        const json = JSON.stringify(Store.toJson(root), null, 2);
+        const saved = BarSettings.save(_appliedTopBarState);
+        const general = Store.toJson(root);
+        if (!saved && !BarSettings.initialized)
+            Object.assign(general, _legacyBarSettings);
+        const json = JSON.stringify(general, null, 2);
         if (json === settingsFile.text())
             return;
         _selfWrite = true;
@@ -3191,10 +3221,8 @@ Singleton {
             return true;
         }
 
-        // 3. Zona de hover do launcher (consumidor independente de barras Frame).
-        // frameLauncherEdgeHover é derivada de _appliedTopBarState.frame.launcherEdgeHover;
-        // não é campo de barConfig, portanto não é afetada por updateBarConfig/deleteBarConfig.
-        if (frameLauncherEdgeHover && typeof Theme !== "undefined" && Theme.isConnectedEffect) {
+        // 3. Zona de hover do launcher no estado candidato.
+        if (frame.launcherEdgeHover && typeof Theme !== "undefined" && Theme.isConnectedEffect) {
             return true;
         }
 
@@ -3708,23 +3736,13 @@ Singleton {
         const config = getBarConfig(barId);
         if (!config || getBarLayout(config) === "island" === (on === true))
             return;
-        const candidate = deepClone(_appliedTopBarState);
-        candidate.revision = (candidate.revision ?? 0) + 1;
-        const index = candidate.bars.findIndex(cfg => cfg.id === barId);
-        if (index === -1) return;
-        
-        const updates = on === true
-            ? { layout: "island", island: true }
-            : { layout: "standard", island: false };
-        if (on === true) {
-            if (!candidate.bars[index].enabled)
-                updates.enabled = true;
-            if ((candidate.bars[index].screenPreferences ?? []).length === 0)
+        const updates = { layout: on ? "island" : "standard", island: on };
+        if (on) {
+            updates.enabled = true;
+            if (!(config.screenPreferences ?? []).length)
                 updates.screenPreferences = ["all"];
         }
-        Object.assign(candidate.bars[index], updates);
-        _publishTopBarState(candidate);
-        saveSettings();
+        updateBarConfig(barId, updates);
     }
 
     function isBarIpcRevealed(barId) {
@@ -3754,20 +3772,30 @@ Singleton {
         return revealed;
     }
 
+    function _commitBars(candidate) {
+        if (_loading || (!_hasLoaded && !BarSettings.initialized) || !BarSettings.save(candidate))
+            return false;
+        const frameChanged = frameEnabled !== candidate.frame.enabled;
+        _publishTopBarState(candidate);
+        if (frameChanged)
+            saveSettings();
+        return true;
+    }
+
     function addBarConfig(config) {
         // Reject malformed input: only complete bar configuration objects are allowed.
         // String IDs or other primitives must never be persisted as bar configs.
         if (config === null || config === undefined
             || typeof config !== "object"
             || Array.isArray(config)
-            || typeof config.id !== "string"
-            || config.id === "") {
+            || !BarSettings.validId(config.id) || getBarConfig(config.id)) {
             log.warn("addBarConfig: rejecting malformed bar configuration, expected an object with a string id");
             return;
         }
         const candidate = deepClone(_appliedTopBarState);
         candidate.revision = (candidate.revision ?? 0) + 1;
-        candidate.bars.push(config);
+        candidate.bars.push(Object.assign({}, config, { name: availableBarName(config.name), workspaces: workspaceSettingsFor(config) }));
+        _reconcileFrameEnabled(candidate);
         
         // Reconcile connected frame styles
         if (candidate.frame.enabled && candidate.frame.mode === "connected") {
@@ -3789,18 +3817,26 @@ Singleton {
             candidate.bars = sanitized.configs;
         }
         
-        _publishTopBarState(candidate);
-        saveSettings();
+        return _commitBars(candidate);
     }
 
     function updateBarConfig(barId, updates) {
+        if (BarSettings.snapshots[barId] === null)
+            return false;
+        if (updates.id !== undefined && updates.id !== barId)
+            return;
+        if (updates.name !== undefined) {
+            if (!validBarName(barId, updates.name))
+                return;
+            updates = Object.assign({}, updates, { name: updates.name.trim() });
+        }
         const candidate = deepClone(_appliedTopBarState);
         candidate.revision = (candidate.revision ?? 0) + 1;
         const index = candidate.bars.findIndex(cfg => cfg.id === barId);
         if (index === -1)
             return;
         const positionChanged = updates.position !== undefined && candidate.bars[index].position !== updates.position;
-        if (updates.autoHide === false || updates.visible === false)
+        if (updates.enabled === false || updates.autoHide === false || updates.visible === false)
             setBarIpcReveal(barId, false);
 
         const prevConfig = candidate.bars[index];
@@ -3838,12 +3874,11 @@ Singleton {
             candidate.bars = sanitized.configs;
         }
         
-        _publishTopBarState(candidate);
-        saveSettings();
-
-        if (positionChanged) {
+        if (!_commitBars(candidate))
+            return false;
+        if (positionChanged)
             notificationPopupsInvalidated();
-        }
+        return true;
     }
 
     function deleteBarConfig(barId) {
@@ -3851,8 +3886,6 @@ Singleton {
             return;
         const candidate = deepClone(_appliedTopBarState);
         candidate.revision = (candidate.revision ?? 0) + 1;
-        const removedConfig = candidate.bars.find(cfg => cfg.id === barId);
-        const removedWasFrame = removedConfig && removedConfig.layout === "frame";
         candidate.bars = candidate.bars.filter(cfg => cfg.id !== barId);
         
         // Remove from frame style backups
@@ -3862,14 +3895,8 @@ Singleton {
             candidate.frameStyleBackups = nextBackups;
         }
         setBarIpcReveal(barId, false);
-        _publishTopBarState(candidate);
-        saveSettings();
-
-        // Reconcilia o estado efetivo de frame.enabled com base na preferência do
-        // usuário (keepEnabledWithoutDemand) e na demanda estrutural. Isso garante
-        // que a exclusão de uma barra Frame não deixe superfícies órfãs quando não
-        // houver mais demanda legítima pela infraestrutura.
         _reconcileFrameEnabled(candidate);
+        return _commitBars(candidate);
     }
 
     // Bar-kind instances only. Islands reserve their own edges via dankIslandOwnsEdge.

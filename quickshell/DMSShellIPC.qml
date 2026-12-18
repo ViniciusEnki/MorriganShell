@@ -752,7 +752,9 @@ Item {
             return {
                 error: "BAR_INVALID_SELECTOR"
             };
-        const index = selector === "index" ? Number(value) : SettingsData.barConfigs.findIndex(bar => bar[selector] == value);
+        if (selector === "index" && !/^\d+$/.test(value))
+            return { error: "BAR_INVALID_INDEX" };
+        const index = selector === "index" ? Number(value) : SettingsData.barConfigs.findIndex(bar => bar[selector] === value.trim());
         const barConfig = SettingsData.barConfigs?.[index];
         if (!barConfig)
             return {
@@ -761,6 +763,16 @@ Item {
         return {
             barConfig
         };
+    }
+
+    function changeBarEnabled(selector, value, requested) {
+        const { barConfig, error } = getBarConfig(selector, value);
+        if (error)
+            return error;
+        const enabled = requested ?? !barConfig.enabled;
+        if (!SettingsData.setBarEnabled(barConfig.id, enabled))
+            return "BAR_SAVE_FAILED";
+        return enabled ? "BAR_ENABLED" : "BAR_DISABLED";
     }
 
     IpcHandler {
@@ -794,29 +806,36 @@ Item {
             return "BAR_HIDE_SUCCESS";
         }
 
-        function toggle(selector: string, value: string): string {
-            const {
-                barConfig,
-                error
-            } = getBarConfig(selector, value);
-            if (error)
-                return error;
-            if (SettingsData.isIslandBarConfig(barConfig))
-                return "BAR_IS_ISLAND";
-            SettingsData.updateBarConfig(barConfig.id, {
-                visible: !barConfig.visible
-            });
-            return !barConfig.visible ? "BAR_SHOW_SUCCESS" : "BAR_HIDE_SUCCESS";
+        function list(): string {
+            return JSON.stringify(SettingsData.barConfigs.map(bar => ({
+                id: bar.id, name: bar.name, enabled: bar.enabled, visible: bar.visible
+            })));
         }
 
-        function status(selector: string, value: string): string {
-            const {
-                barConfig,
-                error
-            } = getBarConfig(selector, value);
-            if (error)
-                return error;
-            return barConfig.visible ? "visible" : "hidden";
+        function enable(name: string): string {
+            return changeBarEnabled("name", name, true);
+        }
+
+        function disable(name: string): string {
+            return changeBarEnabled("name", name, false);
+        }
+
+        function toggle(name: string): string {
+            return changeBarEnabled("name", name, null);
+        }
+
+        function toggleBy(selector: string, value: string): string {
+            return changeBarEnabled(selector, value, null);
+        }
+
+        function status(name: string): string {
+            const { barConfig, error } = getBarConfig("name", name);
+            return error || (barConfig.enabled ? "enabled" : "disabled");
+        }
+
+        function statusBy(selector: string, value: string): string {
+            const { barConfig, error } = getBarConfig(selector, value);
+            return error || (barConfig.enabled && barConfig.visible ? "visible" : "hidden");
         }
 
         function autoHide(selector: string, value: string): string {
@@ -911,7 +930,7 @@ Item {
                 "right": SettingsData.Position.Right
             };
             const posValue = positionMap[position.toLowerCase()];
-            if (posValue === undefined)
+            if (typeof posValue !== "number")
                 return "BAR_INVALID_POSITION";
             SettingsData.updateBarConfig(barConfig.id, {
                 position: posValue

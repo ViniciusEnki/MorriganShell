@@ -13,6 +13,7 @@ Item {
     required property var barWindow
     required property var rootWindow
     required property var barConfig
+    readonly property bool followFocus: barConfig?.workspaces?.workspaceFollowFocus ?? SettingsData.workspaceFollowFocus
 
     readonly property var blurBarWindow: barWindow
 
@@ -187,7 +188,7 @@ Item {
     function getRealWorkspaces() {
         const screenName = _barScreenName;
         if (CompositorService.isAqueous && AqueousService.available)
-            return AqueousService.workspacesForOutput(SettingsData.workspaceFollowFocus ? AqueousService.focusedOutput : screenName);
+            return AqueousService.workspacesForOutput(topBarContent.followFocus ? AqueousService.focusedOutput : screenName);
         if (CompositorService.isNiri) {
             const fallbackWorkspaces = [
                 {
@@ -201,7 +202,7 @@ Item {
                     "name": ""
                 }
             ];
-            if (!screenName || SettingsData.workspaceFollowFocus) {
+            if (!screenName || topBarContent.followFocus) {
                 const currentWorkspaces = NiriService.getCurrentOutputWorkspaces();
                 return currentWorkspaces.length > 0 ? currentWorkspaces : fallbackWorkspaces;
             }
@@ -210,7 +211,7 @@ Item {
         } else if (CompositorService.isHyprland) {
             const workspaces = Hyprland.workspaces?.values || [];
 
-            if (!screenName || SettingsData.workspaceFollowFocus) {
+            if (!screenName || topBarContent.followFocus) {
                 const sorted = workspaces.slice().sort((a, b) => a.id - b.id);
                 const filtered = sorted.filter(ws => ws.id > -1);
                 return filtered.length > 0 ? filtered : [
@@ -254,7 +255,7 @@ Item {
                     }
                 ];
 
-            if (!screenName || SettingsData.workspaceFollowFocus) {
+            if (!screenName || topBarContent.followFocus) {
                 return workspaces.slice().sort((a, b) => a.num - b.num);
             }
 
@@ -273,7 +274,7 @@ Item {
         if (CompositorService.isAqueous && AqueousService.available)
             return getRealWorkspaces().find(ws => ws.active)?.id || "";
         if (CompositorService.isNiri) {
-            if (!screenName || SettingsData.workspaceFollowFocus) {
+            if (!screenName || topBarContent.followFocus) {
                 return NiriService.getCurrentWorkspaceNumber();
             }
             const activeWs = NiriService.allWorkspaces.find(ws => ws.output === screenName && ws.is_active);
@@ -291,7 +292,7 @@ Item {
             const activeTags = MangoService.getActiveTags(screenName);
             return activeTags.length > 0 ? activeTags[0] : 0;
         } else if (CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle) {
-            if (!screenName || SettingsData.workspaceFollowFocus) {
+            if (!screenName || topBarContent.followFocus) {
                 const focusedWs = I3.workspaces?.values?.find(ws => ws.focused === true);
                 return focusedWs ? swayWorkspaceKey(focusedWs) : 1;
             }
