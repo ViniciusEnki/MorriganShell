@@ -9,6 +9,7 @@ ListView {
     id: listView
 
     property real scrollBarTopMargin: 0
+    property bool showScrollBar: true
     property real mouseWheelSpeed: Scroll.mouseWheelSpeed
     property real savedY: 0
     property bool justChanged: false
@@ -117,6 +118,14 @@ ListView {
 
     WheelHandler {
         id: wheelHandler
+        enabled: listView.interactive
+        onEnabledChanged: {
+            if (!enabled && listView.isMomentumActive) {
+                momentumAnim.running = false;
+                listView.isMomentumActive = false;
+                listView.momentumVelocity = 0;
+            }
+        }
         property real touchpadSpeed: Scroll.touchpadSpeed
         property real lastWheelTime: 0
         property real momentum: 0
@@ -227,7 +236,7 @@ ListView {
         onActiveChanged: {
             if (!active) {
                 isUserScrolling = false;
-                if (!sessionUsedMouseWheel && Math.abs(momentumVelocity) >= Scroll.minMomentumVelocity) {
+                if (listView.interactive && !sessionUsedMouseWheel && Math.abs(momentumVelocity) >= Scroll.minMomentumVelocity) {
                     startMomentum();
                 } else {
                     velocitySamples = [];
@@ -270,6 +279,8 @@ ListView {
 
     ScrollBar.vertical: DankScrollbar {
         id: vbar
+        enabled: listView.interactive
+        forceHide: !listView.showScrollBar || !listView.interactive
         topPadding: listView.scrollBarTopMargin
     }
 }

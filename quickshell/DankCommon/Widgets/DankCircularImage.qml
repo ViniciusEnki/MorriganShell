@@ -10,6 +10,8 @@ Rectangle {
     property string fallbackIcon: "notifications"
     property string fallbackText: ""
     property bool cacheImages: true
+    property real imageInset: 2
+    property real imageRadius: Math.min(width, height) / 2
     property bool hasImage: imageSource !== ""
     readonly property bool shouldProbe: imageSource !== "" && !imageSource.startsWith("image://")
 
@@ -27,8 +29,8 @@ Rectangle {
 
     ClippingRectangle {
         anchors.fill: parent
-        anchors.margins: 2
-        radius: Math.min(width, height) / 2
+        anchors.margins: root.imageInset
+        radius: root.imageRadius
         color: "transparent"
 
         AnimatedImage {

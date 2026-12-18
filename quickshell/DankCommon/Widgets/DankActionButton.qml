@@ -6,6 +6,7 @@ StyledRect {
     id: root
 
     property string iconName: ""
+    property bool iconFilled: false
     property int iconSize: Style.iconSize - 4
     property color iconColor: Style.surfaceText
     property color backgroundColor: "transparent"
@@ -55,6 +56,7 @@ StyledRect {
     DankIcon {
         anchors.centerIn: parent
         name: root.iconName
+        filled: root.iconFilled
         size: root.iconSize
         color: effAbIconColor
     }
